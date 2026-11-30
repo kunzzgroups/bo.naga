@@ -387,3 +387,14 @@ html[data-bo-theme="dark"] body.menu-permission-page .report-sidebar .report-nav
   color:#FBBF24!important;
   filter:drop-shadow(0 0 8px rgba(245,158,11,.65));
 }
+
+/* Tab row with more tabs than fit (Design has 11): the bar stays hidden, so the row is reached by wheel / drag
+   (auth.js sets data-bo-ov to the edges that still hide tabs) and the edge with tabs behind it fades out as the cue. */
+.bo-module-tabs[data-bo-ov~="r"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+.bo-module-tabs[data-bo-ov~="l"]{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 44px),transparent)}
+.bo-module-tabs[data-bo-ov="lr"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,transparent,#000 44px,#000 calc(100% - 44px),transparent)}
+@media (hover:hover) and (pointer:fine){
+  .bo-module-tabs[data-bo-ov]{cursor:grab}
+  .bo-module-tabs.is-dragging{cursor:grabbing;user-select:none}
+  .bo-module-tabs.is-dragging a{pointer-events:none}
+}
