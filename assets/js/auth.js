@@ -2162,3 +2162,98 @@
     };
   }catch(e){}
 })();
+
+/* Module tab row on a desktop with a mouse. The row scrolls sideways when its tabs do not fit (Design has 11), but the
+   scrollbar is hidden, so a mouse had no way to reach the tabs past the edge: no wheel, no drag. This adds, for every
+   .bo-module-tabs row on every page: the vertical wheel scrolls it sideways, press-and-drag pans it (a drag never
+   counts as a click on a tab), the active tab is brought into view, and `data-bo-ov` ("l" / "r" / "lr") marks which
+   edges still have tabs behind them so the CSS can fade that edge. One window slot holds the listeners, so the SPA
+   re-running this script replaces them instead of stacking. */
+(function(){
+  try{
+    if(window.__boTabScrollOff){ try{ window.__boTabScrollOff(); }catch(e){} }
+    var drag = null, moved = false, raf = 0;
+    function rowOf(t){ return t && t.closest ? t.closest('.bo-module-tabs') : null; }
+    function overflows(row){ return row && row.scrollWidth > row.clientWidth + 2; }
+    function mark(row){
+      var l = row.scrollLeft > 2, r = row.scrollLeft + row.clientWidth < row.scrollWidth - 2;
+      var v = overflows(row) ? (l ? 'l' : '') + (r ? 'r' : '') : '';
+      if(v) row.setAttribute('data-bo-ov', v); else row.removeAttribute('data-bo-ov');
+    }
+    function refresh(){
+      raf = 0;
+      document.querySelectorAll('.bo-module-tabs').forEach(function(row){
+        if(!row.__boTabScroll){
+          row.__boTabScroll = 1;
+          row.addEventListener('scroll', function(){ mark(row); }, {passive:true});
+        }
+        if(row.dataset.boTabCentered !== '1' && overflows(row)){
+          var a = row.querySelector('.bo-module-tab.is-active, [aria-current="page"]');
+          if(a){
+            row.dataset.boTabCentered = '1';
+            row.scrollLeft = Math.max(0, a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2);
+          }
+        }
+        mark(row);
+      });
+    }
+    function queue(){ if(!raf) raf = requestAnimationFrame(refresh); }
+    function onWheel(e){
+      var row = rowOf(e.target);
+      if(!row || !overflows(row) || e.ctrlKey) return;
+      if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      row.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+    function onDown(e){
+      if(e.button !== 0 || e.pointerType === 'touch') return;
+      var row = rowOf(e.target);
+      if(!row || !overflows(row)) return;
+      drag = {row: row, x: e.clientX, left: row.scrollLeft};
+      moved = false;
+    }
+    function onMove(e){
+      if(!drag) return;
+      var dx = e.clientX - drag.x;
+      if(!moved && Math.abs(dx) < 5) return;
+      moved = true;
+      drag.row.classList.add('is-dragging');
+      drag.row.scrollLeft = drag.left - dx;
+      e.preventDefault();
+    }
+    function onUp(){
+      if(drag){ drag.row.classList.remove('is-dragging'); drag = null; }
+    }
+    function onClickCapture(e){
+      if(!moved || !rowOf(e.target)) return;
+      moved = false;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    }
+    document.addEventListener('wheel', onWheel, {passive:false});
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onUp, true);
+    document.addEventListener('click', onClickCapture, true);
+    window.addEventListener('resize', queue);
+    window.addEventListener('load', queue);
+    document.addEventListener('DOMContentLoaded', queue);
+    document.addEventListener('bo:spa:content', queue);
+    var timer = setInterval(queue, 1500);   /* the row is built after /me answers; a light poll catches late rebuilds */
+    setTimeout(function(){ clearInterval(timer); }, 12000);
+    queue();
+    window.__boTabScrollOff = function(){
+      document.removeEventListener('wheel', onWheel);
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerup', onUp, true);
+      document.removeEventListener('pointercancel', onUp, true);
+      document.removeEventListener('click', onClickCapture, true);
+      window.removeEventListener('resize', queue);
+      window.removeEventListener('load', queue);
+      document.removeEventListener('DOMContentLoaded', queue);
+      document.removeEventListener('bo:spa:content', queue);
+      clearInterval(timer);
+    };
+  }catch(e){}
+})();
