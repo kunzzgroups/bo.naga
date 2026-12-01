@@ -271,7 +271,6 @@
     'layout-section.html':{label:'Layout Section',order:6,module:'design'},
     'page-customize.html':{label:'Page Customize',order:7,module:'design'},
     'image-to-url.html':{label:'Image To URL',order:8,module:'design'},
-    't1-engagement.html':{label:'T1 Rewards & Content',order:9,module:'design'},
     't1-missions.html':{label:'T1 Missions',order:10,module:'design'},
     't1-rewards.html':{label:'T1 Reward Catalog',order:11,module:'design'},
     't1-redemptions.html':{label:'T1 Redemption Requests',order:12,module:'design'},

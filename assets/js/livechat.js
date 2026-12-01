@@ -398,6 +398,9 @@
       const list=Array.isArray(j.data)?j.data:(j.data&&Array.isArray(j.data.content)?j.data.content:[]);const key=String(username||'').toLowerCase();const m=list.find(x=>String(x.username||'').toLowerCase()===key);
       if(conversationId && selectedId !== conversationId) return;
       if(!m){box.textContent='Member summary unavailable';return;}
+      /* The conversation only carries the member's username; the member list answered with the id, so the name in the header can now open that member's info page. */
+      const link=document.getElementById('livechatMemberLink');const mid=m.id!=null?m.id:m.memberId;
+      if(link&&mid!=null&&mid!==''&&!link.getAttribute('href'))link.setAttribute('href','member-detail.html?memberId='+encodeURIComponent(mid));
       const money=v=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
       box.innerHTML='<span>VIP <b>'+esc(m.vipLevel||0)+'</b></span><span>Total Deposit <b>'+money(m.totalDeposit)+'</b></span><span>Total Withdrawal <b>'+money(m.totalWithdraw)+'</b></span><span>Total Bonus <b>'+money(m.totalBonus)+'</b></span>';
     }catch(e){if(!conversationId || selectedId === conversationId) box.textContent='Member summary unavailable';}
@@ -418,7 +421,7 @@
     setComposerVisible(true);
     renderInbox();
     const conv = conversations.find(c => c.id === id) || {id:id};
-    roomHead.innerHTML = lcBackMarkup + '<div class="livechat-room-id"><div class="livechat-room-avatar">' + esc(initials(conv.memberName || 'M')) + '</div><div class="livechat-room-id-copy"><h2>' + esc(conv.memberName || 'Member') + '</h2><p>' + esc(conv.memberUsername || conv.id) + ' · ' + esc(conversationPlatformLabel(conv)) + '</p></div></div>';
+    roomHead.innerHTML = lcBackMarkup + '<div class="livechat-room-id"><div class="livechat-room-avatar">' + esc(initials(conv.memberName || 'M')) + '</div><div class="livechat-room-id-copy"><h2><a class="livechat-member-link" id="livechatMemberLink" data-bo-spa-link title="Open member info"' + (conv.memberId ? ' href="member-detail.html?memberId=' + encodeURIComponent(conv.memberId) + '"' : '') + '>' + esc(conv.memberName || 'Member') + '<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></h2><p>' + esc(conv.memberUsername || conv.id) + ' · ' + esc(conversationPlatformLabel(conv)) + '</p></div></div>';
     loadMemberCasinoStats(conv.memberUsername || conv.id, id);
     markConversationRead(id);
     if(unsubscribeMessages){ unsubscribeMessages(); unsubscribeMessages = null; }

@@ -69,7 +69,6 @@
   const standardPages=[['about-us','About Us'],['faq','FAQ'],['tnc','Terms & Conditions'],['contact-us','Contact Us'],['event','Events'],['tournament','Tournament'],['blog','Blog'],['affiliate','Affiliate']];
   let rows=[], currentId=null;
   const section=config[mode];
-  document.querySelectorAll('[data-t1-link]').forEach(a=>a.classList.toggle('is-active',a.dataset.t1Link===mode));
   function cell(x){return `<td>${enc(x)}</td>`;}
   /* A status as a pill (green = live/done, amber = waiting, red = refused, grey = off) instead of bare text, like the other BO listings. */
   function statusCell(x){const t=String(x==null?'':x),k=t.toUpperCase();const cls=/^(ACTIVE|ENABLED|FULFILLED|APPROVED)$/.test(k)?'is-on':k==='PENDING'?'is-wait':/^(REJECTED|FAILED)$/.test(k)?'is-bad':'is-off';return `<td><span class="t1-status ${cls}">${enc(t)}</span></td>`;}
@@ -89,15 +88,53 @@
     body.innerHTML=html||`<tr><td colspan="${section.columns.length}" class="text-center text-muted">No records configured</td></tr>`;
     if(rows.length>200)notice(`Showing first 200 of ${rows.length} records`);
   }
-  async function load(){
+  /* The table is painted from the last answer the moment the page opens and refreshed behind it, so opening a T1 page
+     no longer starts from an empty "Loading..." while a slow API answers. Missions / Rewards / Redemptions share one
+     endpoint, so after the first of them the other two open instantly. Kept in sessionStorage (this tab only), keyed by
+     brand + admin + route; KYC is deliberately not cached (identity documents' review queue). After a save / approve /
+     refresh the table waits for the fresh answer instead (fresh:true), so it never shows pre-change data. */
+  const CACHE_MAX_AGE = 30 * 60 * 1000;
+  const cacheKey = () => 'bo_t1_cache_v1:' + (window.BO_BRAND?.activeId?.() || localStorage.getItem('bo_active_brand_id') || '') + ':' +
+    (window.BO_AUTH?.user?.()?.username || '') + ':' + (section ? section.route : '');
+  function readCache(){
+    if (mode === 'kyc') return undefined;
+    try { const j = JSON.parse(sessionStorage.getItem(cacheKey()) || 'null'); if (j && j.d !== undefined && Date.now() - j.t < CACHE_MAX_AGE) return j.d; } catch (e) {}
+    return undefined;
+  }
+  function writeCache(d){
+    if (mode === 'kyc') return;
+    try { sessionStorage.setItem(cacheKey(), JSON.stringify({t: Date.now(), d})); } catch (e) {}
+  }
+  function showSkeleton(){
+    const body = byId('t1Rows'), columns = byId('t1Columns'); if (!body || !columns || !section) return;
+    columns.innerHTML = section.columns.map(c => '<th>' + enc(c) + '</th>').join('');
+    const widths = [62, 44, 56, 38, 50, 42, 58, 34];
+    body.innerHTML = Array.from({length: 5}, (_, r) => '<tr class="t1-skel" aria-hidden="true">' +
+      section.columns.map((_, i) => '<td><span style="width:' + widths[(i + r) % widths.length] + '%"></span></td>').join('') + '</tr>').join('');
+  }
+  function applyData(data){
+    rows=mode==='pages'?Array.isArray(data)?data.filter(r=>String(r.slug||'').startsWith('t1-')):[]:
+      mode==='kyc'?Array.isArray(data)?data:[]:Array.isArray(data?.[section.items])?data[section.items]:[];
+    if(mode==='pages'){const actual=new Set(rows.map(p=>p.slug));rows=[...standardPages.filter(([slug])=>!actual.has('t1-'+slug)).map(([slug,title])=>({slug:'t1-'+slug,title,enabled:0,__virtual:true})),...rows];}
+    showRows();
+  }
+  let loadSeq=0;
+  async function load(opts){
     if(!section)return;
+    const seq=++loadSeq;
+    let painted=false;
+    if(!(opts&&opts.fresh)){const cached=readCache();if(cached!==undefined){applyData(cached);painted=true;}}
+    if(!painted && !rows.length) showSkeleton();
     try {
       const data=await api(section.route);
-      rows=mode==='pages'?Array.isArray(data)?data.filter(r=>String(r.slug||'').startsWith('t1-')):[]:
-        mode==='kyc'?Array.isArray(data)?data:[]:Array.isArray(data?.[section.items])?data[section.items]:[];
-      if(mode==='pages'){const actual=new Set(rows.map(p=>p.slug));rows=[...standardPages.filter(([slug])=>!actual.has('t1-'+slug)).map(([slug,title])=>({slug:'t1-'+slug,title,enabled:0,__virtual:true})),...rows];}
-      showRows();notice('');
-    }catch(e){notice(e.message||'Unable to load',true);}
+      if(seq!==loadSeq)return;
+      writeCache(mode==='pages'?(Array.isArray(data)?data.filter(r=>String(r.slug||'').startsWith('t1-')):[]):data);
+      applyData(data);notice('');
+    }catch(e){
+      if(seq!==loadSeq)return;
+      if(!painted){const b=byId('t1Rows');if(b)b.innerHTML='<tr><td colspan="'+section.columns.length+'" class="text-center text-muted">Unable to load. Use Refresh to retry.</td></tr>';}
+      notice((painted?'Showing the last saved list - refresh failed: ':'')+(e.message||'Unable to load'),true);
+    }
   }
   function setField(form,name,value) {
     const f=form.elements.namedItem(name);if(!f)return;
@@ -151,14 +188,14 @@
         payload.enabled=form.elements.namedItem('enabled').checked?1:0;
         await api('/admin/t1-engagement/'+mode,{method:'POST',body:JSON.stringify(payload)});
       }
-      byId('t1Modal').close();await load();notice('Saved successfully');
+      byId('t1Modal').close();await load({fresh:true});notice('Saved successfully');
     }catch(e){notice(e.message||'Save failed',true);}finally{submit.disabled=false;}
   }
   function clearUrls(){for(const url of objectUrls.splice(0))URL.revokeObjectURL(url);}
   function close(){byId('t1Modal')?.close();clearUrls();}
   async function reviewKyc(id,status){
     if(!confirm(`Confirm ${status.toLowerCase()} of KYC member #${id}?`))return;
-    try{await api('/admin/t1-kyc/'+id+'/review',{method:'POST',body:JSON.stringify({status})});await load();notice('KYC reviewed');}catch(e){notice(e.message,true);}
+    try{await api('/admin/t1-kyc/'+id+'/review',{method:'POST',body:JSON.stringify({status})});await load({fresh:true});notice('KYC reviewed');}catch(e){notice(e.message,true);}
   }
   async function viewKyc(id){
     const modal=byId('t1Modal');clearUrls();
@@ -176,10 +213,10 @@
   }
   async function processRedemption(id,status){
     if(!confirm(status==='REJECTED'?'Reject request #'+id+' and refund points?':'Confirm request #'+id+' fulfilled?'))return;
-    try{await api('/admin/t1-engagement/redemptions/'+id+'/status',{method:'POST',body:JSON.stringify({status})});await load();notice('Request updated');}catch(e){notice(e.message,true);}
+    try{await api('/admin/t1-engagement/redemptions/'+id+'/status',{method:'POST',body:JSON.stringify({status})});await load({fresh:true});notice('Request updated');}catch(e){notice(e.message,true);}
   }
   on(byId('t1Add'),'click',()=>openEditor(null));
-  on(byId('t1Reload'),'click',()=>void load());
+  on(byId('t1Reload'),'click',()=>void load({fresh:true}));
   on(byId('t1Close'),'click',close);on(byId('t1Cancel'),'click',close);
   on(byId('t1Modal'),'close',()=>{clearUrls();const save=byId('t1Save');if(save)save.hidden=false;});
   on(byId('t1Editor'),'submit',event=>void save(event));

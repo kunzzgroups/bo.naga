@@ -2207,3 +2207,15 @@ html:not(#bo-lc-off):not(#bo-lc-off-2) body.livechat-bo-page .livechat-search in
   border-radius:10px!important;
   height:36px!important;
 }
+
+/* The member's name in the room header opens that member's info page (href is filled once the member is resolved). */
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:default}
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]{cursor:pointer}
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link i{font-size:12px;opacity:0;transition:opacity .15s;color:#D97706}
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:hover,
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:focus-visible{color:#B45309;text-decoration:underline;text-underline-offset:3px}
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:hover i,
+body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:focus-visible i{opacity:1}
+html[data-bo-theme="dark"] body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:hover,
+html[data-bo-theme="dark"] body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link[href]:focus-visible{color:#FBBF24}
+html[data-bo-theme="dark"] body.livechat-bo-page .livechat-room-id-copy h2 .livechat-member-link i{color:#FBBF24}
