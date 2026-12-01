@@ -14,3 +14,4 @@ html[data-bo-theme="dark"] body:not(#t1d-off):not(#t1d-off-2):not(#t1d-off-3) .t
 /* The dialog's close button (.btn-close, turned into .bo-ui-icon-button by bo-ui-standard.js) has no background image and no content, so it was
    an empty square. It shows a multiplication sign in the current text colour (both themes - this rule is not dark-scoped). */
 .t1-manager .t1-modal-header .btn-close::before{content:"×";display:block;font-size:22px;line-height:1;font-weight:400;text-align:center}
+html[data-bo-theme="dark"] body:not(#t1d-off):not(#t1d-off-2):not(#t1d-off-3) .t1-manager .t1-skel td span{background:linear-gradient(90deg,#383A46 25%,#42444F 50%,#383A46 75%);background-size:200% 100%}
