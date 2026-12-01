@@ -69,7 +69,6 @@
   const standardPages=[['about-us','About Us'],['faq','FAQ'],['tnc','Terms & Conditions'],['contact-us','Contact Us'],['event','Events'],['tournament','Tournament'],['blog','Blog'],['affiliate','Affiliate']];
   let rows=[], currentId=null;
   const section=config[mode];
-  document.querySelectorAll('[data-t1-link]').forEach(a=>a.classList.toggle('is-active',a.dataset.t1Link===mode));
   function cell(x){return `<td>${enc(x)}</td>`;}
   /* A status as a pill (green = live/done, amber = waiting, red = refused, grey = off) instead of bare text, like the other BO listings. */
   function statusCell(x){const t=String(x==null?'':x),k=t.toUpperCase();const cls=/^(ACTIVE|ENABLED|FULFILLED|APPROVED)$/.test(k)?'is-on':k==='PENDING'?'is-wait':/^(REJECTED|FAILED)$/.test(k)?'is-bad':'is-off';return `<td><span class="t1-status ${cls}">${enc(t)}</span></td>`;}
