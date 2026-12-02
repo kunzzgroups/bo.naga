@@ -86,6 +86,64 @@
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
+  /* Dashboard quick-nav strip: icons only at desktop, so each tile's name shows on hover / keyboard focus in the BO's
+     hover tip - the same cream pill the listings use for date -> time (`.um-time-tip`, bo-charcoal-legacy.css; the
+     dashboard loads that sheet) instead of the browser's slow native title (owner: "鼠标悬浮icon topic后 要有设计 就像其他页面
+     日期鼠标悬浮后出现时间的设计"). Tiles carry `data-qn-tip`; the strip is rebuilt on every pin change, so the
+     handlers are delegated on document through one window slot each (replace, never stack). */
+  function quickNavTipEl(create){
+    let tip = document.getElementById('boQuickNavTip');
+    if(!tip && create){
+      tip = document.createElement('div');
+      tip.id = 'boQuickNavTip';
+      tip.className = 'um-time-tip bo-qn-tip';
+      tip.setAttribute('role', 'tooltip');
+      tip.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+  function hideQuickNavTip(){
+    const tip = quickNavTipEl(false);
+    if(tip) tip.classList.remove('is-on', 'is-below');
+  }
+  function showQuickNavTip(el){
+    const text = el.getAttribute('data-qn-tip') || '';
+    if(!text){ hideQuickNavTip(); return; }
+    const tip = quickNavTipEl(true);
+    tip.textContent = text;
+    tip.classList.add('is-on');
+    /* The strip sits at the top of the page, so the tip opens below the tile; above only if there is no room below. */
+    const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+    let top = r.bottom + 8, below = true;
+    if(top + tr.height > window.innerHeight - 8){ top = Math.max(8, r.top - tr.height - 8); below = false; }
+    tip.classList.toggle('is-below', below);
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - tr.width / 2, window.innerWidth - tr.width - 8));
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+  function bindQuickNavTips(){
+    const SEL = '.bo-global-quicknav [data-qn-tip]';
+    const slots = {
+      mouseover: function(e){ const el = e.target.closest && e.target.closest(SEL); if(el) showQuickNavTip(el); },
+      mouseout: function(e){
+        const el = e.target.closest && e.target.closest(SEL); if(!el) return;
+        const next = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(SEL) : null;
+        if(next && next !== el) showQuickNavTip(next); else if(!next || !el.contains(e.relatedTarget)) hideQuickNavTip();
+      },
+      focusin: function(e){ const el = e.target.closest && e.target.closest(SEL); if(el) showQuickNavTip(el); else hideQuickNavTip(); },
+      focusout: function(e){ if(e.target.closest && e.target.closest(SEL)) hideQuickNavTip(); },
+      /* A click opens the page, a drag reorders, a scroll moves the tile away: the tip has done its job. */
+      click: hideQuickNavTip, dragstart: hideQuickNavTip, scroll: hideQuickNavTip
+    };
+    const prev = window.__boQuickNavTipSlots || {};
+    Object.keys(slots).forEach(function(type){
+      const capture = type === 'scroll';
+      if(prev[type]) document.removeEventListener(type, prev[type], capture);
+      document.addEventListener(type, slots[type], capture);
+    });
+    window.__boQuickNavTipSlots = slots;
+  }
   function pageFile(name){
     // Normalize cleanUrls (/main-dashboard) and .html paths to the same file id.
     // Without this, `serve` cleanUrls + menu urls like main-dashboard.html loop forever.
@@ -1396,8 +1454,9 @@
          (owner: "pin过去dashboard的icon就不对了"). Falls back to the menu, then a circle. */
       const pageIcons=window.__BO_SPA_PAGE_ICONS||{};
       /* Below 992px the sidebar is an off-canvas drawer and this page has no top bar: the strip carries its own first cell to open it (hidden at desktop by dashboard.html). */
-      nav.innerHTML='<a href="#" class="bo-qn-menu" role="button" data-open-sidebar aria-label="Open menu" title="Menu"><i class="bi bi-list"></i></a>'+chosen.map(m=>{const ic=pageIcons[pageFile(m.url)]||m.icon||'bi-circle';return '<a href="'+esc(m.url)+'" draggable="true" data-dashboard-panel-url="'+esc(m.url)+'" data-dashboard-menu-key="'+esc(m.menuKey)+'" title="'+esc(m.title)+'" aria-label="'+esc(m.title)+'"><i class="bi '+esc(ic)+'"></i><span>'+esc(m.title)+'</span><span class="bo-dashboard-unpin" data-dashboard-unpin="'+esc(m.menuKey)+'" title="Unpin from Dashboard" aria-label="Unpin '+esc(m.title)+'"><i class="bi bi-pin-angle-fill"></i></span></a>';}).join('');
+      nav.innerHTML='<a href="#" class="bo-qn-menu" role="button" data-open-sidebar aria-label="Open menu" data-qn-tip="Menu"><i class="bi bi-list"></i></a>'+chosen.map(m=>{const ic=pageIcons[pageFile(m.url)]||m.icon||'bi-circle';return '<a href="'+esc(m.url)+'" draggable="true" data-dashboard-panel-url="'+esc(m.url)+'" data-dashboard-menu-key="'+esc(m.menuKey)+'" data-qn-tip="'+esc(m.title)+'" aria-label="'+esc(m.title)+'"><i class="bi '+esc(ic)+'"></i><span>'+esc(m.title)+'</span><span class="bo-dashboard-unpin" data-dashboard-unpin="'+esc(m.menuKey)+'" data-qn-tip="Unpin from Dashboard" aria-label="Unpin '+esc(m.title)+'"><i class="bi bi-pin-angle-fill"></i></span></a>';}).join('');
       nav.hidden=chosen.length===0;
+      hideQuickNavTip();bindQuickNavTips();
       (function(){
         const links=[...nav.querySelectorAll('a[data-dashboard-menu-key]')];
         if(!links.length) return;
