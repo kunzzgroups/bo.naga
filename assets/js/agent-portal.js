@@ -36,6 +36,20 @@ function agentProfileHtml(){
  const name=profile?.name||'Agent',user=profile?.loginUsername||profile?.code||'agent';
  return `<a class="bo-account-link" href="agent-profile.html#password" title="Account settings / Change password" aria-label="Open account settings and change password"><span class="report-avatar" aria-hidden="true"><i class="bi bi-person"></i></span><span class="bo-account-meta"><span class="bo-account-name">${esc(name)}</span><span class="bo-account-role">Agent &middot; ${esc(user)}</span></span></a>`;
 }
+/* Where the account block lives: the rail's brand row, in place of the "Backoffice" title and left of the rail toggle -
+   the BO's own home for it (bo-account-chip.js / bo-shell.css `.bo-rail-account`: `[avatar] name / role`). Owner, pointing
+   from the portal's top-right chip to the rail title: "与图二一样统一" (the BO dashboard's rail). The portal builds the card
+   itself because bo-account-chip.js only moves a chip out of a `[data-bo-profile]` host and labels it from BO_AUTH, which the
+   portal does not load; the card's class is the BO's, so that script's body-class observer still carries it to the row above
+   Logout when the rail collapses (reports.css hides the brand row's divs at 72px) and back. The top-right copy is emptied:
+   one account block per page, as on the BO. */
+function placeAgentAccount(){const rail=document.querySelector('.report-sidebar'),card=rail&&rail.querySelector('.bo-rail-account');if(!card)return;const footer=rail.querySelector('.bo-sidebar-account-footer'),brand=rail.querySelector('.report-brand');
+ if(document.body.classList.contains('sidebar-mini')&&footer){if(card.parentNode!==footer.parentNode||card.nextElementSibling!==footer)footer.parentNode.insertBefore(card,footer);return;}
+ if(brand&&card.parentNode!==brand)brand.insertBefore(card,brand.firstChild);}
+function renderAgentAccount(){const top=$('agentTopProfile');if(top)top.innerHTML='';const rail=document.querySelector('.report-sidebar');if(!rail)return;let card=rail.querySelector('.bo-rail-account');
+ if(!card){card=document.createElement('div');card.className='bo-rail-account';const brand=rail.querySelector('.report-brand');
+  if(brand){[...brand.children].forEach(c=>{if(c.tagName==='DIV'&&!c.classList.contains('logo'))c.remove();});brand.insertBefore(card,brand.firstChild);}else rail.insertBefore(card,rail.firstChild);}
+ card.innerHTML=agentProfileHtml();placeAgentAccount();}
 function bindProfileMenu(){const btn=document.querySelector('[data-agent-profile-toggle]'),menu=$('agentProfileMenu'),side=$('agentSidebarProfileCard'),sideMenu=$('agentSidebarProfileMenu');if(btn&&menu){btn.onclick=e=>{e.stopPropagation();menu.classList.toggle('show')}}if(side&&sideMenu){const toggle=e=>{e.preventDefault();e.stopPropagation();const open=!sideMenu.classList.contains('show');sideMenu.classList.toggle('show',open);side.classList.toggle('open',open);side.setAttribute('aria-expanded',String(open))};side.addEventListener('click',e=>{if(e.target.closest('.agent-sidebar-profile-menu a'))return;toggle(e)});side.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')toggle(e)})}/* `wrap` was never declared: this handler threw a ReferenceError on every click (the portal's top
    chip is a plain link now, agentProfileHtml above, so there is no menu to close either). The
    container is resolved per click and an absent menu is a no-op. */
@@ -152,7 +166,7 @@ nav.innerHTML=html;const ft=nav.querySelector('[data-finance-toggle]');if(ft){
      `.nav-group:not(.bo-flyout-hover) > .nav-group-list` - while the parent row is lit by the shell's
      `:has(.report-sub.active)`. Adding `.bo-flyout-hover` here pinned the panel open over the page of the
      link just clicked, with the pointer long gone. */
-}}if($('agentSidebarIdentity'))$('agentSidebarIdentity').textContent=(profile.code||'Agent')+' · '+Number(profile.commissionPercent||0).toFixed(2)+'%';const sf=$('agentSidebarFooter');if(sf)sf.innerHTML=`<div class="bo-sidebar-account-footer"><a class="bo-sidebar-logout" href="#logout" data-agent-logout><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></div>`;if($('agentTopProfile'))$('agentTopProfile').innerHTML=agentProfileHtml();bindProfileMenu();
+}}if($('agentSidebarIdentity'))$('agentSidebarIdentity').textContent=(profile.code||'Agent')+' · '+Number(profile.commissionPercent||0).toFixed(2)+'%';const sf=$('agentSidebarFooter');if(sf)sf.innerHTML=`<div class="bo-sidebar-account-footer"><a class="bo-sidebar-logout" href="#logout" data-agent-logout><i class="bi bi-box-arrow-right"></i><span>Logout</span></a></div>`;renderAgentAccount();bindProfileMenu();
  /* The rail's own toggle, in the BO's slot: .report-brand holds the label and this button, laid out
      space-between (see the parity sheet), and it stays visible when the rail is collapsed - which is
      what BO does (measured: BO's topbar has NO hamburger; its rail keeps one at 42x42 in both
@@ -173,7 +187,7 @@ function setAgentFormStatus(id,message,type=''){
 }
 function refreshAgentIdentity(){
  if($('agentSidebarIdentity'))$('agentSidebarIdentity').textContent=(profile?.code||'Agent')+' · '+Number(profile?.commissionPercent||0).toFixed(2)+'%';
- if($('agentTopProfile'))$('agentTopProfile').innerHTML=agentProfileHtml();
+ renderAgentAccount();
  const card=$('agentSidebarProfileCard');
  if(card){const name=card.querySelector('div > b'),sub=card.querySelector('div > small');if(name)name.textContent=profile?.name||profile?.code||'Agent';if(sub)sub.textContent=(profile?.code||'Agent')+' · Agent';}
  bindProfileMenu();

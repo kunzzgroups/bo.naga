@@ -3366,3 +3366,26 @@ html[data-bo-theme="dark"]:not(#bo-charcoal-off):not(#bo-charcoal-legacy) body[d
   background:rgba(245,158,11,.2)!important;
   color:#F59E0B!important;
 }
+/* P11 - the account block moves to the rail's brand row (owner: "与图二一样统一", the BO dashboard's rail as reference).
+   agent-portal.js builds `.bo-rail-account` in place of the "Backoffice" title, left of the rail toggle, and empties the
+   top-right chip. These are the BO's own values from bo-shell.css `.bo-rail-account` (that sheet is not linked by the
+   portal): avatar 34px radius 10 #D97706 with a 16px white glyph, name 14px/800, role 11px/600, 10px gap; collapsed, the
+   card sits above Logout as the avatar alone. The id step out-specifies the chip's header numbers
+   (bo-charcoal-shell.css `body.report-body.bo-charcoal .report-avatar`, the portal's P10 avatar), which still match the node. */
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account{display:flex!important;align-items:center!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link,
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link:hover,
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link:focus,
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link:focus-visible,
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link:active{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-decoration:none!important;color:inherit!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link .report-avatar{order:1!important;width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:10px!important;background:#D97706!important;color:#FFFFFF!important;font-size:0!important;font-weight:400!important;line-height:0!important;box-shadow:none!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link .report-avatar i{font-size:16px!important;font-weight:400!important;line-height:16px!important;color:#FFFFFF!important;width:auto!important;height:auto!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-link:hover .report-avatar{background:#B45309!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-meta{order:2!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;gap:2px!important;min-width:0!important;overflow:hidden!important;line-height:1.15!important;text-align:left!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-name{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:14px!important;font-weight:800!important;letter-spacing:0!important;color:#18191C!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-role{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-family:inherit!important;font-size:11px!important;font-weight:600!important;letter-spacing:.02em!important;color:#78716C!important}
+html[data-bo-theme="dark"]:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-name{color:#F5F5F4!important}
+html[data-bo-theme="dark"]:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body .report-sidebar .bo-rail-account .bo-account-role{color:#D4D4D8!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body.sidebar-mini .report-sidebar .bo-rail-account{justify-content:center!important;flex:0 0 auto!important;padding:10px 0!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body.sidebar-mini .report-sidebar .bo-rail-account .bo-account-meta{display:none!important}
+html:not(#bo-agent-rail-account-off) body[data-agent-page].agent-report-body.sidebar-mini .report-sidebar .bo-rail-account .bo-account-link{justify-content:center!important}
