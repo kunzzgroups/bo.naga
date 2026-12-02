@@ -92,12 +92,15 @@
      no longer starts from an empty "Loading..." while a slow API answers. Missions / Rewards / Redemptions share one
      endpoint, so after the first of them the other two open instantly. Kept in sessionStorage (this tab only), keyed by
      brand + admin + route; KYC is deliberately not cached (identity documents' review queue). After a save / approve /
-     refresh the table waits for the fresh answer instead (fresh:true), so it never shows pre-change data. */
+     refresh the table waits for the fresh answer instead (fresh:true), so it never shows pre-change data.
+     Redemptions is a review queue too (Fulfill / Reject-and-refund points): a cached copy could offer those buttons on a
+     request another admin already processed, so that page never paints from the cache - it still writes the shared
+     answer, which keeps Missions / Rewards instant. */
   const CACHE_MAX_AGE = 30 * 60 * 1000;
   const cacheKey = () => 'bo_t1_cache_v1:' + (window.BO_BRAND?.activeId?.() || localStorage.getItem('bo_active_brand_id') || '') + ':' +
     (window.BO_AUTH?.user?.()?.username || '') + ':' + (section ? section.route : '');
   function readCache(){
-    if (mode === 'kyc') return undefined;
+    if (mode === 'kyc' || mode === 'redemptions') return undefined;
     try { const j = JSON.parse(sessionStorage.getItem(cacheKey()) || 'null'); if (j && j.d !== undefined && Date.now() - j.t < CACHE_MAX_AGE) return j.d; } catch (e) {}
     return undefined;
   }
