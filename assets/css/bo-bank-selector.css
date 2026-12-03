@@ -225,3 +225,9 @@ body.bo-wallet-tx .bo-bank-card-value.is-unknown{
     transition:none;
   }
 }
+
+/* More than two rows of banks (bo-bank-selector.js adds .is-capped and the two-row height): the strip scrolls inside
+   itself, with a visible thin bar as the cue, and the cards keep one width so a short last row is not stretched. */
+html body.bo-wallet-tx .bo-bank-cards.is-capped{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:auto;padding-right:4px}
+html body.bo-wallet-tx .bo-bank-cards.is-capped::-webkit-scrollbar{display:block;width:6px;height:6px}
+html body.bo-wallet-tx .bo-bank-cards.is-capped::-webkit-scrollbar-thumb{background:rgba(217,119,6,.55);border-radius:6px}

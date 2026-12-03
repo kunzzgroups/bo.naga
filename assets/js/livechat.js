@@ -198,6 +198,13 @@
     }
   }
 
+  /* ?conv=<id> reopens that conversation: it is what the member page's Back button (and the browser's) returns to. */
+  let resumeId = new URLSearchParams(location.search).get('conv') || '';
+  function rememberRoom(id){
+    try{ const u = new URL(location.href); if(id) u.searchParams.set('conv', id); else u.searchParams.delete('conv'); history.replaceState(history.state, '', u.toString()); }catch(e){}
+  }
+  function memberHref(mid, convId){ return 'member-detail.html?memberId=' + encodeURIComponent(mid) + '&from=livechat&conv=' + encodeURIComponent(convId); }
+
   function listenConversations(){
     if(!db) return;
     if(unsubscribeConversations) unsubscribeConversations();
@@ -234,6 +241,10 @@
         if(snapshotSeq !== conversationSnapshotSeq) return;
         conversations = incomingConversations;
         renderInbox();
+        if(resumeId){
+          const wanted = resumeId; resumeId = '';
+          if(!selectedId && conversations.some(c => c.id === wanted)) selectConversation(wanted);
+        }
         handleUnreadNotification();
         // Do not clear the currently opened room merely because a conversation
         // is temporarily absent from the top-100 inbox snapshot. Its message
@@ -426,7 +437,7 @@
       if(!m){box.textContent='Member summary unavailable';return;}
       /* The conversation only carries the member's username; the member list answered with the id, so the name in the header can now open that member's info page. */
       const link=document.getElementById('livechatMemberLink');const mid=m.id!=null?m.id:m.memberId;
-      if(link&&mid!=null&&mid!==''&&!link.getAttribute('href'))link.setAttribute('href','member-detail.html?memberId='+encodeURIComponent(mid));
+      if(link&&mid!=null&&mid!==''&&!link.getAttribute('href'))link.setAttribute('href',memberHref(mid,conversationId));
       const money=v=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
       box.innerHTML='<span>VIP <b>'+esc(m.vipLevel||0)+'</b></span><span>Total Deposit <b>'+money(m.totalDeposit)+'</b></span><span>Total Withdrawal <b>'+money(m.totalWithdraw)+'</b></span><span>Total Bonus <b>'+money(m.totalBonus)+'</b></span>';
     }catch(e){if(!conversationId || selectedId === conversationId) box.textContent='Member summary unavailable';}
@@ -442,12 +453,13 @@
   function selectConversation(id){
     cancelEditing();
     selectedId = id;
+    rememberRoom(id);
     setLcPane('room');
     const listenerSeq = ++messageListenerSeq;
     setComposerVisible(true);
     renderInbox();
     const conv = conversations.find(c => c.id === id) || {id:id};
-    roomHead.innerHTML = lcBackMarkup + '<div class="livechat-room-id"><div class="livechat-room-avatar">' + esc(initials(conv.memberName || 'M')) + '</div><div class="livechat-room-id-copy"><h2><a class="livechat-member-link" id="livechatMemberLink" data-bo-spa-link title="Open member info"' + (conv.memberId ? ' href="member-detail.html?memberId=' + encodeURIComponent(conv.memberId) + '"' : '') + '>' + esc(conv.memberName || 'Member') + '<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></h2><p>' + esc(conv.memberUsername || conv.id) + ' · ' + esc(conversationPlatformLabel(conv)) + '</p></div></div>';
+    roomHead.innerHTML = lcBackMarkup + '<div class="livechat-room-id"><div class="livechat-room-avatar">' + esc(initials(conv.memberName || 'M')) + '</div><div class="livechat-room-id-copy"><h2><a class="livechat-member-link" id="livechatMemberLink" data-bo-spa-link title="Open member info"' + (conv.memberId ? ' href="' + esc(memberHref(conv.memberId, id)) + '"' : '') + '>' + esc(conv.memberName || 'Member') + '<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></h2><p>' + esc(conv.memberUsername || conv.id) + ' · ' + esc(conversationPlatformLabel(conv)) + '</p></div></div>';
     loadMemberCasinoStats(conv.memberUsername || conv.id, id);
     markConversationRead(id);
     if(unsubscribeMessages){ unsubscribeMessages(); unsubscribeMessages = null; }
@@ -498,6 +510,7 @@
   function clearRoom(){
     cancelEditing();
     selectedId = '';
+    rememberRoom('');
     ++messageListenerSeq;
     if(unsubscribeMessages){ unsubscribeMessages(); unsubscribeMessages = null; }
     roomHead.innerHTML = '<div class="livechat-room-id"><div class="livechat-room-avatar">?</div><div class="livechat-room-id-copy"><h2>Select a conversation</h2><p>Choose a member from the inbox to start reply.</p></div></div>';

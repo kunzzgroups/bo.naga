@@ -1,0 +1,202 @@
+/* Member Detail - "Bonus Release" (Money group) and "VIP" (Account group).
+   Both reuse endpoints the BO already calls: /admin/operations/bulk-bonus with this one member id (the same payload the
+   Promo Adjustment page sends), and the VIP experience / reward log + adjust endpoints of the VIP module. A tab is
+   shown only to an admin who already holds the matching module's menu, so nothing new is opened up by living here. */
+(function(){
+  'use strict';
+  const by = id => document.getElementById(id);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = v => Number(v || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const when = v => String(v || '-').replace('T', ' ').replace(/\.\d+.*$/, '').replace(/Z$/, '');
+  const memberIdOf = m => m ? (m.id ?? m.memberId ?? m.userId ?? '') : '';
+
+  function menuFiles(){
+    const u = (window.BO_AUTH && BO_AUTH.user && BO_AUTH.user()) || {};
+    return {
+      root: u.rootAdmin === true || Number(u.rootAdmin) === 1 || String(u.roleType || '').toUpperCase() === 'ROOT',
+      files: (Array.isArray(u.menus) ? u.menus : []).map(m => String((m && m.url) || '').split('/').pop().split('?')[0].toLowerCase())
+    };
+  }
+  function holds(list){ const x = menuFiles(); return x.root || list.some(f => x.files.indexOf(f) !== -1); }
+  function allowed(tab){
+    if(tab === 'bonus') return holds(['bulk-bonus-adjustment.html','bulk-adjustment.html']);
+    if(tab === 'vip') return holds(['vip-management.html','vip-exp-log.html','vip-reward-log.html']);
+    return false;
+  }
+  const canAdjustExp = () => holds(['vip-exp-log.html','vip-management.html']);
+  function applyAccess(){
+    ['bonus','vip'].forEach(tab => {
+      const btn = document.querySelector('[data-wallet-tab="' + tab + '"]');
+      if(btn) btn.hidden = !allowed(tab);
+    });
+  }
+
+  async function call(url, options){
+    const o = options || {};
+    const res = await fetch(url, {...o, headers:{...BO_AUTH.authHeader(), ...(o.headers || {})}, cache:'no-store'});
+    const json = await res.json().catch(() => ({}));
+    if(!res.ok || json.status === 'error') throw new Error(json.message || ('Request failed (HTTP ' + res.status + ')'));
+    return json;
+  }
+  const rowsOf = json => { const d = json && json.data; return Array.isArray(d) ? d : (d && Array.isArray(d.content) ? d.content : []); };
+  function say(id, text, kind){ const el = by(id); if(!el) return; el.textContent = text || ''; el.className = 'upload-status' + (kind ? ' ' + kind : ''); }
+  function tableMessage(id, cols, text){ const b = by(id); if(b) b.innerHTML = '<tr><td colspan="' + cols + '">' + esc(text) + '</td></tr>'; }
+  async function confirmed(text, title, confirmText){
+    if(window.BO_DIALOG && BO_DIALOG.confirm) return !!(await BO_DIALOG.confirm(text, {title, confirmText}));
+    return window.confirm(text);
+  }
+
+  let member = null;
+  const isCurrent = id => String(memberIdOf(member)) === String(id) && !!by('memberBonusHistory');
+
+  /* ---------------- Bonus Release ---------------- */
+  let promotions = [], bonusBusy = false;
+  function liveNow(p){
+    if(Number(p.status) !== 1) return false;
+    const now = Date.now(), t = v => v ? Date.parse(v) : null;
+    return !(t(p.startAt) && now < t(p.startAt)) && !(t(p.endAt) && now > t(p.endAt)) &&
+      !(t(p.claimStartAt) && now < t(p.claimStartAt)) && !(t(p.claimEndAt) && now > t(p.claimEndAt));
+  }
+  const selectedPromotion = () => promotions.find(p => String(p.id) === String(by('memberBonusPromotion')?.value || ''));
+  function promotionHelp(){
+    const help = by('memberBonusPromotionHelp'); if(!help) return;
+    const p = selectedPromotion();
+    if(!p){ help.textContent = 'Applies that promotion’s turnover / rollover / withdraw rules.'; return; }
+    const max = Number(p.maxWithdraw || 0);
+    help.textContent = String(p.freeCreditWallet || 'MAIN_WALLET').replaceAll('_', ' ') + ' · turnover ' + Number(p.turnover || 0) +
+      'x / rollover ' + Number(p.rollover || 0) + 'x' + (max > 0 ? ' · max withdraw ' + money(max) : '');
+  }
+  async function loadPromotions(){
+    const sel = by('memberBonusPromotion'); if(!sel) return;
+    const keep = sel.value;
+    try{
+      promotions = rowsOf(await call(API_CONFIG.BASE_URL + '/admin/promotion/list')).filter(liveNow);
+      sel.innerHTML = '<option value="">' + (promotions.length ? '-- Select promotion bonus --' : 'No active promotion') + '</option>' +
+        promotions.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name || 'Promotion') + (p.promotionCode ? ' [' + esc(p.promotionCode) + ']' : '') + '</option>').join('');
+      if(promotions.some(p => String(p.id) === keep)) sel.value = keep;
+    }catch(e){ promotions = []; sel.innerHTML = '<option value="">Unable to load promotions</option>'; say('memberBonusStatus', e.message, 'error'); }
+    promotionHelp();
+  }
+  async function loadBonusHistory(){
+    const id = memberIdOf(member); if(!id) return;
+    tableMessage('memberBonusHistory', 5, 'Loading bonus records...');
+    try{
+      const q = new URLSearchParams({memberId:String(id), page:'1', size:'100'});
+      const all = rowsOf(await call(API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.WALLET_LEDGER_LIST + '?' + q));
+      if(!isCurrent(id)) return;
+      const rows = all.filter(r => /BONUS/i.test(String(r.ledgerType || r.type || '') + ' ' + String(r.referenceNo || '')))
+        .sort((a, b) => String(b.createdAt || b.created_at || '').localeCompare(String(a.createdAt || a.created_at || ''))).slice(0, 10);
+      if(!rows.length){ tableMessage('memberBonusHistory', 5, 'No bonus record in the latest 100 ledger entries.'); return; }
+      by('memberBonusHistory').innerHTML = rows.map(r => '<tr><td>' + esc(when(r.createdAt || r.created_at)) + '</td><td><span class="status-pill">' + esc(r.ledgerType || r.type || '-') +
+        '</span></td><td><b class="' + (Number(r.amount) < 0 ? 'text-danger' : 'text-success') + '">' + (Number(r.amount) > 0 ? '+' : '') + money(r.amount) + '</b></td><td>' + money(r.afterBalance) +
+        '</td><td><small>' + esc(r.referenceNo || r.externalTxId || '-') + '</small></td></tr>').join('');
+    }catch(e){ if(isCurrent(id)) tableMessage('memberBonusHistory', 5, e.message); }
+  }
+  async function releaseBonus(){
+    if(bonusBusy) return;
+    const id = memberIdOf(member); if(!id){ say('memberBonusStatus', 'Member is still loading.', 'error'); return; }
+    const p = selectedPromotion(), type = by('memberBonusType').value, amount = Number(by('memberBonusAmount').value);
+    const reasonCode = by('memberBonusReason').value.trim(), remark = by('memberBonusRemark').value.trim();
+    if(!p) return say('memberBonusStatus', 'Please select a promotion bonus.', 'error');
+    if(!(Number.isFinite(amount) && amount > 0)) return say('memberBonusStatus', 'Enter an amount greater than 0.', 'error');
+    if(!remark) return say('memberBonusStatus', 'Please add a remark for the audit record.', 'error');
+    bonusBusy = true; const btn = by('memberBonusSubmit'); btn.disabled = true;
+    try{
+      const name = member.username || ('#' + id);
+      const ok = await confirmed((type === 'DEBIT' ? 'Debit ' : 'Release ') + money(amount) + ' bonus ' + (type === 'DEBIT' ? 'from ' : 'to ') + name + ' (ID ' + id + ')\nPromotion: ' + (p.name || p.id) + '\nRemark: ' + remark,
+        type === 'DEBIT' ? 'Confirm Bonus Debit' : 'Confirm Bonus Release', 'Confirm');
+      if(!ok || !isCurrent(id)) return;
+      say('memberBonusStatus', 'Processing...', '');
+      const json = await call(API_CONFIG.BASE_URL + '/admin/operations/bulk-bonus', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({memberIds:[Number(id)], promotionId:Number(p.id), amount:type === 'DEBIT' ? -amount : amount, reasonCode:reasonCode || 'BONUS_ADJUSTMENT', remark, referenceNo:'BO-BONUS-' + Date.now()})});
+      /* The call succeeding does not mean this member was credited: the batch endpoint reports each member's own result. */
+      const row = ((json.data && json.data.results) || []).find(r => String(r.memberId) === String(id));
+      if(row && row.status !== 'SUCCESS'){ say('memberBonusStatus', 'Not applied (' + row.status + '): ' + (row.message || 'see server record'), 'error'); }
+      else{
+        say('memberBonusStatus', row ? 'Done. Balance ' + money(row.beforeBalance ?? row.before) + ' → ' + money(row.afterBalance ?? row.after) : (json.message || 'Submitted.'), 'success');
+        by('memberBonusAmount').value = ''; by('memberBonusRemark').value = '';
+      }
+      await loadBonusHistory();
+    }catch(e){ say('memberBonusStatus', e.message + ' - check the records below before retrying.', 'error'); await loadBonusHistory(); }
+    finally{ bonusBusy = false; btn.disabled = false; }
+  }
+
+  /* ---------------- VIP ---------------- */
+  let expBusy = false;
+  /* The log endpoints filter by keyword (username); the rows are then matched on the member id, so a username that is a
+     prefix of another one cannot leak the other member's records in. */
+  async function memberLogs(endpoint){
+    const id = memberIdOf(member);
+    const q = new URLSearchParams({page:'1', size:'100'});
+    if(member.username) q.set('keyword', member.username);
+    return rowsOf(await call(API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS[endpoint] + '?' + q)).filter(r => String(r.memberId) === String(id));
+  }
+  function paintVipHead(){
+    const level = member.vipLevelName || (member.vipLevel != null && member.vipLevel !== '' ? 'VIP ' + member.vipLevel : '-');
+    if(by('memberVipLevel')) by('memberVipLevel').textContent = level;
+  }
+  async function loadExp(){
+    const id = memberIdOf(member); if(!id) return;
+    tableMessage('memberVipExp', 5, 'Loading EXP records...');
+    try{
+      const rows = await memberLogs('VIP_EXP_LOGS');
+      if(!isCurrent(id)) return;
+      const latest = rows.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+      if(by('memberVipExpBalance')) by('memberVipExpBalance').textContent = latest ? Number(latest.balanceAfter || 0).toLocaleString() : '-';
+      if(!rows.length){ tableMessage('memberVipExp', 5, 'No EXP record for this member.'); return; }
+      rows.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      by('memberVipExp').innerHTML = rows.slice(0, 10).map(r => { const c = Number(r.experienceChange || 0); return '<tr><td>' + esc(when(r.createdAt)) + '</td><td><span class="status-pill">' + esc(r.sourceType || '-') +
+        '</span></td><td><b class="' + (c < 0 ? 'text-danger' : 'text-success') + '">' + (c >= 0 ? '+' : '') + c.toLocaleString() + '</b></td><td>' + Number(r.balanceAfter || 0).toLocaleString() +
+        '</td><td><small>' + esc(r.remark || r.referenceId || '-') + '</small></td></tr>'; }).join('');
+    }catch(e){ if(isCurrent(id)) tableMessage('memberVipExp', 5, e.message); }
+  }
+  async function loadRewards(){
+    const id = memberIdOf(member); if(!id) return;
+    tableMessage('memberVipRewards', 5, 'Loading reward records...');
+    try{
+      const rows = await memberLogs('VIP_REWARD_LOGS');
+      if(!isCurrent(id)) return;
+      if(!rows.length){ tableMessage('memberVipRewards', 5, 'No VIP reward record for this member.'); return; }
+      rows.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      by('memberVipRewards').innerHTML = rows.slice(0, 10).map(r => '<tr><td>' + esc(when(r.createdAt)) + '</td><td><span class="status-pill">' + esc(r.rewardType || '-') + '</span></td><td>' + esc(r.periodKey || '-') +
+        '</td><td><b>' + money(r.rewardAmount) + '</b></td><td>' + esc(r.status || '-') + '</td></tr>').join('');
+    }catch(e){ if(isCurrent(id)) tableMessage('memberVipRewards', 5, e.message); }
+  }
+  async function adjustExp(){
+    if(expBusy) return;
+    const id = memberIdOf(member); if(!id){ say('memberVipStatus', 'Member is still loading.', 'error'); return; }
+    const amount = Number(by('memberVipAmount').value), reason = by('memberVipReason').value.trim();
+    if(!(Number.isFinite(amount) && amount !== 0)) return say('memberVipStatus', 'Enter an EXP amount (use a minus sign to deduct).', 'error');
+    if(!reason) return say('memberVipStatus', 'Please enter a reason.', 'error');
+    expBusy = true; const btn = by('memberVipSubmit'); btn.disabled = true;
+    try{
+      const ok = await confirmed((amount > 0 ? 'Add ' : 'Deduct ') + Math.abs(amount).toLocaleString() + ' VIP EXP ' + (amount > 0 ? 'to ' : 'from ') + (member.username || ('#' + id)) + ' (ID ' + id + ')\nReason: ' + reason, 'Confirm EXP Adjustment', 'Confirm');
+      if(!ok || !isCurrent(id)) return;
+      say('memberVipStatus', 'Processing...', '');
+      const json = await call(API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.VIP_EXP_ADJUST, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({memberId:Number(id), amount, reason})});
+      say('memberVipStatus', json.message || 'VIP EXP adjusted.', 'success');
+      by('memberVipAmount').value = ''; by('memberVipReason').value = '';
+      await loadExp();
+    }catch(e){ say('memberVipStatus', e.message, 'error'); }
+    finally{ expBusy = false; btn.disabled = false; }
+  }
+
+  function activate(tab, current){
+    applyAccess();
+    if(!allowed(tab)) return;
+    member = current || null;
+    if(!member) return;
+    if(tab === 'bonus'){
+      by('memberBonusSubmit').onclick = releaseBonus;
+      by('memberBonusPromotion').onchange = promotionHelp;
+      loadPromotions(); loadBonusHistory();
+    }else{
+      const panel = by('memberVipAdjust'); if(panel) panel.hidden = !canAdjustExp();
+      by('memberVipSubmit').onclick = adjustExp;
+      paintVipHead(); loadExp(); loadRewards();
+    }
+  }
+
+  applyAccess();
+  window.MemberDetailExtras = {activate, allowed};
+})();

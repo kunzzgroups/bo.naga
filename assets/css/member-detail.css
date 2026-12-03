@@ -1377,3 +1377,60 @@ html[data-bo-theme="dark"] body.member-detail-page .member-detail-error{
   border-color:rgba(255,255,255,.12);
   color:#D6D3D1;
 }
+
+/* Bonus Release and VIP panes (member-detail-extras.js): title row with its link on the right, one compact form card,
+   then the records. The VIP record tables sit side by side once there is room for both. */
+.wallet-side-tab[hidden]{display:none!important}
+.md-extra{container-type:inline-size}
+.md-extra-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.md-extra-head h3{margin:0;font-size:16px;font-weight:800;color:#18191C;letter-spacing:-.015em}
+.md-extra-head p{margin:3px 0 0;font-size:12.5px;font-weight:600;color:#71717A}
+.md-extra-card{padding:14px 16px;border:1px solid #EADCC8;border-radius:12px;background:#F5EBDC}
+.md-extra-card[hidden]{display:none!important}
+body.member-detail-page .md-extra .wallet-adjust-grid.md-extra-form{align-items:end;gap:12px}
+body.member-detail-page .md-extra .wallet-adjust-grid.md-extra-form--vip{grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto}
+body.member-detail-page .md-extra .wallet-adjust-grid.md-extra-form--bonus{grid-template-columns:repeat(12,minmax(0,1fr))}
+.md-extra-form--bonus .is-promo{grid-column:span 6}
+.md-extra-form--bonus .is-type,.md-extra-form--bonus .is-amt,.md-extra-form--bonus .is-reason{grid-column:span 3}
+.md-extra-form--bonus .is-remark{grid-column:span 9}
+.md-extra-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #EADCC8}
+.md-extra-foot .md-extra-hint{margin:0;flex:1 1 220px}
+.md-extra-foot .md-btn{margin-left:auto;min-width:180px;min-height:40px;justify-content:center;white-space:nowrap}
+html[data-bo-theme="dark"] .md-extra-foot{border-top-color:rgba(255,255,255,.1)}
+/* one surface, not a card inside a card: the stage already frames the pane */
+html body.member-detail-page:not(#md-flat-1):not(#md-flat-2) .md-pane-frame.md-extra{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:2px!important;gap:14px}
+html:not(#md-row-1) body.member-detail-page:not(#md-row-2) .md-extra:not(#md-row-3) .md-extra-list table.wallet-mini-table:not(#md-row-4) tbody td{padding-top:7px!important;padding-bottom:7px!important;height:40px!important}
+.md-extra-go{display:flex;justify-content:flex-end}
+.md-extra-go .md-btn{min-height:44px;white-space:nowrap}
+.md-extra-form--bonus .md-extra-go .md-btn{width:100%;justify-content:center}
+.md-extra-hint{margin:8px 0 0;font-size:12px;font-weight:600;color:#78716C}
+.md-extra-hint:empty{display:none}
+.md-extra .upload-status{margin-top:8px}
+.md-extra .upload-status:empty{display:none}
+.md-vip-stats{display:flex;flex-wrap:wrap;gap:12px}
+.md-vip-stats>div{flex:1 1 150px;max-width:280px;display:flex;align-items:center;gap:12px;min-width:0;padding:12px 16px;border:1px solid #EADCC8;border-radius:12px;background:#FFF8EB}
+.md-vip-stats i{flex:0 0 auto;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;background:#FFE8CC;color:#B45309;font-size:17px}
+.md-vip-stats p{margin:0;display:flex;flex-direction:column;min-width:0}
+.md-vip-stats span{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#78716C}
+.md-vip-stats strong{font-size:20px;line-height:1.25;font-weight:800;color:#18191C;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.md-extra-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@container (min-width:1100px){.md-extra-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.md-extra-list{min-width:0}
+.md-extra-list h4{margin:0 0 8px;font-size:14px;font-weight:800;color:#18191C}
+.md-extra-list h4 small{margin-left:6px;font-size:11.5px;font-weight:600;color:#78716C}
+body.member-detail-page .md-extra .md-extra-list .wallet-mini-table th,body.member-detail-page .md-extra .md-extra-list .wallet-mini-table td{padding:9px 12px;height:auto}
+body.member-detail-page .md-extra .md-extra-list .wallet-mini-table td:first-child{white-space:nowrap!important}
+@container (max-width:760px){
+  body.member-detail-page .md-extra .wallet-adjust-grid.md-extra-form--vip,body.member-detail-page .md-extra .wallet-adjust-grid.md-extra-form--bonus{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .md-extra-form--bonus>*{grid-column:span 1!important}
+  .md-extra-form--bonus .is-promo,.md-extra-form--bonus .is-remark,.md-extra-go{grid-column:1/-1!important}
+  .md-extra-go .md-btn,.md-extra-foot .md-btn{width:100%;justify-content:center}
+}
+html[data-bo-theme="dark"] .md-extra-head h3,html[data-bo-theme="dark"] .md-extra-list h4,html[data-bo-theme="dark"] .md-vip-stats strong{color:#F5F5F4}
+html[data-bo-theme="dark"] .md-extra-head p,html[data-bo-theme="dark"] .md-extra-hint,html[data-bo-theme="dark"] .md-extra-list h4 small,html[data-bo-theme="dark"] .md-vip-stats span{color:#A8A29E}
+html[data-bo-theme="dark"] .md-extra-card{background:#32343F;border-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] .md-vip-stats>div{background:#383A46;border-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] .md-vip-stats i{background:rgba(245,158,11,.14);color:#FBBF24}
+/* outranks the three-:not(#id) cell wrap rule in bo-ui-standard.css: dates and periods stay on one line, the table scrolls if it has to */
+html:not(#md-nw-1) body.member-detail-page:not(#md-nw-2) .md-extra:not(#md-nw-3) .md-extra-list table.wallet-mini-table:not(#md-nw-4) tbody td:not(:last-child){white-space:nowrap!important;word-break:normal!important}
+html body.member-detail-page:not(#md-extra-nw) .md-extra .md-extra-list .table-wrap{overflow-x:auto!important}
