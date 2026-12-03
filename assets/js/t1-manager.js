@@ -26,7 +26,7 @@
     return json.data;
   }
   function notice(value,error=false) {
-    const box=byId('t1Notice');if(!box)return;box.textContent=String(value||'');box.hidden=!value;
+    if(disposed)return;const box=byId('t1Notice');if(!box)return;box.textContent=String(value||'');box.hidden=!value;
     box.className='alert '+(error?'alert-danger':'alert-success');
   }
   function field(label,name,kind='text',wide=false,attr='') {
@@ -92,12 +92,15 @@
      no longer starts from an empty "Loading..." while a slow API answers. Missions / Rewards / Redemptions share one
      endpoint, so after the first of them the other two open instantly. Kept in sessionStorage (this tab only), keyed by
      brand + admin + route; KYC is deliberately not cached (identity documents' review queue). After a save / approve /
-     refresh the table waits for the fresh answer instead (fresh:true), so it never shows pre-change data. */
+     refresh the table waits for the fresh answer instead (fresh:true), so it never shows pre-change data.
+     Redemptions is a review queue too (Fulfill / Reject-and-refund points): a cached copy could offer those buttons on a
+     request another admin already processed, so that page never paints from the cache - it still writes the shared
+     answer, which keeps Missions / Rewards instant. */
   const CACHE_MAX_AGE = 30 * 60 * 1000;
   const cacheKey = () => 'bo_t1_cache_v1:' + (window.BO_BRAND?.activeId?.() || localStorage.getItem('bo_active_brand_id') || '') + ':' +
     (window.BO_AUTH?.user?.()?.username || '') + ':' + (section ? section.route : '');
   function readCache(){
-    if (mode === 'kyc') return undefined;
+    if (mode === 'kyc' || mode === 'redemptions') return undefined;
     try { const j = JSON.parse(sessionStorage.getItem(cacheKey()) || 'null'); if (j && j.d !== undefined && Date.now() - j.t < CACHE_MAX_AGE) return j.d; } catch (e) {}
     return undefined;
   }
@@ -118,7 +121,9 @@
     if(mode==='pages'){const actual=new Set(rows.map(p=>p.slug));rows=[...standardPages.filter(([slug])=>!actual.has('t1-'+slug)).map(([slug,title])=>({slug:'t1-'+slug,title,enabled:0,__virtual:true})),...rows];}
     showRows();
   }
-  let loadSeq=0;
+  /* A run that was disposed (SPA swap to another T1 tab re-runs this script) must not touch the next page: #t1Rows /
+     #t1Notice are looked up by id, so a late answer from the old tab would fill the new tab's table. */
+  let loadSeq=0, disposed=false;
   async function load(opts){
     if(!section)return;
     const seq=++loadSeq;
@@ -127,13 +132,15 @@
     if(!painted && !rows.length) showSkeleton();
     try {
       const data=await api(section.route);
-      if(seq!==loadSeq)return;
+      if(disposed||seq!==loadSeq)return;
       writeCache(mode==='pages'?(Array.isArray(data)?data.filter(r=>String(r.slug||'').startsWith('t1-')):[]):data);
       applyData(data);notice('');
     }catch(e){
-      if(seq!==loadSeq)return;
-      if(!painted){const b=byId('t1Rows');if(b)b.innerHTML='<tr><td colspan="'+section.columns.length+'" class="text-center text-muted">Unable to load. Use Refresh to retry.</td></tr>';}
-      notice((painted?'Showing the last saved list - refresh failed: ':'')+(e.message||'Unable to load'),true);
+      if(disposed||seq!==loadSeq)return;
+      /* Rows already on screen (cache, or the list before a save / approve / Refresh) stay; only an empty table gets the error row. */
+      const kept=painted||rows.length>0;
+      if(!kept){const b=byId('t1Rows');if(b)b.innerHTML='<tr><td colspan="'+section.columns.length+'" class="text-center text-muted">Unable to load. Use Refresh to retry.</td></tr>';}
+      notice((kept?'Showing the last loaded list - refresh failed: ':'')+(e.message||'Unable to load'),true);
     }
   }
   function setField(form,name,value) {
@@ -227,6 +234,6 @@
     if(b.dataset.kycView)void viewKyc(Number(b.dataset.kycView));
     if(b.dataset.kycReview)void reviewKyc(Number(b.dataset.kycReview),b.dataset.status);
   });
-  window.__t1ManagerDispose=()=>{listeners.splice(0).forEach(f=>f());clearUrls();};
+  window.__t1ManagerDispose=()=>{disposed=true;listeners.splice(0).forEach(f=>f());clearUrls();};
   if(section)void load();
 })();

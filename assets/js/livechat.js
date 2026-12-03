@@ -53,6 +53,31 @@
     {title:'Checking', message:'Thank you dear. We will check and reply shortly.'}
   ];
 
+  /* Leaving Live Chat by an SPA swap (rail, module tabs, the member link in the room header) keeps this document, so the
+     Firestore listeners kept running on the next page: the conversation snapshot kept rewriting document.title to
+     "(N) ..." and playing the new-message sound there, and every re-entry stacked one more set (each run's
+     unsubscribe* lives in its own closure). One release per document: the previous run is released on re-entry, and
+     bo:spa:before (fired once the swap is committed, after the permission check) releases this one on the way out. */
+  let disposed = false;
+  if(typeof window.__boLivechatDispose === 'function') window.__boLivechatDispose();
+  function disposeLivechat(){
+    disposed = true;
+    conversationSnapshotSeq++; messageListenerSeq++;
+    if(unsubscribeConversations){ try{ unsubscribeConversations(); }catch(e){} unsubscribeConversations = null; }
+    if(unsubscribeMessages){ try{ unsubscribeMessages(); }catch(e){} unsubscribeMessages = null; }
+    if(unsubscribeTemplates){ try{ unsubscribeTemplates(); }catch(e){} unsubscribeTemplates = null; }
+    /* The document-level slots below would otherwise keep acting on the detached Live Chat nodes (digit keys 1-9
+       still matched the template hotkey on the next page while a room had been open). */
+    if(window.__boLivechatHotkey){ document.removeEventListener('keydown', window.__boLivechatHotkey); window.__boLivechatHotkey = null; }
+    if(window.__boLivechatMsgClose){ document.removeEventListener('click', window.__boLivechatMsgClose); window.__boLivechatMsgClose = null; }
+    if(window.__boLivechatEsc){ document.removeEventListener('keydown', window.__boLivechatEsc); window.__boLivechatEsc = null; }
+    if(window.__boLivechatLeave){ document.removeEventListener('bo:spa:before', window.__boLivechatLeave); window.__boLivechatLeave = null; }
+    if(window.__boLivechatDispose === disposeLivechat) window.__boLivechatDispose = null;
+  }
+  window.__boLivechatDispose = disposeLivechat;
+  window.__boLivechatLeave = disposeLivechat;
+  document.addEventListener('bo:spa:before', window.__boLivechatLeave);
+
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
@@ -67,6 +92,7 @@
       return;
     }
     await resolveActiveBrand();
+    if(disposed) return; /* left (or re-entered) while the brand context was loading: subscribing now would leak */
     try{ lastUnreadTotal = Number(localStorage.getItem('bo_livechat_last_unread_total_brand_' + String(activeBrandId || 0)) || 0); }catch(e){ lastUnreadTotal = 0; }
     listenTemplates();
     listenConversations();
