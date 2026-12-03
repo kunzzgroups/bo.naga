@@ -138,8 +138,8 @@
   }
   function tableBodyScroll(root){return root?.querySelector?.('.bo-tx-table-body')||document.getElementById('withdrawTableScroll')||document.querySelector('.table-card .bo-tx-table-body')||document.querySelector('.table-card .table-wrap')||document.querySelector('.table-wrap');}
   let lockedAutoSize=null;
-  function naturalRowHeight(scroll){const sample=scroll?.querySelector('tbody tr:not(.bo-table-fill) td');return sample?Math.max(38,Math.round(sample.getBoundingClientRect().height)):44;}
-  function measureAutoPageSize(){const scroll=tableBodyScroll();if(!scroll)return 12;const avail=Math.max(0,Math.floor(scroll.clientHeight));const rowH=naturalRowHeight(scroll);return Math.max(5,Math.min(200,Math.floor(avail/rowH)||12));}
+  function naturalRowHeight(scroll){const sample=scroll?.querySelector('tbody tr:not(.bo-table-fill) td:nth-child(2)') /* a one-cell Loading / empty row is far taller than a data row: never size the page from it */;return sample?Math.max(38,Math.round(sample.getBoundingClientRect().height)):44;}
+  function measureAutoPageSize(){const scroll=tableBodyScroll();if(!scroll)return 12;const avail=Math.max(0,Math.floor(scroll.clientHeight));const rowH=naturalRowHeight(scroll);return avail>0?Math.max(1,Math.min(200,Math.floor(avail/rowH))):12;}
   function autoFitPageSize(){if(lockedAutoSize!=null)return lockedAutoSize;lockedAutoSize=measureAutoPageSize();return lockedAutoSize;}
   function clearLockedAutoSize(){lockedAutoSize=null;}
   /* Show entries "-" must fit the screen with no scrollbar. The size is locked from a measurement
@@ -157,13 +157,13 @@
     const rows=[...body.querySelectorAll('tr')].filter(tr=>!isPlaceholderRow(tr)&&!tr.classList.contains('bo-table-fill'));
     if(!rows.length)return false;
     const avg=rows.reduce((s,r)=>s+r.getBoundingClientRect().height,0)/rows.length;
-    let want=Math.max(5,Math.min(200,Math.floor(Math.floor(scroll.clientHeight)/Math.max(38,Math.ceil(avg)))||12));
-    if(scroll.scrollHeight>scroll.clientHeight+1)want=Math.max(5,Math.min(want,rows.length-1));
+    let want=Math.max(1,Math.min(200,Math.floor(Math.floor(scroll.clientHeight)/Math.max(38,Math.ceil(avg)))||12));
+    if(scroll.scrollHeight>scroll.clientHeight+1)want=Math.max(1,Math.min(want,rows.length-1));
     if(want===lockedAutoSize)return false;
     const now=Date.now();
     settleStreak=now-settleAt<2000?settleStreak+1:1;
     settleAt=now;
-    if(settleStreak>2)return false;
+    if(settleStreak>6)return false;
     lockedAutoSize=want;page=1;load();
     return true;
   }

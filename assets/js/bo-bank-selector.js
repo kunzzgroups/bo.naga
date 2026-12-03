@@ -72,6 +72,35 @@
       '</article>';
     }).join('')+'</div>';
   }
+  /* At most two rows of bank cards. The cards wrap, so a brand with many receiving banks grew the strip until the
+     request table under it had no height left and could not be scrolled to. Past two rows the strip gets that height and
+     scrolls inside itself. Measured (card height differs by screen), re-run whenever the strip is re-rendered or the
+     window changes; a re-render (picking a bank) keeps the strip's scroll position. One window slot holds it. */
+  let keptScroll=0;
+  function fitStrip(strip){
+    const cards=Array.prototype.slice.call(strip.querySelectorAll(':scope > .bo-bank-card'));
+    strip.classList.remove('is-capped'); strip.style.maxHeight='';
+    const rowTops=function(){ return cards.map(function(c){return c.offsetTop;}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort(function(a,b){return a-b;}); };
+    if(!cards.length || rowTops().length<=2) return;
+    strip.classList.add('is-capped');
+    const tops=rowTops(); if(tops.length<=2){ strip.classList.remove('is-capped'); return; }
+    const gap=parseFloat(getComputedStyle(strip).rowGap)||8;
+    strip.style.maxHeight=Math.ceil(tops[2]-tops[0]-gap+4)+'px';
+  }
+  function fitStrips(){ document.querySelectorAll('.bo-bank-cards').forEach(fitStrip); }
+  if(window.__boBankFitOff){ try{ window.__boBankFitOff(); }catch(e){} }
+  const observer=new MutationObserver(function(records){
+    const touched=records.some(function(r){ return Array.prototype.some.call(r.addedNodes,function(n){ return n.nodeType===1 && (n.matches('.bo-bank-cards') || n.querySelector('.bo-bank-cards')); }); });
+    if(!touched) return;
+    fitStrips();
+    document.querySelectorAll('.bo-bank-cards.is-capped').forEach(function(s){ s.scrollTop=keptScroll; });
+  });
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  const onScroll=function(e){ const t=e.target; if(t&&t.classList&&t.classList.contains('bo-bank-cards')) keptScroll=t.scrollTop; };
+  document.addEventListener('scroll',onScroll,true);
+  window.addEventListener('resize',fitStrips);
+  window.__boBankFitOff=function(){ observer.disconnect(); document.removeEventListener('scroll',onScroll,true); window.removeEventListener('resize',fitStrips); };
+  fitStrips();
   window.BO_BANK_SELECTOR={
     detailLabel:detailLabel,
     bankCardsHtml:bankCardsHtml

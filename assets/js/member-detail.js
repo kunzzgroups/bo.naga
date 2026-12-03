@@ -55,6 +55,7 @@
   function setWalletTab(name){
     const oldTab = document.querySelector('[data-wallet-tab].active')?.dataset?.walletTab || 'main';
     if(name === 'remark' || name === 'password' || name === 'transactionPassword') name = 'profile';
+    if((name === 'bonus' || name === 'vip') && !window.MemberDetailExtras?.allowed(name)) name = 'main';
     if(name === 'points') window.T1MemberPoints?.activate(memberIdOfSelected());
     if(name === 'main' && oldTab !== 'main' && memberIdOfSelected()) void loadMemberWallet(memberIdOfSelected(),true).catch(()=>{});
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.classList.toggle('active', btn.dataset.walletTab === name));
@@ -63,6 +64,7 @@
     if(stage) stage.dataset.mdTab = name;
     const footer = document.getElementById('mdStageFooter');
     if(footer) footer.hidden = name !== 'profile';
+    if(name === 'bonus' || name === 'vip') window.MemberDetailExtras?.activate(name, selectedWalletMember);
     if(name === 'provider') loadWalletProviderAccounts().catch(err=>renderProviderError(err.message));
     if(name === 'ledger') loadWalletLedgerPreview().catch(err=>renderLedgerError(err.message));
     if(name === 'bet') loadWalletBetPreview().catch(err=>renderBetError(err.message));
@@ -417,6 +419,7 @@
     const tab=activeWalletTab();
     const memberId=selectedWalletMember ? first(selectedWalletMember,['id','memberId','userId'], '') : '';
     if(tab==='points') return window.T1MemberPoints?.refresh(memberId);
+    if(tab==='bonus'||tab==='vip') return window.MemberDetailExtras?.activate(tab, selectedWalletMember);
     if(tab==='provider') return loadWalletProviderAccounts().catch(err=>renderProviderError(err.message));
     if(tab==='insight') return loadGameInsight().catch(err=>renderInsightError(err.message));
     if(tab==='ledger') return loadWalletLedgerPreview().catch(err=>renderLedgerError(err.message));
@@ -425,7 +428,19 @@
     return loadMemberWallet(memberId).catch(err=>walletStatus(err.message || 'Load wallet failed', 'error'));
   }
 
+  /* Opened from a Live Chat room: Back returns to that room instead of User Management. */
+  function bindChatReturn(){
+    const params = new URLSearchParams(location.search);
+    const back = document.getElementById('memberDetailBack');
+    if(!back || params.get('from') !== 'livechat') return;
+    const conv = params.get('conv') || '';
+    back.setAttribute('href', 'livechat.html' + (conv ? '?conv=' + encodeURIComponent(conv) : ''));
+    back.setAttribute('data-bo-spa-link', '');
+    back.innerHTML = '<i class="bi bi-arrow-left"></i> Back to Chat';
+  }
+
   document.addEventListener('DOMContentLoaded',()=>{
+    bindChatReturn();
     document.getElementById('walletRefreshBtn')?.addEventListener('click', ()=>{ refreshActiveWalletTab(); });
     // Near real-time display: BO credit events can originate in another browser.
     // Poll only a visible Main Wallet tab. Never mutate wallet amounts via polling.
