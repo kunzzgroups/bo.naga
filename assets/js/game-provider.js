@@ -322,7 +322,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       pullLogTimingEnabled.checked=false;
     }
   }
-  function reset(){ if(!form) return; configureExistingCatalog(null); form.querySelectorAll('input,select,textarea').forEach(node=>node.disabled=false); form.reset(); el.providerId.value=''; el.currency.value='MYR'; el.sortOrder.value='0'; el.providerStatus.value='1'; el.integrationType.value='GENERIC_API'; el.httpMethod.value='POST'; el.signatureType.value='MD5'; el.signatureOutputCase.value='LOWER'; el.ukeyLength.value='8'; el.ukeyPrefix.value=''; el.ukeyStaticValue.value=''; if(el.keyEnvironment) el.keyEnvironment.value='STAGING'; if(el.boLoginUrl) el.boLoginUrl.value=''; if(el.boUsername) el.boUsername.value=''; if(el.boPassword) el.boPassword.value=''; if(el.providerVariables) el.providerVariables.value=''; if(el.apiActionConfigs) el.apiActionConfigs.value=''; if(walletFlow) walletFlow.value='TRANSFER_BEFORE_LAUNCH'; if(withdrawNegativeAmount) withdrawNegativeAmount.checked=false; if(pullLogTimingEnabled) pullLogTimingEnabled.checked=false; if(pullLogWindowValue) pullLogWindowValue.value='15'; if(pullLogWindowUnit) pullLogWindowUnit.value='minutes'; if(pullLogEndDelaySeconds) pullLogEndDelaySeconds.value='0'; if(pullLogTimezone) pullLogTimezone.value='Asia/Kuala_Lumpur'; if(pullLogDateTimeFormat) pullLogDateTimeFormat.value='yyyy-MM-dd HH:mm:ss'; if(el.gameImageApiUrlTemplate) el.gameImageApiUrlTemplate.value=''; if(el.gameImageRemoteApiUrlTemplate) el.gameImageRemoteApiUrlTemplate.value=''; if(el.gameImageRemoteApiHttpMethod) el.gameImageRemoteApiHttpMethod.value='GET'; if(el.gameImageRemoteApiRequestTemplate) el.gameImageRemoteApiRequestTemplate.value=''; if(el.gameImageRemoteApiResponsePath) el.gameImageRemoteApiResponsePath.value=''; if(el.gameImageFallbackUrlTemplate) el.gameImageFallbackUrlTemplate.value=''; if(el.frontendGameFallbackImageUrl) el.frontendGameFallbackImageUrl.value=''; renderCategoryOptions(''); setCategoryMsDisabled(false); if(title) title.textContent='Create Provider'; el.providerCode.disabled=false; setStatus('', ''); window.scrollTo({top:0, behavior:'smooth'}); }
+  function reset(){ if(!form) return; hidePlatformIntegrations(); configureExistingCatalog(null); form.querySelectorAll('input,select,textarea').forEach(node=>node.disabled=false); form.reset(); el.providerId.value=''; el.currency.value='MYR'; el.sortOrder.value='0'; el.providerStatus.value='1'; el.integrationType.value='GENERIC_API'; el.httpMethod.value='POST'; el.signatureType.value='MD5'; el.signatureOutputCase.value='LOWER'; el.ukeyLength.value='8'; el.ukeyPrefix.value=''; el.ukeyStaticValue.value=''; if(el.keyEnvironment) el.keyEnvironment.value='STAGING'; if(el.boLoginUrl) el.boLoginUrl.value=''; if(el.boUsername) el.boUsername.value=''; if(el.boPassword) el.boPassword.value=''; if(el.providerVariables) el.providerVariables.value=''; if(el.apiActionConfigs) el.apiActionConfigs.value=''; if(walletFlow) walletFlow.value='TRANSFER_BEFORE_LAUNCH'; if(withdrawNegativeAmount) withdrawNegativeAmount.checked=false; if(pullLogTimingEnabled) pullLogTimingEnabled.checked=false; if(pullLogWindowValue) pullLogWindowValue.value='15'; if(pullLogWindowUnit) pullLogWindowUnit.value='minutes'; if(pullLogEndDelaySeconds) pullLogEndDelaySeconds.value='0'; if(pullLogTimezone) pullLogTimezone.value='Asia/Kuala_Lumpur'; if(pullLogDateTimeFormat) pullLogDateTimeFormat.value='yyyy-MM-dd HH:mm:ss'; if(el.gameImageApiUrlTemplate) el.gameImageApiUrlTemplate.value=''; if(el.gameImageRemoteApiUrlTemplate) el.gameImageRemoteApiUrlTemplate.value=''; if(el.gameImageRemoteApiHttpMethod) el.gameImageRemoteApiHttpMethod.value='GET'; if(el.gameImageRemoteApiRequestTemplate) el.gameImageRemoteApiRequestTemplate.value=''; if(el.gameImageRemoteApiResponsePath) el.gameImageRemoteApiResponsePath.value=''; if(el.gameImageFallbackUrlTemplate) el.gameImageFallbackUrlTemplate.value=''; if(el.frontendGameFallbackImageUrl) el.frontendGameFallbackImageUrl.value=''; renderCategoryOptions(''); setCategoryMsDisabled(false); if(title) title.textContent='Create Provider'; el.providerCode.disabled=false; setStatus('', ''); window.scrollTo({top:0, behavior:'smooth'}); }
   function payload(){
     syncWalletFlowToJson();
     syncWithdrawNegativeToJson();
@@ -552,7 +552,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }
   }
 
-  function providerOptions(){ if(!walletProviderCode) return; const opts = rows.map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; walletProviderCode.innerHTML = opts; const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
+  function providerOptions(){ if(!walletProviderCode) return; const opts = rows.map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; const open=!!apiDebugToolsModal?.classList.contains('show'); const previous=open?walletProviderCode.value:''; if(!debugProfileRunning){walletProviderCode.innerHTML = opts; if(open&&Array.from(walletProviderCode.options).some(o=>o.value===previous))walletProviderCode.value=previous;if(open)refreshDebugCurrencies();} const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
   function maskCredential(value){
     const text = String(value || '');
     if(!text) return '-';
@@ -728,7 +728,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
           setStatus("Enter independent credentials and action config. Shared games are retained.", "");
         } else if(editId){
           const item = rows.find(x => String(x.id) === String(editId));
-          if(item){ edit(item); configureExistingCatalog(item); }
+          if(item){ edit(item); configureExistingCatalog(item); await configurePlatformIntegrations(item); }
           else {configureExistingCatalog(null);setStatus('Provider #' + editId + ' not found.', 'error');}
         } else {
           if(saveBtn) saveBtn.disabled=false;
@@ -748,6 +748,137 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }
     snapshotPainted = false;
     saveListSnapshot();
+  }
+
+  // Currency tabs: separate draft form. No activation or runtime routing in this candidate.
+  let platformPanelEpoch=0, currencyTabActive=false, currencyHidden=[];
+  function restoreCurrencyMaster(){
+    for(const [node,hidden,display] of currencyHidden){node.hidden=hidden;node.style.display=display;}
+    currencyHidden=[];currencyTabActive=false;
+  }
+  function hidePlatformIntegrations(){
+    platformPanelEpoch++;restoreCurrencyMaster();
+    document.getElementById('platformIntegrationSection')?.remove();
+  }
+  async function configurePlatformIntegrations(item){
+    hidePlatformIntegrations();
+    if(!isFormPage || integrationCatalogCode || !item || item.ownerBrandId!=null || Number(item.status)!==1) return;
+    if(tenantMode && !item.canManageIntegration) return;
+    const epoch=platformPanelEpoch, section=document.createElement('section');
+    section.id='platformIntegrationSection';section.className='mac-section';
+    section.innerHTML='<header class="mac-section-head mac-section-head-rich"><span class="mac-section-icon" aria-hidden="true"><i class="bi bi-layers"></i></span><div class="mac-section-copy"><h3>Currency Configuration</h3><p>Shared catalog · independent currency configuration</p></div></header><div class="gpc-fields"><p data-ct="message" class="upload-status" role="status">Loading currency options…</p><div data-ct="tabs" role="group" aria-label="Currency configuration"></div><div data-ct="editor" hidden></div></div>';
+    const first=form.querySelector('section.mac-section');if(!first)return;first.after(section);
+    const q=k=>section.querySelector('[data-ct="'+k+'"]');
+    const message=(text,error=false)=>{q('message').textContent=text;q('message').className='upload-status '+(error?'error':'');};
+    const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, '/currency-profiles');
+    if(endpoint===PROVIDER_API.list){message('Currency profile endpoint unavailable.',true);return;}
+    const url=endpoint+'?providerId='+encodeURIComponent(item.id);
+    const current=()=>platformPanelEpoch===epoch&&section.isConnected&&String(el.providerId.value)===String(item.id);
+    const configFields=['apiBaseUrl','httpMethod','keyEnvironment','apiActionConfigs','signatureType','signatureTemplate','signatureOutputCase','ukeyLength','ukeyPrefix','ukeyStaticValue','createPlayerPath','balancePath','depositPath','withdrawPath','launchPath','gameListPath','createPlayerRequestTemplate','balanceRequestTemplate','depositRequestTemplate','withdrawRequestTemplate','launchRequestTemplate','gameListRequestTemplate','responseBalancePath','responseLaunchUrlPath','responseGameListPath','responseGameCodePath','responseGameNamePath','responseGameImagePath','responseGameCategoryPath','responseSuccessPath','responseSuccessValue','responseErrorMessagePath'];
+    const kind=k=>k.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const parseObject=raw=>{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Expected a JSON object.');return v;};
+    const configText=(obj,k)=>typeof obj[k]==='object'&&obj[k]!==null?JSON.stringify(obj[k],null,2):String(obj[k]??'');
+    let selected='',pending=false,changed=false,seq=0;
+    try{
+      const response=await fetchJson(url,{cache:'no-store'});if(!current())return;
+      const d=response.data;if(!d||d.version!==3)throw new Error('Currency tabs backend not installed. Original Provider settings are unchanged.');
+      if(d.tenant){
+        message('Merchant currency: '+d.merchantCurrency+' · '+(d.launchReady?'Integration ready':'No verified currency integration'));
+        if(d.profileReadable){
+          const own=(await fetchJson(endpoint+'/detail?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(d.merchantCurrency),{cache:'no-store'})).data;
+          if(!current())return;
+          const editor=q('editor');editor.hidden=false;
+          for(const [label,key] of [['Currency','currency'],['API Base URL','apiBaseUrl'],['Operator ID','operatorId'],['Secret Key','secretKey'],['BO Login URL','boLoginUrl'],['BO Username','boUsername'],['BO Password','boPassword'],['Dynamic Provider Variables','providerVariables'],['API Action Config','apiActionConfigs']]){
+            const wrap=document.createElement('div');wrap.className='field';const l=document.createElement('label');l.textContent=label;const input=document.createElement(key==='providerVariables'||key==='apiActionConfigs'?'textarea':'input');input.readOnly=true;input.value=configText(own,key);input.autocomplete='off';if(key==='secretKey'||key==='boPassword'){input.type='password';const reveal=document.createElement('button');reveal.type='button';reveal.className='mad-btn mad-btn-ghost';reveal.textContent='Reveal';reveal.onclick=()=>{input.type=input.type==='password'?'text':'password';reveal.textContent=input.type==='password'?'Reveal':'Hide';};wrap.append(l,input,reveal);}else wrap.append(l,input);editor.append(wrap);
+          }
+        }return;
+      }
+      if(!d.enabled){message('Currency drafts are not supported for this provider type. Original settings are unchanged.');return;}
+      if(!Array.isArray(d.currencies)||!Array.isArray(d.variableKeys))throw new Error('Unexpected currency configuration response.');
+      const keys=d.variableKeys;
+      if(keys.some(k=>typeof k!=='string'||!k.match(/^[A-Za-z_][A-Za-z0-9_.-]{0,119}$/))||new Set(keys).size!==keys.length)throw new Error('Unsupported variable names.');
+      const base=String(d.masterCurrency||item.currency).toUpperCase();selected=base;
+      const entries=[{currency:base,state:'ORIGINAL'},...d.currencies.filter(x=>typeof x.currency==='string'&&/^[A-Z]{3}$/.test(x.currency)&&x.currency!==base)];
+      const tabs=q('tabs');tabs.style.display='flex';tabs.style.gap='8px';tabs.style.flexWrap='wrap';
+      function paintTabs(){for(const entry of entries){const button=tabs.querySelector('[data-currency="'+entry.currency+'"]');button.className='mad-btn '+(entry.currency===selected?'mad-btn-navy':'mad-btn-ghost');button.setAttribute('aria-pressed',String(entry.currency===selected));button.disabled=pending;button.textContent=entry.currency+(entry.state==='DRAFT'?' · Draft':entry.state==='ORIGINAL'?'':' · '+entry.state.toLowerCase());}}
+      for(const entry of entries){const btn=document.createElement('button');btn.type='button';btn.dataset.currency=entry.currency;tabs.append(btn);btn.onclick=()=>select(entry);}
+      paintTabs();message('Original '+base+' configuration is unchanged. Other currency configurations must be saved and activated for an allocated merchant.');
+      async function select(entry){
+        if(pending||!current()||entry.currency===selected)return;
+        if(changed&&!(await BO_DIALOG.confirm('Discard unsaved currency draft edits?',{title:'Switch currency',confirmText:'Discard'})))return;
+        if(!current()||pending)return;
+        changed=false;selected=entry.currency;const serial=++seq;paintTabs();q('editor').replaceChildren();q('editor').hidden=true;restoreCurrencyMaster();
+        if(selected===base){message('Original '+base+' configuration. Save Provider works as before.');return;}
+        currencyTabActive=true;
+        for(const node of [...form.querySelectorAll(':scope > section.mac-section, :scope > footer.mac-footer-actions')]){if(node===first||node===section)continue;currencyHidden.push([node,node.hidden,node.style.display]);node.hidden=true;node.style.display='none';}
+        message('Loading '+selected+' draft…');
+        const currency=selected;
+        let saved=null;
+        if(entry.state!=='UNCONFIGURED'){
+          try{saved=(await fetchJson(endpoint+'/detail?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency),{cache:'no-store'})).data;}catch(e){if(current()&&seq===serial)message(e.message||'Failed to load currency draft.',true);return;}
+        }
+        if(!current()||seq!==serial)return;
+        const editor=q('editor');editor.hidden=false;
+        const controls={};
+        function group(title){const h=document.createElement('h4');h.className='gpc-subhead';h.textContent=title;editor.append(h);const grid=document.createElement('div');grid.className='gpc-grid gpc-grid-2';editor.append(grid);return grid;}
+        function field(parent,key,label,value='',type='text'){
+          const wrap=document.createElement('div');wrap.className='field';const l=document.createElement('label');l.textContent=label;const input=document.createElement(type==='textarea'?'textarea':'input');input.id='ct-'+key;input.dataset.ctField=key;l.htmlFor=input.id;if(type!=='textarea')input.type=type;else{input.rows=key==='apiActionConfigs'?12:5;input.spellcheck=false;}input.autocomplete=type==='password'?'new-password':'off';input.value=value;wrap.append(l,input);parent.append(wrap);controls[key]=input;input.addEventListener('input',()=>{changed=true;});return input;
+        }
+        const details=saved||item;
+        const credentials=group('2. Integration & Credentials');
+        field(credentials,'currency','Currency',currency).readOnly=true;field(credentials,'integrationType','Integration Type',String(details.integrationType||'GENERIC_API')).readOnly=true;
+        for(const k of ['apiBaseUrl','httpMethod'])field(credentials,k,k==='apiBaseUrl'?'API Base URL':'HTTP Method',configText(details,k));
+        field(credentials,'operatorId','Operator ID',saved?.operatorId||'');field(credentials,'secretKey','Secret Key',saved?.secretKey||'','password');
+        const bo=group('3. Provider BO Access');field(bo,'keyEnvironment','Key Environment',configText(details,'keyEnvironment'));field(bo,'boLoginUrl','Provider BO Login URL',saved?.boLoginUrl||item.boLoginUrl||'');field(bo,'boUsername','Provider BO Username',saved?.boUsername||'');field(bo,'boPassword','Provider BO Password',saved?.boPassword||'','password');
+        const vars=group('4. Dynamic Variables');const skeleton=Object.fromEntries(keys.map(k=>[k,kind(k)==='CURRENCY'?currency:'']));
+        field(vars,'providerVariables','Dynamic Provider Variables',saved?configText(saved,'providerVariables'):JSON.stringify(skeleton,null,2),'textarea');
+        field(vars,'operatorVariableKey','Operator variable (optional)',keys.find(k=>kind(k)==='OPERATORID')||'');field(vars,'secretVariableKey','Secret variable (optional)',keys.find(k=>kind(k)==='SECRETKEY')||'');
+        const actions=group('5. API Action Config');field(actions,'apiActionConfigs','API Action Config',configText(details,'apiActionConfigs'),'textarea');
+        const legacy=group('6. Signature & Legacy API Mapping');for(const k of configFields.filter(k=>!['apiBaseUrl','httpMethod','keyEnvironment','apiActionConfigs'].includes(k)))field(legacy,k,k.replace(/([a-z])([A-Z])/g,'$1 $2'),configText(details,k),k==='ukeyLength'?'number':/Template$/.test(k)?'textarea':'text');
+        const note=document.createElement('p');note.className='text-secondary';note.textContent='Save a draft first, then activate it for an allocated merchant. A profile can bind only one merchant until shared-account settlement is supported. Review all templates before activation.';editor.append(note);
+        const save=document.createElement('button');save.type='button';save.className='mad-btn mad-btn-navy';save.dataset.ct='save';save.textContent='Save '+currency+' Draft';editor.append(save);
+        function renderActivation(){
+          editor.querySelector('[data-ct="activation"]')?.remove();
+          if(entry.state!=='DRAFT'||!entry.canActivate)return;
+          const wrap=document.createElement('div');wrap.className='field';wrap.dataset.ct='activation';const label=document.createElement('label');label.textContent='Activate for allocated merchant';const select=document.createElement('select');select.dataset.ct='target';
+          select.add(new Option('Select merchant',''));for(const t of (entry.targets||[]))select.add(new Option(t.name+' (#'+t.id+')',String(t.id)));
+          if((entry.targets||[]).length===1)select.value=String(entry.targets[0].id);
+          const btn=document.createElement('button');btn.type='button';btn.className='mad-btn mad-btn-navy';btn.dataset.ct='activate';btn.textContent='Activate '+currency;btn.disabled=!select.value;select.onchange=()=>btn.disabled=!select.value||pending;
+          wrap.append(label,select,btn);editor.append(wrap);
+          btn.onclick=async()=>{if(!current()||pending||changed||!select.value){message('Save configuration before activation.',true);return;}pending=true;paintTabs();btn.disabled=true;save.disabled=true;select.disabled=true;try{
+            if(!(await BO_DIALOG.confirm('Activate '+currency+' for the selected merchant? Verify credentials in a separate test database before using real funds.',{title:'Activate currency',confirmText:'Activate'})))return;
+            if(!current()||seq!==serial)return;
+            const result=await fetchJson(endpoint+'/activate?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency)+'&brandId='+encodeURIComponent(select.value),{method:'POST'});
+            if(result.data?.state!=='ACTIVE')throw new Error('Activation not confirmed');entry.state='ACTIVE';entry.canEdit=false;entry.canActivate=false;for(const input of Object.values(controls))input.disabled=true;message(currency+' activated for merchant #'+result.data.ownerBrandId);wrap.remove();
+          }catch(e){if(current())message(e.message||'Activation failed',true);}finally{if(current()&&seq===serial){pending=false;paintTabs();btn.disabled=!select.value;save.disabled=!entry.canEdit;select.disabled=false;}}};
+        }
+        if(!entry.canEdit){for(const input of Object.values(controls))input.disabled=true;save.disabled=true;message(currency+' configuration is read only.');return;}
+        renderActivation();
+        save.onclick=async()=>{
+          if(!current()||pending||seq!==serial)return;
+          let values,actionConfig;try{values=parseObject(controls.providerVariables.value);actionConfig=parseObject(controls.apiActionConfigs.value);}catch(e){message('Variables and API Action Config must be JSON objects.',true);return;}
+          if(keys.some(k=>!Object.prototype.hasOwnProperty.call(values,k)||!['string','number','boolean'].includes(typeof values[k])||!String(values[k]).trim())){message('Fill every existing Provider Variable.',true);return;}
+          if(Object.keys(values).some(k=>kind(k)==='CURRENCY'&&String(values[k]).toUpperCase()!==currency)){message('Provider Variables currency does not match this tab.',true);return;}
+          const opKey=controls.operatorVariableKey.value.trim(),secretKey=controls.secretVariableKey.value.trim();
+          const op=controls.operatorId.value,secret=controls.secretKey.value;
+          if((opKey&&secretKey&&opKey===secretKey)||(opKey&&!String(values[opKey]??'').trim())||(secretKey&&!String(values[secretKey]??'').trim())||(!opKey&&!op.trim())||(!secretKey&&!secret.trim())){message('Enter independent credentials or map their JSON variable names.',true);return;}
+          const configuration={};for(const k of configFields){const raw=controls[k].value;configuration[k]=k==='ukeyLength'?Number(raw||8):raw;}
+          configuration.apiActionConfigs=JSON.stringify(actionConfig);
+          const body={currency,operatorId:op,secretKey:secret,operatorVariableKey:opKey,secretVariableKey:secretKey,providerVariables:controls.providerVariables.value,boLoginUrl:controls.boLoginUrl.value,boUsername:controls.boUsername.value,boPassword:controls.boPassword.value,configuration};
+          pending=true;paintTabs();save.disabled=true;
+          try{
+            if(!(await BO_DIALOG.confirm('Save '+currency+' configuration as an inactive draft? Existing Provider settings remain unchanged.',{title:'Save currency draft',confirmText:'Save Draft'})))return;
+            if(!current()||seq!==serial)return;
+            const result=await fetchJson(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+            if(!current()||seq!==serial)return;
+            if(result.data?.state!=='DRAFT')throw new Error('Draft save not confirmed. Reload before retrying.');
+            entry.state='DRAFT';entry.canActivate=true;changed=false;message(currency+' draft saved. Activate for the selected merchant.');renderActivation();
+          }catch(e){if(current()&&seq===serial)message(e.message||'Draft save failed.',true);}
+          finally{if(current()&&seq===serial){pending=false;paintTabs();save.disabled=false;}}
+        };
+        message(currency+' · '+(saved?'Saved configuration':'New draft from saved master template')+(entry.state==='ACTIVE'?' · Active':' · Not active for launch.'));
+      }
+    }catch(e){if(current())message(e.message||'Unable to load currency profiles.',true);}
   }
 
   function configureExistingCatalog(item){
@@ -780,6 +911,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   async function save(e){
     e.preventDefault();
+    if(currencyTabActive){setStatus("Use the independent currency draft save button.","error");return;}
     if(integrationCatalogCode){
       if(!tenantMode || !integrationReady){setStatus("Integration context unavailable.","error");return;}
       setBusy(true);
@@ -902,6 +1034,104 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     walletStatusBox.className = 'upload-status' + (type ? ' ' + type : '');
   }
 
+  // Add the currency selector only to the existing API Debug modal. Original provider
+  // actions, sync and callback dropdowns still use their original endpoints.
+  let debugCurrencySelect=null, debugCurrencyLoading=false, debugCurrencyGeneration=0, debugCurrencyProviderId=0;
+  let debugProfileRunning=false;
+  function initDebugCurrencyField(){
+    if(debugCurrencySelect||!walletProviderCode||!apiDebugToolsModal)return;
+    const field=document.createElement('div');field.className='field';
+    const label=document.createElement('label');label.htmlFor='walletCurrency';label.textContent='Currency';
+    const select=document.createElement('select');select.id='walletCurrency';select.setAttribute('aria-label','Currency');
+    field.append(label,select);
+    const grid=walletProviderCode.closest('.slider-two-col')||walletProviderCode.closest('.field');
+    if(!grid)return;grid.insertAdjacentElement('afterend',field);debugCurrencySelect=select;
+    walletProviderCode.addEventListener('change',()=>{if(!debugProfileRunning)refreshDebugCurrencies();});
+  }
+  async function refreshDebugCurrencies(){
+    initDebugCurrencyField();if(!debugCurrencySelect||debugProfileRunning)return;
+    const generation=++debugCurrencyGeneration;
+    const current=()=>generation===debugCurrencyGeneration;
+    const id=Number(walletProviderCode.selectedOptions?.[0]?.dataset?.providerId||0);
+    const item=rows.find(x=>Number(x.id)===id);
+    const prior=debugCurrencyProviderId===id?debugCurrencySelect.value:'';debugCurrencyProviderId=id;
+    const base=String(item?.currency||'').trim().toUpperCase();
+    const label=String(item?.code||'Provider');
+    debugCurrencySelect.replaceChildren(new Option(base?base+' · original':'Original provider configuration','original'));
+    debugCurrencySelect.disabled=true;debugCurrencyLoading=true;
+    // Never leave a previous provider's result/status visible while loading another one.
+    walletStatus('Loading currency configurations for '+label+'…','');
+    if(walletResult)walletResult.textContent='';
+    try{
+      if(!item){debugCurrencySelect.selectedIndex=-1;walletStatus('Select a provider first.','error');return;}
+      await ensureTenantContext();if(!current())return;
+      if(tenantMode){walletStatus('Independent currency diagnostics require Platform Master Admin. Original debug remains available.','');return;}
+      if(item.ownerBrandId!=null||Number(item.status)!==1){
+        debugCurrencySelect.selectedIndex=-1;
+        walletStatus(label+': currency profiles require an active platform catalog. Select an active catalog such as LIVE22 to load its currencies. Original debug requires an explicit selection.','error');return;
+      }
+      const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, '/currency-profiles');
+      if(endpoint===PROVIDER_API.list)throw new Error('Currency profile endpoint is not configured.');
+      const headers=(window.BO_AUTH&&BO_AUTH.authHeader)?BO_AUTH.authHeader():{};
+      const response=await fetch(endpoint+'?providerId='+encodeURIComponent(id),{cache:'no-store',headers});
+      const result=await response.json().catch(()=>null);
+      if(!current())return;
+      if(!response.ok||result?.status==='error'){
+        // Do not expose arbitrary response bodies which may contain secrets.
+        const code=Number(response.status)||0;
+        const reason=code===401?'Session authentication required.':code===403?'Platform Master Admin with Game Provider access required.':code===404?'Currency profile endpoint not found; check the deployed backend version.':code===400?'Provider is not eligible for this currency query.':code>=500?'Backend rejected the currency query; inspect server logs.':'Currency profile API returned an error.';
+        throw new Error((code?'HTTP '+code+' · ':'')+reason);
+      }
+      const data=result?.data;
+      if(!data||data.version!==3||data.tenant||!Array.isArray(data.currencies))throw new Error('Unexpected currency profile response; verify the platform session and backend version.');
+      const actualBase=String(data.masterCurrency||base).trim().toUpperCase();
+      if(!actualBase||actualBase!==base)throw new Error('Provider currency response does not match the selected catalog. Reload the provider list.');
+      if(data.catalogCode&&String(data.catalogCode).toUpperCase()!==label.toUpperCase())throw new Error('Currency profile response does not match the selected catalog.');
+      let active=0;
+      const seen=new Set([base]);
+      for(const row of data.currencies){
+        const c=String(row.currency||'').toUpperCase();if(!/^[A-Z]{3}$/.test(c)||seen.has(c))continue;
+        seen.add(c);
+        const option=new Option(c+' · '+String(row.state||'UNCONFIGURED').toLowerCase(),c);
+        option.disabled=row.state!=='ACTIVE';if(!option.disabled)active++;debugCurrencySelect.add(option);
+      }
+      if(prior&&Array.from(debugCurrencySelect.options).some(o=>o.value===prior&&!o.disabled))debugCurrencySelect.value=prior;
+      else if(prior&&prior!=='original') {debugCurrencySelect.selectedIndex=-1;walletStatus(label+': previous currency is no longer active. Select a currency explicitly.','error');return;}
+      walletStatus(label+': '+(active?active+' active additional currency configuration'+(active===1?'':'s')+'. Select the currency matching the test member.':'no active additional currency configurations. Original debug remains available.'),'');
+    }catch(err){if(current()){
+      // A failed refresh must never silently route a requested SGD test to MYR.
+      debugCurrencySelect.selectedIndex=-1;
+      walletStatus(label+': '+(err instanceof TypeError?'Unable to reach the currency profile API.':err.message||'Currency profile query failed.')+' Select original explicitly or reopen Debug Tools to retry.','error');
+    }}finally{if(current()){
+      debugCurrencySelect.disabled=false;debugCurrencyLoading=false;
+      if(window.BOSelectSync?.one)window.BOSelectSync.one(debugCurrencySelect);
+      else debugCurrencySelect.dispatchEvent(new Event('bo:select-sync'));
+    }}
+  }
+  async function runProfileDebug(action,input,selected){
+    if(!['create-player','balance','api-preview'].includes(action)){
+      walletStatus('For an independent currency use API Payload Preview, Create Player or Provider Balance. Launch and money transfers must use the normal player session.','error');return;
+    }
+    if(!input.memberId||input.memberId<1){walletStatus('Please enter a valid test Member ID.','error');return;}
+    if(action!=='api-preview'&&input.amount!==null){walletStatus('Clear Transfer Amount for currency diagnostics. No wallet movement is allowed.','error');return;}
+    if(action==='api-preview'&&input.amount!==null&&(!Number.isFinite(input.amount)||input.amount<0)){walletStatus('Invalid preview amount.','error');return;}
+    if(debugProfileRunning)return;
+    debugProfileRunning=true;debugCurrencySelect.disabled=true;walletProviderCode.disabled=true;
+    setWalletActionBusy(action,true);walletStatus('Checking '+selected+' configuration…','');if(walletResult)walletResult.textContent='';
+    try{
+      const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, '/currency-profiles');
+      if(endpoint===PROVIDER_API.list)throw new Error('Currency diagnostic endpoint unavailable');
+      if(action==='create-player'&&!(await BO_DIALOG.confirm('Create/verify this test player using the selected '+selected+' upstream account? No wallet transfer will be made.',{title:'Create test player',confirmText:'Create Player'}))){walletStatus('Cancelled.','');return;}
+      const headers={...((window.BO_AUTH&&BO_AUTH.authHeader)?BO_AUTH.authHeader():{}),'Content-Type':'application/json'};
+      const body={memberId:input.memberId,currencyCode:selected,operation:action==='api-preview'?'PREVIEW':action==='balance'?'BALANCE':'CREATE_PLAYER',action:input.action,gameCode:input.gameCode,amount:input.amount};
+      const json=await fetchJson(endpoint+'/debug?providerId='+encodeURIComponent(input.providerId),{method:'POST',headers,body:JSON.stringify(body)});
+      const result=json.data;if(!result||result.currency!==selected)throw new Error('Currency diagnostic response did not match selected currency');
+      walletStatus(result.success===false?'Provider balance probe failed; inspect diagnostic below.':result.mode==='PREVIEW_ONLY'?'Preview prepared. No upstream request was sent.':'Currency diagnostic completed.',result.success===false?'error':'success');
+      if(walletResult)walletResult.textContent=JSON.stringify(result,null,2);
+    }catch(err){walletStatus(err.message||'Currency diagnostic failed.','error');if(walletResult)walletResult.textContent='Error: '+(err.message||'Currency diagnostic failed.');}
+    finally{debugProfileRunning=false;debugCurrencySelect.disabled=false;walletProviderCode.disabled=false;setWalletActionBusy(action,false);}
+  }
+
   function walletInputs(){
     const memberId = Number(document.getElementById('walletMemberId')?.value || 0);
     const providerCode = (walletProviderCode?.value || '').trim();
@@ -921,6 +1151,17 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   async function wallet(action){
     const input = walletInputs();
+    if(debugProfileRunning)return;
+    if(debugCurrencyLoading){walletStatus('Wait for currency configurations to load.','error');return;}
+    if(debugCurrencySelect){
+      if(debugCurrencySelect.selectedIndex<0){walletStatus('Select a currency first.','error');return;}
+      const chosen=debugCurrencySelect.value;
+      if(chosen!=='original'){
+        if(debugCurrencyProviderId!==input.providerId||debugCurrencySelect.selectedOptions[0]?.disabled){walletStatus('Select an active currency configuration.','error');return;}
+        if(walletRequestsInFlight.size){walletStatus('Another diagnostic is still running.','error');return;}
+        await runProfileDebug(action,input,chosen);return;
+      }
+    }
     if(action !== 'pull-log-debug' && (!input.memberId || input.memberId < 1)){
       walletStatus('Please enter a valid Member ID.', 'error');
       return;
@@ -1019,6 +1260,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   function openApiDebugTools(){
     if(!apiDebugToolsModal) return;
+    if(!debugProfileRunning)refreshDebugCurrencies();
     apiDebugToolsModal.hidden = false;
     apiDebugToolsModal.setAttribute('aria-hidden', 'false');
     apiDebugToolsModal.classList.add('show');

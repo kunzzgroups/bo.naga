@@ -43,6 +43,9 @@
  let currencyModalContext='edit';
  const currencyModalDraft=new Set(['MYR']);
  const currencyModalSelected=new Set();
+ const currencyModalPending=new Set();
+ const currencyModalDiscarded=new Set();
+ let currencyModalBusy=false;
  let providerSearch='';
  const selectedMerchantIds=new Set();
  const PAGE=10;
@@ -376,6 +379,7 @@
  }
  function ensureListCurrencyPool(){
   if(listFilterCurrencies.size){mergeSharedCurrencyCatalog();return;}
+  activeCurrencyRows().forEach(row=>listFilterCurrencies.add(normalizeCurrencyCode(row.currencyCode)));
   rows.forEach(x=>{
    const code=normalizeCurrencyCode(x.currency||'MYR');
    if(code) listFilterCurrencies.add(code);
@@ -730,8 +734,8 @@
   return String(raw||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  }
  function activeCurrencyRows(){
-  const rows=currencyOptions.length?currencyOptions:[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];
-  return rows.filter(x=>Number(x.status??1)===1);
+  const rows=currencyOptions;
+  return rows.filter(x=>!x._local && Number(x.status)===1 && Number.isFinite(Number(x.rateFromBase)) && Number(x.rateFromBase)>0);
  }
  function currencyRowByCode(code){
   const key=normalizeCurrencyCode(code);
@@ -779,7 +783,7 @@
   const selected=currencyModalSelected.has(code+'|'+side);
   // Only the left (Added) pane carries a discard control: Apply never commits that pane, so a
   // staged code can be dropped outright. The right pane IS the committed list.
-  const remove=side==='added' && currencyRowByCode(code)?._local
+  const remove=side==='added'
    ?'<span class="mac-currency-pane-item-remove" role="button" tabindex="0" data-mad-currency-remove="'+esc(code)+'" aria-label="Discard '+esc(code)+'" title="Discard '+esc(code)+'">&times;</span>'
    :'';
   return '<button type="button" class="mac-currency-pane-item'+(selected?' is-selected':'')+'" role="listitem" data-mad-currency-side="'+side+'" data-mad-currency-code="'+esc(code)+'" aria-pressed="'+(selected?'true':'false')+'"><span class="mac-currency-pane-item-code">'+esc(code)+'</span>'+remove+'</button>';
@@ -797,7 +801,8 @@
    const code=String(x.currencyCode||'').toUpperCase();
    if(code) availablePool.add(code);
   });
-  const added=[...availablePool].filter(code=>!currencyModalDraft.has(code)).sort((a,b)=>a.localeCompare(b));
+  currencyModalPending.forEach(code=>availablePool.add(code));
+  const added=[...availablePool].filter(code=>!currencyModalDraft.has(code)&&!currencyModalDiscarded.has(code)).sort((a,b)=>a.localeCompare(b));
   addedList.innerHTML=added.length?added.map(code=>currencyModalItemHtml(code,'added')).join(''):'<div class="mac-currency-modal-empty">No currencies added yet.</div>';
   availableList.innerHTML=available.length?available.map(code=>currencyModalItemHtml(code,'available')).join(''):'<div class="mac-currency-modal-empty">No currencies in Available.</div>';
   if(addedCount) addedCount.textContent=String(added.length);
@@ -810,6 +815,7 @@
   if(moveRightBtn) moveRightBtn.disabled=!canToAvailable;
  }
  function toggleCurrencyModalSelection(code, side){
+  if(currencyModalBusy) return;
   const key=code+'|'+side;
   if(currencyModalSelected.has(key)) currencyModalSelected.delete(key);
   else{
@@ -819,89 +825,71 @@
   renderCurrencyDualLists();
  }
  function discardStagedCurrency(code){
+  if(currencyModalBusy) return;
   const key=normalizeCurrencyCode(code);
   if(!key) return;
-  // The left pane is derived (activeCurrencyRows − draft), so dropping the catalog entry is the
-  // only lever that removes it. Apply commits the right pane alone, so nothing committed changes.
-  const i=currencyOptions.findIndex(x=>String(x.currencyCode||'').toUpperCase()===key);
-  if(i>=0 && currencyOptions[i]._local) currencyOptions.splice(i,1);
-  else {setCurrencyModalStatus('Configured rates are not deleted by this selector.','error');return;}
+  // Discard only this modal's draft item. Never delete a server-configured currency.
+  currencyModalPending.delete(key);
+  currencyModalDiscarded.add(key);
   currencyModalSelected.delete(key+'|added');
   setCurrencyModalStatus(key+' discarded.', 'success');
   renderCurrencyDualLists();
  }
  function moveSelectedToAdded(){
+  if(currencyModalBusy) return;
   const codes=[...currencyModalSelected].filter(key=>key.endsWith('|available')).map(key=>key.split('|')[0]).filter(Boolean);
   if(!codes.length){ setCurrencyModalStatus('Select a currency on the right (Available) to move to Added.', 'error'); return; }
-  if(currencyModalContext==='edit' && codes.includes(primaryCurrency())){setCurrencyModalStatus('Keep the current primary currency enabled.','error');return;}
-  codes.forEach(code=>currencyModalDraft.delete(code));
+  codes.forEach(code=>{ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName || code); currencyModalDraft.delete(code); });
   currencyModalSelected.clear(); setCurrencyModalStatus(''); renderCurrencyDualLists();
  }
  function moveSelectedToAvailable(){
+  if(currencyModalBusy) return;
   const codes=[...currencyModalSelected].filter(key=>key.endsWith('|added')).map(key=>key.split('|')[0]).filter(Boolean);
   if(!codes.length){ setCurrencyModalStatus('Select a currency on the left (Added) to move to Available.', 'error'); return; }
   codes.forEach(code=>{ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName || code); currencyModalDraft.add(code); });
   currencyModalSelected.clear(); setCurrencyModalStatus(''); renderCurrencyDualLists();
  }
- let currencyConfig=null, currencySaving=false;
- function installRateEditor(){
-  if($('madRateEditor')) return;
-  const panel=document.createElement('section'); panel.id='madRateEditor'; panel.className='mac-field';
-  panel.innerHTML=`<div id="madRateFormula" class="mac-label"></div><label>Display name<input id="madRateName" class="form-control" maxlength="100"></label><label>Symbol<input id="madRateSymbol" class="form-control" maxlength="20"></label><label>Exchange rate<input id="madRateValue" class="form-control" type="number" min="0" step="any"></label><label>Decimal places<input id="madRateDecimals" class="form-control" type="number" min="0" max="6" step="1" value="2"></label><button type="button" class="mad-btn mad-btn-navy" id="madRateSave">Save exchange rate</button>`;
-  $('madCurrencyDual').before(panel);
-  $('madRateSave').addEventListener('click',saveInlineRate);
-  $('madCurrencyModalCode').addEventListener('input',fillRateEditor);
- }
- function fillRateEditor(){
-  const code=normalizeCurrencyCode($('madCurrencyModalCode').value);
-  const row=currencyConfig?.rates?.find(x=>normalizeCurrencyCode(x.currencyCode)===code);
-  $('madRateName').value=row?.displayName||'';
-  $('madRateSymbol').value=row?.symbol||'';
-  $('madRateValue').value=row?.rateFromBase??'';
-  $('madRateDecimals').value=row?.decimalPlaces??2;
-  $('madRateValue').readOnly=code===currencyConfig?.baseCurrency;
- }
- async function refreshRateConfig(){
-  const d=await api('/admin/currency/config',{headers:BO_AUTH.authHeader(),cache:'no-store'});
-  if(!d||!Array.isArray(d.rates)||!d.baseCurrency) throw Error('Currency configuration unavailable');
-  currencyConfig=d; currencyOptions=d.rates.slice();
-  $('madRateFormula').textContent='Rate definition: 1 '+d.baseCurrency+' = rate × target currency. Saving a rate updates the global currency configuration.';
- }
- async function saveInlineRate(){
-  if(currencySaving||!currencyConfig) return;
-  const code=normalizeCurrencyCode($('madCurrencyModalCode').value), rate=$('madRateValue').value, decimals=Number($('madRateDecimals').value);
-  if(!/^[A-Z0-9]{3,8}$/.test(code)||!Number.isFinite(Number(rate))||Number(rate)<=0||!Number.isInteger(decimals)||decimals<0||decimals>6){setCurrencyModalStatus('Enter a valid currency, positive rate and decimal places (0–6).','error');return;}
-  if(code===currencyConfig.baseCurrency){setCurrencyModalStatus('Base currency cannot be changed here.','error');return;}
-  if(!confirm('Save global exchange rate for '+code+'? This affects all merchants using this currency.')) return;
-  currencySaving=true; $('madRateSave').disabled=true; $('madCurrencyModalConfirm').disabled=true;
-  try{
-   await api('/admin/currency/rate/save',{method:'POST',headers:hdr(),body:JSON.stringify({currencyCode:code,displayName:$('madRateName').value.trim()||code,symbol:$('madRateSymbol').value.trim()||code,rateFromBase:rate,decimalPlaces:decimals,status:1})});
-   await refreshRateConfig();
-   if(currencyModalContext==='list') currencyModalDraft.add(code);
-   renderCurrencyDualLists(); setCurrencyModalStatus(code+' rate saved. For a merchant, move the currency to Available and Apply.','success');
-  }catch(e){setCurrencyModalStatus(e.message,'error');}finally{currencySaving=false;$('madRateSave').disabled=false;$('madCurrencyModalConfirm').disabled=false;}
- }
  function addTypedCurrencyToDraft(){
-  const code=normalizeCurrencyCode($('madCurrencyModalCode').value);
-  if(!/^[A-Z0-9]{3,8}$/.test(code)){setCurrencyModalStatus('Enter a valid currency code.','error');return;}
-  const row=currencyRowByCode(code);
-  if(!row||row._local||!(Number(row.rateFromBase)>0)){setCurrencyModalStatus('Enter the exchange rate below and click Save exchange rate first.','error');$('madRateValue').focus();return;}
-  currencyModalDraft.add(code); renderCurrencyDualLists(); setCurrencyModalStatus(code+' is Available. Click Apply.','success');
+  if(currencyModalBusy) return;
+  const input=$('madCurrencyModalCode');
+  const typedCode=String(input?.value||'').trim().toUpperCase();
+  if(!typedCode){ setCurrencyModalStatus('Enter a currency to add.', 'error'); input?.focus(); return; }
+  if(!/^[A-Z]{3}$/.test(typedCode)){ setCurrencyModalStatus('Enter a three-letter currency code (e.g. SGD).', 'error'); input?.focus(); return; }
+  const alreadyAvailable=currencyModalDraft.has(typedCode);
+  const alreadyAdded=!alreadyAvailable && !currencyModalDiscarded.has(typedCode) && (currencyModalPending.has(typedCode)||!!currencyRowByCode(typedCode));
+  if(alreadyAdded){ setCurrencyModalStatus(typedCode+' is already in Added. Move it to Available for the dropdown.', 'error'); input?.focus(); return; }
+  currencyModalDiscarded.delete(typedCode);
+  if(!currencyRowByCode(typedCode)) currencyModalPending.add(typedCode);
+  // Newly typed codes appear in Added; move them right before applying.
+  currencyModalDraft.delete(typedCode);
+  currencyModalSelected.clear();
+  currencyModalSelected.add(typedCode+'|added');
+  if(input) input.value='';
+  setCurrencyModalStatus(
+    alreadyAvailable
+      ? typedCode+' moved to Added. Move to Available, then Apply for the dropdown.'
+      : typedCode+' added to Added. Move to Available, then Apply for the dropdown.',
+    'success'
+  );
+  renderCurrencyDualLists();
+  input?.focus();
  }
  async function openCurrencyModal(context){
+  if(currencyModalBusy) return;
+  await loadCurrencies();
   const modal=$('madCurrencyModal');
   if(!modal) return;
   currencyModalContext=context==='list'?'list':'edit';
-  installRateEditor();
-  currencyConfig=null;
-  try{await refreshRateConfig();}catch(e){setCurrencyModalStatus(e.message,'error');alert(e.message);return;}
   const lead=$('madCurrencyModalLead');
   if(lead){
-   lead.textContent=currencyModalContext==='list'?'Manage global exchange rates here. Apply updates the list filter only.':'Move configured currencies to Available, Apply, then Save Merchant. Global rates are saved separately.';
+   lead.textContent='Type Add → Added. Move to Available for the Primary Currency dropdown. Apply writes Available into the dropdown.';
   }
   currencyModalDraft.clear();
+  currencyModalPending.clear();
+  currencyModalDiscarded.clear();
   if(currencyModalContext==='list'){
-   activeCurrencyRows().forEach(row=>currencyModalDraft.add(normalizeCurrencyCode(row.currencyCode)));
+   ensureListCurrencyPool();
+   listFilterCurrencies.forEach(code=>{if(currencyRowByCode(code)) currencyModalDraft.add(code);});
   }else{
    syncEnabledWithPrimary();
    // Match Add Merchant: use the shared currency dropdown catalog, while retaining
@@ -911,7 +899,6 @@
   currencyModalSelected.clear();
   const codeInput=$('madCurrencyModalCode');
   if(codeInput) codeInput.value='';
-  fillRateEditor();
   setCurrencyModalStatus('');
   renderCurrencyDualLists();
   modal.hidden=false;
@@ -921,8 +908,11 @@
   codeInput?.focus();
  }
  function closeCurrencyModal(){
+  if(currencyModalBusy) return;
+  currencyModalPending.clear();
+  currencyModalDiscarded.clear();
   const modal=$('madCurrencyModal');
-  if(!modal || currencySaving) return;
+  if(!modal) return;
   modal.classList.remove('show');
   modal.setAttribute('aria-hidden','true');
   modal.hidden=true;
@@ -932,20 +922,31 @@
   currencyModalContext='edit';
  }
  async function validateConfiguredCurrencies(codes){
-  const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});
+  const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader(),cache:'no-store'});
   const configured=new Set((Array.isArray(d.rates)?d.rates:[]).filter(row=>Number(row.status)===1 && Number.isFinite(Number(row.rateFromBase)) && Number(row.rateFromBase)>0).map(row=>normalizeCurrencyCode(row.currencyCode)));
   const missing=[...new Set([...codes].map(normalizeCurrencyCode))].filter(code=>!configured.has(code));
-  if(missing.length) throw new Error('Configure an active exchange rate using + Currency first: '+missing.join(', ')+'. Then retry.');
+  if(missing.length) throw new Error('Currency is not configured on the server: '+missing.join(', ')+'. Then retry.');
+  return d;
  }
  async function confirmCurrencyModal(){
   const button=$('madCurrencyModalConfirm');
-  if(button?.disabled || currencySaving) return;
+  if(currencyModalBusy||button?.disabled) return;
+  currencyModalBusy=true;
   if(button) button.disabled=true;
   try{
-   if(currencyModalContext==='edit' && !currencyModalDraft.has(primaryCurrency())) throw Error('Keep the current primary currency enabled.');
-   await validateConfiguredCurrencies(currencyModalDraft);
+   if(currencyModalContext==='edit' && !currencyModalDraft.has(primaryCurrency())) throw new Error('Keep the current primary currency enabled.');
+   const newCodes=[...currencyModalDraft].filter(code=>currencyModalPending.has(code)&&!currencyRowByCode(code));
+   if(newCodes.length){
+    setCurrencyModalStatus('Saving currencies...');
+    const result=await api('/admin/currency/register',{method:'POST',headers:hdr(),body:JSON.stringify({currencyCodes:newCodes})});
+    if(!Array.isArray(result?.rates)) throw new Error('Currency registration was not confirmed. Retry Apply.');
+    currencyOptions=result.rates.slice();
+   }
+   const verified=await validateConfiguredCurrencies(currencyModalDraft);
+   currencyOptions=verified.rates.slice();
+   window.__currencyBase=String(verified.baseCurrency||'MYR').toUpperCase();
   }catch(e){setCurrencyModalStatus(e.message,'error');return;}
-  finally{if(button) button.disabled=false;}
+  finally{currencyModalBusy=false;if(button) button.disabled=false;}
   if(!$('madCurrencyModal')?.classList.contains('show')) return;
   if(currencyModalContext==='list'){
    listFilterCurrencies.clear();
@@ -958,6 +959,7 @@
    if(!listFilterCurrencies.size) listFilterCurrencies.add('MYR');
    saveListCurrencySelection();
    saveSharedCurrencyCodes(listFilterCurrencies);
+   renderCurrencyOptions(primaryCurrency());
    syncFilterOptions();
    apply();
    closeCurrencyModal();
@@ -977,11 +979,12 @@
  function renderCurrencyOptions(preferredCode){
   const sel=$('madEditCurrency');
   if(!sel) return;
-  // Dropdown options come only from enabledCurrencies (Available after Apply).
+  // Globally registered currencies are selectable, but only this merchant's explicitly enabled
+  // currencies (plus the selected primary) are included in the save payload.
   [...enabledCurrencies].forEach(code=>{ if(!code) enabledCurrencies.delete(code); });
   [...enabledCurrencies].forEach(code=>{ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName || code); });
   const current=normalizeCurrencyCode(preferredCode||primaryCurrency());
-  const ordered=[...enabledCurrencies].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const ordered=[...new Set([...enabledCurrencies,...activeCurrencyRows().map(row=>normalizeCurrencyCode(row.currencyCode))])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
   if(!ordered.length){
    sel.innerHTML='<option value="">Select currency</option>';
    sel.value='';
@@ -997,7 +1000,7 @@
  }
  async function loadCurrencies(){
   try{
-   const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});
+   const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader(),cache:'no-store'});
    window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
    const localOnly=currencyOptions.filter(x=>x&&x._local);
    currencyOptions=Array.isArray(d.rates)?d.rates.slice():[];
@@ -1005,13 +1008,15 @@
     const code=String(row.currencyCode||'').toUpperCase();
     if(code && !currencyOptions.some(x=>String(x.currencyCode||'').toUpperCase()===code)) currencyOptions.push(row);
    });
-   mergeSharedCurrencyCatalog();
+   const configured=activeCurrencyRows().map(row=>normalizeCurrencyCode(row.currencyCode));
+   const wasFiltered=listFilterCurrencies.size>0;
+   [...listFilterCurrencies].forEach(code=>{if(!configured.includes(code)) listFilterCurrencies.delete(code);});
+   if(!listFilterCurrencies.size||!wasFiltered) configured.forEach(code=>listFilterCurrencies.add(code));
    if(!enabledCurrencies.size) enabledCurrencies.add(String(d.baseCurrency||'MYR').toUpperCase());
    renderCurrencyOptions();
+   syncFilterOptions();
   }catch(e){
-   currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];
-   mergeSharedCurrencyCatalog();
-   if(!enabledCurrencies.size){ enabledCurrencies.clear(); enabledCurrencies.add('MYR'); }
+   if(!enabledCurrencies.size) enabledCurrencies.add('MYR');
    renderCurrencyOptions();
   }
  }
@@ -1022,7 +1027,8 @@
  }
  function hydrateEnabledCurrencies(b){
   enabledCurrencies.clear();
-  const list=Array.isArray(b?.enabledCurrencies)?b.enabledCurrencies:(Array.isArray(b?.currencies)?b.currencies:[]);
+  const list=Array.isArray(b?.enabledCurrencies)?b.enabledCurrencies:(Array.isArray(b?.currencies)?b.currencies:null);
+  if(!list) throw new Error('Merchant enabled currencies could not be loaded; editing stopped to protect existing settings.');
   list.forEach(item=>{
    const code=normalizeCurrencyCode(typeof item==='string'?item:(item?.currencyCode||item?.code||item?.currency));
    if(code){ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName||code); enabledCurrencies.add(code); }
@@ -1195,7 +1201,7 @@
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
   editingFeatureAccess=Object.assign({},payload,d||{});
  }
- async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;detail=d;editing=b;await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader()}).catch(()=>null);$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies(b);$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m||null;loadEditMasterRoles(m||null,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=m?.username||b.masterUsername||'-';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
+ async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;detail=d;editing=b;await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader()}).catch(()=>null);$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m||null;loadEditMasterRoles(m||null,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=m?.username||b.masterUsername||'-';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
  function close(){if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
  // tenant isolation still comes from admin_user.brand_id), so this mirrors the create form's
@@ -1436,7 +1442,7 @@
  });
  $('madCurrencyModalCode')?.addEventListener('input', e=>{
   setCurrencyModalStatus('');
-  const code=normalizeCurrencyCode(e.target.value);
+  const code=String(e.target.value||'').toUpperCase();
   if(e.target.value!==code) e.target.value=code;
  });
  $('madCurrencyModalCode')?.addEventListener('keydown', e=>{
@@ -1452,7 +1458,6 @@
   const code=normalizeCurrencyCode(item.getAttribute('data-mad-currency-code'));
   const side=String(item.getAttribute('data-mad-currency-side')||'');
   if(!code || (side!=='added' && side!=='available')) return;
-  $('madCurrencyModalCode').value=code; fillRateEditor();
   if(e.detail>=2){
    currencyModalSelected.clear();
    currencyModalSelected.add(code+'|'+side);
