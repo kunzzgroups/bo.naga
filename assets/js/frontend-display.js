@@ -140,6 +140,38 @@
     return h;
   }
 
+  const seoDialog=document.getElementById('brandSeoDialog');
+  const seoSave=document.getElementById('saveBrandSeo');
+  const seoMessage=document.getElementById('brandSeoMessage');
+  const seoField=id=>document.getElementById(id);
+  const seoEndpoint=String(API_CONFIG.BASE_URL||'').replace(/\/$/,'')+'/admin/frontend-display/seo';
+  let seoBrandId=null, seoLoading=false, seoSequence=0;
+  seoField('closeBrandSeo')?.addEventListener('click',()=>seoDialog.close());
+  seoField('openBrandSeo')?.addEventListener('click',async()=>{
+    if(seoLoading)return;
+    const seq=++seoSequence;seoLoading=true;seoBrandId=null;seoSave.disabled=true;
+    seoMessage.textContent='Loading...';seoDialog.showModal();
+    try{
+      const requested=selectedTargetBrandId;
+      const r=await fetch(seoEndpoint,{headers:headers(false),cache:'no-store'});const j=await r.json();
+      if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==requested||requested!==selectedTargetBrandId)throw new Error(j.message||'Brand target mismatch');
+      if(seq!==seoSequence)return;
+      const d=j.data;seoBrandId=requested;seoField('brandSeoTarget').textContent=d.domain+' (#'+requested+')';
+      seoField('brandSeoSiteTitle').value=d.title||'';seoField('brandSeoDescription').value=d.description||'';
+      seoField('brandSeoKeywords').value=d.keywords||'';seoField('brandSeoImage').value=d.ogImage||'';
+      seoField('brandSeoIndexable').checked=d.indexable===true;seoMessage.textContent='';seoSave.disabled=false;
+    }catch(e){seoMessage.textContent=e.message;}finally{seoLoading=false;}
+  });
+  seoSave?.addEventListener('click',async()=>{
+    if(seoLoading||seoBrandId!==selectedTargetBrandId||!seoBrandId)return;
+    seoLoading=true;seoSave.disabled=true;seoMessage.textContent='Saving...';
+    try{
+      const payload={brandId:seoBrandId,title:seoField('brandSeoSiteTitle').value,description:seoField('brandSeoDescription').value,keywords:seoField('brandSeoKeywords').value,ogImage:seoField('brandSeoImage').value,indexable:seoField('brandSeoIndexable').checked};
+      const r=await fetch(seoEndpoint,{method:'POST',headers:headers(true),body:JSON.stringify(payload)});const j=await r.json();
+      if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==seoBrandId)throw new Error(j.message||'SEO save failed');
+      seoMessage.textContent='Saved for this brand. Publish its static homepage for crawler-visible metadata.';
+    }catch(e){seoMessage.textContent=e.message;}finally{seoLoading=false;seoSave.disabled=seoBrandId!==selectedTargetBrandId;}
+  });
   async function loadBrandTarget(){
     if(!window.BO_BRAND||typeof BO_BRAND.context!=='function') return;
     try{

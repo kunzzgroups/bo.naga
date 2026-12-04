@@ -1,0 +1,20 @@
+/* Scoped to Merchant rows with the distinct player reset action. Never reuse
+   is-danger: the legacy Active list deliberately hides that class. */
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-player-reset{
+  display:inline-grid;
+  grid-template-columns:repeat(4, 30px);
+  column-gap:2px;
+  width:max-content;
+  max-width:none;
+}
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-player-reset.has-five-actions{
+  grid-template-columns:repeat(5, 24px);
+}
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-player-reset > .mad-merchant-icon-btn{
+  width:100%; min-width:0;
+}
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-player-reset > .mad-player-reset-btn:hover,
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-player-reset > .mad-player-reset-btn:focus-visible{
+  color:var(--bo-danger,#b91c1c)!important;
+  background:rgba(239,51,64,.10)!important;
+}

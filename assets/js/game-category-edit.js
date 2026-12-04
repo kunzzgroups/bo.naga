@@ -94,7 +94,7 @@ const GAME_API_CATEGORY_EDIT = {
   BO_AUTH.renderProfile && BO_AUTH.renderProfile();
   BO_AUTH.renderSidebar && BO_AUTH.renderSidebar();
 
-  const tenantPresentation = !!(window.BO_BRAND && !window.BO_BRAND.isMaster());
+  const tenantPresentation = !!(window.BO_BRAND && (!window.BO_BRAND.isMaster() || window.BO_BRAND.activeId() > 1));
   const pageTitle = $('categoryEditPageTitle');
   const id = $('categoryId');
   const name = $('categoryName');
@@ -218,9 +218,7 @@ const GAME_API_CATEGORY_EDIT = {
       const existing = result.get(code);
 
       if (existing) {
-        if (existing.gameMode === 'SELECTED' && categoryGames.length) {
-          existing.gameIds = [...new Set([...existing.gameIds.map(String), ...categoryGames.map(game => String(game.id))])];
-        }
+        // Explicit selected games must not be expanded by legacy assignments.
         return;
       }
       if (providerBelongsToCategory) {
@@ -367,14 +365,16 @@ const GAME_API_CATEGORY_EDIT = {
     return JSON.stringify({ providers });
   }
 
+  let providerConfigLoaded = false;
   async function loadProviderConfigData() {
     try {
       const [providersJson, gamesJson] = await Promise.all([
-        fetchJson(adminApi('GAME_PROVIDER_LIST')),
+        fetchJson(adminApi('GAME_PROVIDER_LIST') + (adminApi('GAME_PROVIDER_LIST').includes('?')?'&':'?') + 'presentation=true'),
         fetchJson(adminApi('GAME_LIST'))
       ]);
       allProviders = (providersJson.data || []).filter(x => Number(x.status) === 1);
       allGames = gamesJson.data || [];
+      providerConfigLoaded = true;
     } catch (e) {
       allProviders = [];
       allGames = [];
@@ -448,7 +448,7 @@ const GAME_API_CATEGORY_EDIT = {
       if (!item) throw new Error('Category not found.');
       applyItem(item);
       setStatus(tenantPresentation
-        ? 'Branding mode: only the category image can be changed.'
+        ? 'Branding mode: provider assignments, display mode and images can be changed.'
         : 'Editing category. Choose new image only if you want to replace it.', 'success');
     } catch (err) {
       setStatus(err.message || 'Unable to load category.', 'error');
@@ -479,9 +479,10 @@ const GAME_API_CATEGORY_EDIT = {
       if (nameZh) fd.append('nameZh', nameZh.value.trim());
       fd.append('sortOrder', sortOrder.value || '0');
       fd.append('status', status.value || '1');
-      if (displayMode) fd.append('displayMode', normalizeCategoryDisplayMode(displayMode.value));
-      fd.append('providerRules', collectProviderRules());
     }
+    if (displayMode) fd.append('displayMode', normalizeCategoryDisplayMode(displayMode.value));
+    if (!providerConfigLoaded) { setStatus('Provider/game data unavailable; reload before saving.', 'error'); return; }
+    fd.append('providerRules', collectProviderRules());
     if (selectedFile) fd.append('image', selectedFile);
     if (selectedFileZh) fd.append('imageZh', selectedFileZh);
 
@@ -505,12 +506,12 @@ const GAME_API_CATEGORY_EDIT = {
   }
 
   if (tenantPresentation) {
-    [name, nameZh, displayMode, sortOrder].forEach(el => { if (el) el.disabled = true; });
+    [name, nameZh, sortOrder].forEach(el => { if (el) el.disabled = true; });
     statusSeg?.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
     const providerConfig = document.querySelector('.category-provider-config');
-    if (providerConfig) providerConfig.style.display = 'none';
+    if (providerConfig) providerConfig.style.display = '';
     if (resetBtn) resetBtn.style.display = 'none';
-    if (saveBtn) saveBtn.innerHTML = '<i class="bi bi-image" aria-hidden="true"></i> Save Brand Image';
+    if (saveBtn) saveBtn.innerHTML = '<i class="bi bi-image" aria-hidden="true"></i> Save Brand Category';
   }
 
   picker = setupImagePicker(imageInput, dropZone, preview, placeholder, (file, showPreview) => {

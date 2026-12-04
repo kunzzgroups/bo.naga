@@ -1588,3 +1588,4 @@ window.__boMasUnbind=function(){ window.__boMasUnbinds.forEach(function(fn){fn()
   listen(window,'scroll', hide, true);
   listen(window,'resize', hide);
 })();
+

@@ -26,6 +26,7 @@
 <link href="assets/css/bo-field-standard.css?v=6673ed98" rel="stylesheet">
 <link href="assets/css/main-sidebar-account.css?v=3af600d1" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=a6170482" rel="stylesheet"/>
+<link href="assets/css/main-merchant-reset-actions.css?v=20261204-v2" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=0d429385" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
@@ -578,6 +579,26 @@
     </div>
   </div>
 </div>
+<!-- Single Merchant player reset: MAIN only. -->
+<dialog id="merchantPlayerResetDialog" class="border-0 rounded-3 p-4 shadow" aria-labelledby="merchantPlayerResetTitle" style="width:min(560px,92vw);max-height:85vh;overflow:auto">
+  <h2 id="merchantPlayerResetTitle" class="h5">Clear Player Data</h2>
+  <p class="text-danger small"><strong id="merchantPlayerResetTarget"></strong> Only this Merchant in the isolated sandbox database is affected.</p>
+  <p class="small">Provider configuration, games, categories, BO layout, merchant settings and administrator accounts are retained. Player accounts and player transaction history are cleared only after server-side checks.</p>
+  <p id="merchantPlayerResetSummary" role="status" aria-live="polite" class="small"></p>
+  <details class="mb-3"><summary>Preview table counts and blockers</summary><pre id="merchantPlayerResetCounts" class="small mt-2" style="max-height:220px;overflow:auto;white-space:pre-wrap"></pre></details>
+  <div id="merchantPlayerResetFields" hidden>
+    <label class="form-label" for="merchantPlayerResetPhrase"><span id="merchantPlayerResetPhraseLabel">Type merchant confirmation</span></label>
+    <input class="form-control mb-3" id="merchantPlayerResetPhrase" autocomplete="off" spellcheck="false"/>
+    <label class="form-label" for="merchantPlayerResetPassword">Current MAIN password</label>
+    <input class="form-control mb-3" id="merchantPlayerResetPassword" type="password" autocomplete="current-password" maxlength="1024"/>
+    <div class="form-check mb-2"><input type="checkbox" class="form-check-input" id="merchantPlayerResetBackup"/><label class="form-check-label small" for="merchantPlayerResetBackup">I verified a restorable sandbox backup.</label></div>
+    <div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="merchantPlayerResetIsolated"/><label class="form-check-label small" for="merchantPlayerResetIsolated">The selected Merchant’s provider and payment gateway accounts are isolated, reconciled and drained; no real player funds or unresolved obligations remain.</label></div>
+  </div>
+  <div class="d-flex justify-content-end gap-2">
+    <button type="button" class="mad-btn mad-btn-ghost" id="merchantPlayerResetClose">Close</button>
+    <button type="button" class="btn btn-danger" id="merchantPlayerResetExecute" disabled>Clear Player Data</button>
+  </div>
+</dialog>
 <script src="assets/js/config.js?v=e7312672"></script>
 <script src="assets/js/bo-loading-guard.js?v=63316c04"></script>
 <script src="assets/js/brand-context.js?v=27360386"></script>
@@ -587,7 +608,7 @@
 <script src="assets/js/auth.js?v=6ed26387"></script>
 <script src="assets/js/main-merchant-visibility.js?v=9fb6e56f"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
-<script src="assets/js/main-merchant-detail.js?v=18feb767"></script>
+<script src="assets/js/main-merchant-detail.js?v=merchant-reset-visible-20261204-v2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

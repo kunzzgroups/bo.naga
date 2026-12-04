@@ -29,7 +29,7 @@ const WALLET_API = {
   mainAdjust: adminApi('MEMBER_WALLET_ADJUST'),
   pullLogDebug: adminApi('LIVE22_PULL_LOG_DEBUG')
 };
-const PROVIDER_GAME_API = { sync: adminApi('PROVIDER_GAME_SYNC'), debug: adminApi('PROVIDER_GAME_DEBUG') };
+const PROVIDER_GAME_API = { sync: adminApi('PROVIDER_GAME_SYNC'), sharedSync: API_CONFIG.BASE_URL + '/admin/provider-game/shared-sync', debug: adminApi('PROVIDER_GAME_DEBUG') };
 const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.PROVIDER_CALLBACK_PREVIEW, report: adminApi('WALLET_LEDGER_SUMMARY') };
 
 (function(){
@@ -39,6 +39,8 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   const isListPage = !!list;
   if (!isFormPage && !isListPage) return;
   let tenantMode=false; let tenantContextLoaded=false;
+  const integrationCatalogCode=new URLSearchParams(window.location.search).get("integration");
+  let integrationReady=false;
   const empty = document.getElementById('providerEmpty'), statusBox = document.getElementById('providerStatusBox');
   const providerSearchInput = document.getElementById('providerSearchInput');
   const CREATE_PAGE = 'game-provider-create.html';
@@ -48,7 +50,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   var pendingRestoreEarly = null;
   /* The last painted list, so a return can draw it synchronously instead of showing skeletons while the API
      answers again. Only the fields the list renders are kept (the whole provider objects are ~40 items). */
-  const SNAP_KEY = 'bo_gp_list_snapshot';
+  const SNAP_KEY = 'bo_gp_list_snapshot_v4:' + (window.BO_BRAND ? BO_BRAND.activeId() + ':' + (BO_BRAND.isMaster()?'master':'tenant') : 'unknown');
   var snapshotPainted = false;
   function saveListSnapshot(){
     if(!isListPage || !rows.length) return;
@@ -320,7 +322,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       pullLogTimingEnabled.checked=false;
     }
   }
-  function reset(){ if(!form) return; form.querySelectorAll('input,select,textarea').forEach(node=>node.disabled=false); form.reset(); el.providerId.value=''; el.currency.value='MYR'; el.sortOrder.value='0'; el.providerStatus.value='1'; el.integrationType.value='GENERIC_API'; el.httpMethod.value='POST'; el.signatureType.value='MD5'; el.signatureOutputCase.value='LOWER'; el.ukeyLength.value='8'; el.ukeyPrefix.value=''; el.ukeyStaticValue.value=''; if(el.keyEnvironment) el.keyEnvironment.value='STAGING'; if(el.boLoginUrl) el.boLoginUrl.value=''; if(el.boUsername) el.boUsername.value=''; if(el.boPassword) el.boPassword.value=''; if(el.providerVariables) el.providerVariables.value=''; if(el.apiActionConfigs) el.apiActionConfigs.value=''; if(walletFlow) walletFlow.value='TRANSFER_BEFORE_LAUNCH'; if(withdrawNegativeAmount) withdrawNegativeAmount.checked=false; if(pullLogTimingEnabled) pullLogTimingEnabled.checked=false; if(pullLogWindowValue) pullLogWindowValue.value='15'; if(pullLogWindowUnit) pullLogWindowUnit.value='minutes'; if(pullLogEndDelaySeconds) pullLogEndDelaySeconds.value='0'; if(pullLogTimezone) pullLogTimezone.value='Asia/Kuala_Lumpur'; if(pullLogDateTimeFormat) pullLogDateTimeFormat.value='yyyy-MM-dd HH:mm:ss'; if(el.gameImageApiUrlTemplate) el.gameImageApiUrlTemplate.value=''; if(el.gameImageRemoteApiUrlTemplate) el.gameImageRemoteApiUrlTemplate.value=''; if(el.gameImageRemoteApiHttpMethod) el.gameImageRemoteApiHttpMethod.value='GET'; if(el.gameImageRemoteApiRequestTemplate) el.gameImageRemoteApiRequestTemplate.value=''; if(el.gameImageRemoteApiResponsePath) el.gameImageRemoteApiResponsePath.value=''; if(el.gameImageFallbackUrlTemplate) el.gameImageFallbackUrlTemplate.value=''; if(el.frontendGameFallbackImageUrl) el.frontendGameFallbackImageUrl.value=''; renderCategoryOptions(''); setCategoryMsDisabled(false); if(title) title.textContent='Create Provider'; el.providerCode.disabled=false; setStatus('', ''); window.scrollTo({top:0, behavior:'smooth'}); }
+  function reset(){ if(!form) return; configureExistingCatalog(null); form.querySelectorAll('input,select,textarea').forEach(node=>node.disabled=false); form.reset(); el.providerId.value=''; el.currency.value='MYR'; el.sortOrder.value='0'; el.providerStatus.value='1'; el.integrationType.value='GENERIC_API'; el.httpMethod.value='POST'; el.signatureType.value='MD5'; el.signatureOutputCase.value='LOWER'; el.ukeyLength.value='8'; el.ukeyPrefix.value=''; el.ukeyStaticValue.value=''; if(el.keyEnvironment) el.keyEnvironment.value='STAGING'; if(el.boLoginUrl) el.boLoginUrl.value=''; if(el.boUsername) el.boUsername.value=''; if(el.boPassword) el.boPassword.value=''; if(el.providerVariables) el.providerVariables.value=''; if(el.apiActionConfigs) el.apiActionConfigs.value=''; if(walletFlow) walletFlow.value='TRANSFER_BEFORE_LAUNCH'; if(withdrawNegativeAmount) withdrawNegativeAmount.checked=false; if(pullLogTimingEnabled) pullLogTimingEnabled.checked=false; if(pullLogWindowValue) pullLogWindowValue.value='15'; if(pullLogWindowUnit) pullLogWindowUnit.value='minutes'; if(pullLogEndDelaySeconds) pullLogEndDelaySeconds.value='0'; if(pullLogTimezone) pullLogTimezone.value='Asia/Kuala_Lumpur'; if(pullLogDateTimeFormat) pullLogDateTimeFormat.value='yyyy-MM-dd HH:mm:ss'; if(el.gameImageApiUrlTemplate) el.gameImageApiUrlTemplate.value=''; if(el.gameImageRemoteApiUrlTemplate) el.gameImageRemoteApiUrlTemplate.value=''; if(el.gameImageRemoteApiHttpMethod) el.gameImageRemoteApiHttpMethod.value='GET'; if(el.gameImageRemoteApiRequestTemplate) el.gameImageRemoteApiRequestTemplate.value=''; if(el.gameImageRemoteApiResponsePath) el.gameImageRemoteApiResponsePath.value=''; if(el.gameImageFallbackUrlTemplate) el.gameImageFallbackUrlTemplate.value=''; if(el.frontendGameFallbackImageUrl) el.frontendGameFallbackImageUrl.value=''; renderCategoryOptions(''); setCategoryMsDisabled(false); if(title) title.textContent='Create Provider'; el.providerCode.disabled=false; setStatus('', ''); window.scrollTo({top:0, behavior:'smooth'}); }
   function payload(){
     syncWalletFlowToJson();
     syncWithdrawNegativeToJson();
@@ -515,15 +517,16 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   }
   function edit(item){ if(!form) return; el.providerId.value=item.id||''; el.providerCode.value=item.code||''; el.providerName.value=item.name||''; renderCategoryOptions(item.categoryIds || item.category_ids || ''); el.providerImageUrl.value=normalizeProviderMediaUrl(item.providerImageUrl||''); el.providerBrandImageUrl.value=normalizeProviderMediaUrl(item.providerBrandImageUrl||item.provider_brand_image_url||''); setSelectValue(el.walletMode, providerField(item,'walletMode','wallet_mode','TRANSFER'), 'TRANSFER'); if(el.settlementCostPercent) el.settlementCostPercent.value=providerField(item,'settlementCostPercent','settlement_cost_percent','0'); setSelectValue(el.settlementCostBasis, providerField(item,'settlementCostBasis','settlement_cost_basis','HOUSE_WIN'), 'HOUSE_WIN'); el.currency.value=providerField(item,'currency','currency','MYR'); setSelectValue(el.integrationType, providerField(item,'integrationType','integration_type','GENERIC_API'), 'GENERIC_API'); setSelectValue(el.httpMethod, providerField(item,'httpMethod','http_method','POST'), 'POST'); el.apiBaseUrl.value=item.apiBaseUrl||''; el.operatorId.value=item.operatorId||''; el.secretKey.value=item.secretKey||''; if(el.keyEnvironment) el.keyEnvironment.value=providerField(item,'keyEnvironment','key_environment','STAGING'); if(el.boLoginUrl) el.boLoginUrl.value=providerField(item,'boLoginUrl','bo_login_url',''); if(el.boUsername) el.boUsername.value=providerField(item,'boUsername','bo_username',''); if(el.boPassword){ el.boPassword.value=providerField(item,'boPassword','bo_password',''); el.boPassword.type='password'; } if(el.providerVariables) el.providerVariables.value=prettyJsonText(item.providerVariables ?? item.provider_variables ?? ''); if(el.apiActionConfigs) el.apiActionConfigs.value=prettyJsonText(item.apiActionConfigs ?? item.api_action_configs ?? ''); syncWalletFlowFromJson(); syncWithdrawNegativeFromJson(); syncPullLogTimingFromJson(); el.signatureType.value=item.signatureType||'MD5'; el.signatureOutputCase.value=item.signatureOutputCase||'LOWER'; el.signatureTemplate.value=item.signatureTemplate||''; el.ukeyLength.value=item.ukeyLength||8; el.ukeyPrefix.value=item.ukeyPrefix||''; el.ukeyStaticValue.value=item.ukeyStaticValue||''; el.createPlayerPath.value=item.createPlayerPath||''; el.balancePath.value=item.balancePath||''; el.depositPath.value=item.depositPath||''; el.withdrawPath.value=item.withdrawPath||''; el.launchPath.value=item.launchPath||''; el.gameListPath.value=item.gameListPath||''; el.createPlayerRequestTemplate.value=item.createPlayerRequestTemplate||''; el.balanceRequestTemplate.value=item.balanceRequestTemplate||''; el.depositRequestTemplate.value=item.depositRequestTemplate||''; el.withdrawRequestTemplate.value=item.withdrawRequestTemplate||''; el.launchRequestTemplate.value=item.launchRequestTemplate||''; el.gameListRequestTemplate.value=item.gameListRequestTemplate||''; el.responseBalancePath.value=item.responseBalancePath||''; el.responseLaunchUrlPath.value=item.responseLaunchUrlPath||''; el.responseGameListPath.value=item.responseGameListPath||''; el.responseGameCodePath.value=item.responseGameCodePath||''; el.responseGameNamePath.value=item.responseGameNamePath||''; ['responseGameImagePath','gameImageApiUrlTemplate','gameImageRemoteApiUrlTemplate','gameImageRemoteApiHttpMethod','gameImageRemoteApiRequestTemplate','gameImageRemoteApiResponsePath','gameImageFallbackUrlTemplate','frontendGameFallbackImageUrl','responseGameCategoryPath','responseSuccessPath','responseSuccessValue','responseErrorMessagePath','callbackMemberPath','callbackGameCodePath','callbackBetIdPath','callbackTxIdPath','callbackBetAmountPath','callbackWinAmountPath','callbackValidBetAmountPath','callbackRoundIdPath','callbackStatusPath','callbackEventTypePath','callbackSignaturePath','callbackSuccessResponse','callbackDuplicateResponse'].forEach(k=>{ if(el[k]) el[k].value=k==='frontendGameFallbackImageUrl' ? normalizeProviderMediaUrl(item[k]||'') : item[k]||''; }); if(el.gameImageRemoteApiHttpMethod && !el.gameImageRemoteApiHttpMethod.value) el.gameImageRemoteApiHttpMethod.value='GET'; el.sortOrder.value=item.sortOrder??0; el.providerStatus.value=String(item.status??1); el.providerCode.disabled=true; if(title) title.textContent='Edit Provider #' + item.id; if(isFormPage) document.title = 'Edit Provider #' + item.id;
     if(tenantMode){
-      const editable=new Set(['providerImageUrl','providerBrandImageUrl','frontendGameFallbackImageUrl']);
+      const editable=new Set(['providerImageUrl','providerBrandImageUrl','frontendGameFallbackImageUrl','providerCategoryIds']);
       form.querySelectorAll('input,select,textarea').forEach(node=>{ if(node.id && node.id!=='providerId') node.disabled=!editable.has(node.id); });
-      setCategoryMsDisabled(true);
+      setCategoryMsDisabled(false);
       saveBtn.disabled=false;
-      setStatus('Brand image override mode: you can adjust the 3 frontend provider image fields for this brand only.', 'success');
+      setStatus('Brand presentation mode: edit provider categories and images for this brand only.', 'success');
     } else {
       form.querySelectorAll('input,select,textarea').forEach(node=>node.disabled=false);
       el.providerCode.disabled=true;
       setCategoryMsDisabled(false);
+      if(saveBtn) saveBtn.disabled=false;
       setStatus('Editing provider. Games using this Provider Code will group under this provider.', 'success');
     }
     window.scrollTo({top:0, behavior:'smooth'}); }
@@ -649,7 +652,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         `Sort ${sortVal}`
       ].map(t => `<span>${escapeHtml(String(t))}</span>`).join('<span class="provider-meta-sep" aria-hidden="true">·</span>');
       const actionsHtml = tenantMode
-        ? `<button class="clean-btn provider-edit-btn" type="button" data-edit-id="${escapeHtml(item.id)}"><i class="bi bi-image" aria-hidden="true"></i><span>Brand</span></button>`
+        ? `<button class="clean-btn provider-edit-btn" type="button" data-edit-id="${escapeHtml(item.id)}"><i class="bi bi-image" aria-hidden="true"></i><span>Brand</span></button>${item.canManageIntegration && item.merchantIntegration && !item.merchantIntegration.configured ? `<a class="clean-btn provider-edit-btn" href="game-provider-create.html?integration=${encodeURIComponent(item.code)}">Integration</a>` : item.merchantIntegration?.configured ? `<span class="provider-env-pill">${escapeHtml(item.merchantIntegration.currency)} Integration</span>` : ""}`
         : `<button class="clean-btn provider-edit-btn" type="button" data-edit-id="${escapeHtml(item.id)}"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></button><button class="clean-btn provider-icon-btn provider-delete-btn" type="button" data-delete-id="${escapeHtml(item.id)}" title="Delete" aria-label="Delete"><i class="bi bi-trash" aria-hidden="true"></i></button>`;
       const codeLabel = String(item.code || '').trim();
       const nameLabel = String(item.name || '').trim();
@@ -668,7 +671,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     });
     restoreListPosition();
   }
-  async function ensureTenantContext(){if(tenantContextLoaded)return;tenantContextLoaded=true;try{const j=window.BO_BRAND?await BO_BRAND.context():null;tenantMode=!!(j&&j.data&&!j.data.master);}catch(_){tenantMode=false;}if(tenantMode){if(title) title.textContent='Add New Provider';if(resetBtn) resetBtn.textContent='Clear Form';}}
+  async function ensureTenantContext(){if(tenantContextLoaded)return;tenantContextLoaded=true;try{const j=window.BO_BRAND?await BO_BRAND.context():null;tenantMode=!!(j&&j.data&&!j.data.master);}catch(e){tenantContextLoaded=false;throw e;}if(tenantMode){if(title) title.textContent='Add New Provider';if(resetBtn) resetBtn.textContent='Clear Form';}}
   /* Until the first response the list is a handful of skeleton cards instead of a blank panel. render() replaces them. */
   function showLoadingState(){
     if(!list || !isListPage || rows.length) return;
@@ -709,11 +712,26 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       if(isFormPage){
         const params = new URLSearchParams(window.location.search);
         const editId = params.get('id');
-        if(editId){
+        if(integrationCatalogCode){
+          const item=rows.find(x=>String(x.code).toUpperCase()===integrationCatalogCode.toUpperCase());
+          if(!tenantMode || !item?.canManageIntegration || !item.merchantIntegration || item.merchantIntegration.configured) throw new Error("Merchant Brand Master and an unconfigured assigned provider are required.");
+          reset();
+          el.providerCode.value=item.code; el.providerName.value=item.name;
+          el.currency.value=item.merchantIntegration.merchantCurrency;
+          el.providerVariables.value=JSON.stringify({currency:el.currency.value},null,2);
+          renderCategoryOptions(item.categoryIds || "");
+          el.providerCode.disabled=true; el.providerName.disabled=true; el.currency.disabled=true;
+          if(resetBtn) resetBtn.hidden=true;
+          if(title) title.textContent="Create Merchant Integration — "+item.code;
+          integrationReady=true;
+          if(saveBtn) saveBtn.disabled=false;
+          setStatus("Enter independent credentials and action config. Shared games are retained.", "");
+        } else if(editId){
           const item = rows.find(x => String(x.id) === String(editId));
-          if(item && !formPaintedFromSnapshot) edit(item);
-          else setStatus('Provider #' + editId + ' not found.', 'error');
+          if(item){ edit(item); configureExistingCatalog(item); }
+          else {configureExistingCatalog(null);setStatus('Provider #' + editId + ' not found.', 'error');}
         } else {
+          if(saveBtn) saveBtn.disabled=false;
           setStatus('', '');
         }
       } else {
@@ -732,20 +750,61 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     saveListSnapshot();
   }
 
+  function configureExistingCatalog(item){
+    const section=document.getElementById("existingCatalogLinkSection"), select=document.getElementById("existingCatalogTarget"), button=document.getElementById("linkExistingCatalogBtn");
+    if(!section||!select||!button) return;
+    section.hidden=true; section.style.display="none"; button.disabled=true; select.disabled=true; button.onclick=null; select.onchange=null;
+    select.replaceChildren(new Option("Independent Game List (no change)",""));
+    if(!tenantMode || !item?.canLinkExistingCatalog || integrationCatalogCode) return;
+    const approved=new Set(Array.isArray(item.existingCatalogTargets)?item.existingCatalogTargets:[]);
+    const targets=rows.filter(x=>x.canBeLinkCatalog && approved.has(x.code) && String(x.id)!==String(item.id) && !x.merchantIntegration?.configured);
+    targets.forEach(x=>select.add(new Option(`${x.name||x.code} — ${x.code}`,x.code)));
+    section.hidden=false; section.style.display="";
+    select.disabled=false;
+    select.onchange=()=>{button.disabled=!targets.some(x=>x.code===select.value);};
+    button.onclick=async()=>{
+      const target=targets.find(x=>x.code===select.value);
+      if(!target || button.disabled) return;
+      if(!window.confirm(`Link ${item.code} to ${target.code}? Existing credentials and game records will be retained; the old allocation will be disabled. Only an unused staging provider may be linked.`)) return;
+      button.disabled=true; select.disabled=true; setBusy(true);
+      try{
+        const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, "/link-existing-catalog");
+        if(endpoint===PROVIDER_API.list) throw new Error("Catalog link endpoint unavailable");
+        const query=new URLSearchParams({sourceId:String(item.id),catalogCode:target.code});
+        const json=await fetchJson(endpoint+"?"+query.toString(),{method:"POST"});
+        setStatus(json.message||"Shared catalog linked.","success");
+        backToListAndRefresh();
+      }catch(err){setStatus(err.message||"Shared catalog link failed.","error");select.disabled=false;button.disabled=false;setBusy(false);}
+    };
+  }
+
   async function save(e){
     e.preventDefault();
+    if(integrationCatalogCode){
+      if(!tenantMode || !integrationReady){setStatus("Integration context unavailable.","error");return;}
+      setBusy(true);
+      try{
+        const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, "/merchant-integration");
+        if(endpoint===PROVIDER_API.list) throw new Error("Integration endpoint unavailable");
+        const json=await fetchJson(endpoint+"?catalogCode="+encodeURIComponent(integrationCatalogCode),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload())});
+        setStatus(json.message||"Integration created.","success");
+        backToListAndRefresh();
+      }catch(err){setStatus(err.message||"Integration creation failed.","error");}finally{setBusy(false);}
+      return;
+    }
     if(tenantMode && el.providerId.value){
       setBusy(true);
       try{
         const json=await fetchJson(adminApi('GAME_PROVIDER_BRAND_PRESENTATION'),{
           method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
             code:el.providerCode.value.trim().toUpperCase(),
+            categoryIds:selectedCategoryIds().join(','),
             providerImageUrl:normalizeProviderMediaUrl(el.providerImageUrl.value.trim()),
             providerBrandImageUrl:normalizeProviderMediaUrl(el.providerBrandImageUrl.value.trim()),
             frontendGameFallbackImageUrl:normalizeProviderMediaUrl(el.frontendGameFallbackImageUrl.value.trim())
           })
         });
-        setStatus(json.message||'Brand provider images saved.','success');
+        setStatus(json.message||'Brand provider presentation saved.','success');
         if(isFormPage){ backToListAndRefresh(); return; }
         reset(); await load();
       }catch(err){setStatus(err.message||'Save failed.','error');}finally{setBusy(false);}
@@ -813,7 +872,29 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }, null, 2);
   }
 
-  async function syncGames(){ const providerCode = walletProviderCode.value || (rows[0] && rows[0].code); if(!providerCode){ setStatus('Please create/select provider first.', 'error'); return; } if(!(await BO_DIALOG.confirm('Sync games from provider ' + providerCode + '?', {title:'Sync Provider Games', confirmText:'Sync'}))) return; try{ setStatus('Syncing provider games...', ''); const data=new FormData(); data.append('providerCode', providerCode); const json=await fetchJson(PROVIDER_GAME_API.sync, {method:'POST', body:data}); setStatus('Game sync completed. Inserted: '+json.data.inserted+', Updated: '+json.data.updated+'. Images — provider: '+(json.data.imagesFromProvider||0)+', generated URL: '+(json.data.imagesFromImageApiTemplate||0)+', separate image API: '+(json.data.imagesFromRemoteApi||0)+', image API failures: '+(json.data.remoteImageApiFailures||0)+', fallback: '+(json.data.imagesFromFallbackTemplate||0)+', missing: '+(json.data.imagesMissing||0)+'. Path: '+(json.data.gameListPath || '-'), 'success'); if(window.walletResult) walletResult.textContent=JSON.stringify(json.data, null, 2); await load(); }catch(err){ setStatus(err.message || 'Game sync failed.', 'error'); if(window.walletResult) walletResult.textContent='Sync error:\n' + (err.message || 'Game sync failed') + '\n\nOpen Provider Transactions page and filter Tx Type = GAME_LIST to inspect request/response.'; } }
+  async function syncSharedGames(providerCode){
+    if(!providerCode){setStatus('Please select an allocated provider first.', 'error');return;}
+    if(!(await BO_DIALOG.confirm('Check existing shared games for ' + providerCode + '? No game or provider configuration will be modified.', {title:'Sync Shared Games',confirmText:'Sync'}))) return;
+    try{
+      setStatus('Checking shared game catalog...', '');
+      const body=new FormData(); body.append('providerCode',providerCode);
+      const json=await fetchJson(PROVIDER_GAME_API.sharedSync,{method:'POST',body});
+      const d=json.data || {};
+      if(d.mode!=='SHARED_CATALOG') throw new Error('Unexpected shared catalog response');
+      const count=Number(d.sharedGames || 0);
+      const note='Merchant currency: '+(d.merchantCurrency || '-')+'; configured provider currency: '+(d.providerCurrency || '-')+'. Credentials and launch are unchanged.';
+      setStatus('Shared games: '+count+'. No duplicate games created. '+note,count>0?'success':'error');
+      if(walletResult) walletResult.textContent=JSON.stringify(d,null,2);
+    }catch(err){setStatus(err.message || 'Shared game catalog check failed.', 'error');}
+  }
+  async function syncGames(){ const providerCode = walletProviderCode?.value || (rows[0] && rows[0].code);
+    // Re-read authenticated context for this operation. Do not fall back to master sync when context is unknown.
+    try{
+      const ctx=window.BO_BRAND ? await BO_BRAND.context(true) : null;
+      if(!ctx || !ctx.data || typeof ctx.data.master!=='boolean') throw new Error('Unable to verify branding context. Please log in again.');
+      if(!ctx.data.master){await syncSharedGames(providerCode);return;}
+    }catch(err){setStatus(err.message || 'Unable to verify branding context.', 'error');return;}
+     if(!providerCode){ setStatus('Please create/select provider first.', 'error'); return; } if(!(await BO_DIALOG.confirm('Sync games from provider ' + providerCode + '?', {title:'Sync Provider Games', confirmText:'Sync'}))) return; try{ setStatus('Syncing provider games...', ''); const data=new FormData(); data.append('providerCode', providerCode); const json=await fetchJson(PROVIDER_GAME_API.sync, {method:'POST', body:data}); setStatus('Game sync completed. Inserted: '+json.data.inserted+', Updated: '+json.data.updated+'. Images — provider: '+(json.data.imagesFromProvider||0)+', generated URL: '+(json.data.imagesFromImageApiTemplate||0)+', separate image API: '+(json.data.imagesFromRemoteApi||0)+', image API failures: '+(json.data.remoteImageApiFailures||0)+', fallback: '+(json.data.imagesFromFallbackTemplate||0)+', missing: '+(json.data.imagesMissing||0)+'. Path: '+(json.data.gameListPath || '-'), 'success'); if(window.walletResult) walletResult.textContent=JSON.stringify(json.data, null, 2); await load(); }catch(err){ setStatus(err.message || 'Game sync failed.', 'error'); if(window.walletResult) walletResult.textContent='Sync error:\n' + (err.message || 'Game sync failed') + '\n\nOpen Provider Transactions page and filter Tx Type = GAME_LIST to inspect request/response.'; } }
   async function debugGames(){ const providerCode = walletProviderCode.value || (rows[0] && rows[0].code); if(!providerCode){ setStatus('Please create/select provider first.', 'error'); return; } try{ setStatus('Debugging provider game list...', ''); const data=new FormData(); data.append('providerCode', providerCode); const json=await fetchJson(PROVIDER_GAME_API.debug, {method:'POST', body:data}); setStatus('Debug completed. Check result box below and Provider Transactions page.', (json.data.configuredPathIsArray || json.data.normalizedGameRows > 0) ? 'success' : 'error'); if(window.walletResult) walletResult.textContent=formatProviderDebug(json.data); }catch(err){ setStatus(err.message || 'Debug failed.', 'error'); if(window.walletResult) walletResult.textContent='Debug error:\n' + (err.message || 'Debug failed') + '\n\nA FAILED GAME_LIST record is now saved automatically. Open Provider Transactions and filter Provider Code = ' + providerCode + ' and Tx Type = GAME_LIST.'; } }
   function walletStatus(message, type){
     if(!walletStatusBox) return;
@@ -1014,9 +1095,10 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         catch(_){ setStatus('Unable to copy.', 'error'); }
       }
     }
-  }); document.querySelectorAll('[data-wallet-action]').forEach(btn => btn.addEventListener('click', () => wallet(btn.dataset.walletAction))); const syncBtn=document.getElementById('syncSelectedProviderBtn'); if(syncBtn) syncBtn.addEventListener('click', syncGames); const debugBtn=document.getElementById('debugSelectedProviderBtn'); if(debugBtn) debugBtn.addEventListener('click', debugGames); const cbBtn=document.getElementById('callbackPreviewBtn'); if(cbBtn) cbBtn.addEventListener('click', callbackPreview); const reportBtn=document.getElementById('ledgerSummaryBtn'); if(reportBtn) reportBtn.addEventListener('click', ledgerSummary); if(form) reset(); paintFromSnapshotIfReturn();
-  paintFormFromSnapshotIfEdit();
-  load();
+  }); document.querySelectorAll('[data-wallet-action]').forEach(btn => btn.addEventListener('click', () => wallet(btn.dataset.walletAction))); const syncBtn=document.getElementById('syncSelectedProviderBtn'); if(syncBtn) syncBtn.addEventListener('click', syncGames); const debugBtn=document.getElementById('debugSelectedProviderBtn'); if(debugBtn) debugBtn.addEventListener('click', debugGames); const cbBtn=document.getElementById('callbackPreviewBtn'); if(cbBtn) cbBtn.addEventListener('click', callbackPreview); const reportBtn=document.getElementById('ledgerSummaryBtn'); if(reportBtn) reportBtn.addEventListener('click', ledgerSummary); if(form) reset();
+  // Never allow a stale edit snapshot to submit provider configuration before scoped data loads.
+  if(form && saveBtn) saveBtn.disabled=true;
+  ensureTenantContext().then(()=>{paintFromSnapshotIfReturn();return load();}).catch(e=>setStatus(e.message||"Unable to verify brand context.","error"));
 })();
 
 (function(){

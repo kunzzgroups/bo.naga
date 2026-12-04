@@ -53,7 +53,7 @@ const GAME_API_CATEGORY = {
 };
 
 (function () {
-  const tenantPresentation = !!(window.BO_BRAND && !window.BO_BRAND.isMaster());
+  const tenantPresentation = !!(window.BO_BRAND && (!window.BO_BRAND.isMaster() || window.BO_BRAND.activeId() > 1));
   const list = document.getElementById('categoryList');
   const empty = document.getElementById('categoryEmpty');
   if (!list || !empty) return;

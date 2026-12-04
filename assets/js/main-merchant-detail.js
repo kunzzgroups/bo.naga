@@ -399,6 +399,7 @@
    const deleteBtn=canDelete
      ?`<button class="mad-merchant-icon-btn is-danger" data-delete="${esc(b.id)}" type="button" data-tip="Delete" aria-label="Delete merchant"><i class="bi bi-trash3" aria-hidden="true"></i></button>`
      :'';
+   const playerResetBtn=isResetMain()?`<button class="mad-merchant-icon-btn mad-player-reset-btn" data-player-reset="${esc(b.id)}" type="button" data-tip="Clear this Merchant's player data" aria-label="Clear player data for ${esc(b.code)}"><i class="bi bi-eraser" aria-hidden="true"></i></button>`:'';
    const rn=roleName(b);
    const creditBtn=`<button class="mad-merchant-icon-btn mad-merchant-credit-btn" data-credit="${esc(b.id)}" type="button" data-tip="Add / reclaim credit" aria-label="Add or reclaim credit"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>`;
    const resetPassBtn=`<button class="mad-merchant-icon-btn mad-merchant-key-btn" data-reset-pass="${esc(b.id)}" type="button" data-tip="Reset password" aria-label="Reset password"><i class="bi bi-key" aria-hidden="true"></i></button>`;
@@ -413,7 +414,7 @@
      `<td data-label="Created By">${esc(b.createdByName||b.createdByUsername||'Legacy / Migration')}</td>`+
      `<td data-label="Last Login">${timeWithDateTip(b.masterLastLoginAt)}</td>`+
      `<td data-label="Last Logout">${timeWithDateTip(b.masterLastLogoutAt)}</td>`+
-     `<td data-label="Actions"><div class="mad-merchant-actions">${creditBtn}${resetPassBtn}<button class="mad-merchant-icon-btn" data-view="${esc(b.id)}" type="button" data-tip="Edit" aria-label="View / Edit Merchant"><i class="bi bi-pencil" aria-hidden="true"></i></button>${deleteBtn}</div></td>`+
+     `<td data-label="Actions"><div class="mad-merchant-actions${playerResetBtn?' has-player-reset':''}${playerResetBtn&&deleteBtn?' has-five-actions':''}">${creditBtn}${resetPassBtn}<button class="mad-merchant-icon-btn" data-view="${esc(b.id)}" type="button" data-tip="Edit" aria-label="View / Edit Merchant"><i class="bi bi-pencil" aria-hidden="true"></i></button>${playerResetBtn}${deleteBtn}</div></td>`+
    `</tr>`;
   }).join(''):'<tr><td colspan="11" class="mad-empty">No merchants found.</td></tr>';
   if(!s.length) resetEvenFill();
@@ -745,7 +746,7 @@
    if(name && !String(existing.displayName||'').trim()) existing.displayName=name;
    return key;
   }
-  currencyOptions.push({currencyCode:key,displayName:name||key,rateFromBase:1,decimalPlaces:2,status:1,_local:true});
+  currencyOptions.push({currencyCode:key,displayName:name||key,rateFromBase:null,decimalPlaces:2,status:1,_local:true});
   return key;
  }
 
@@ -778,7 +779,7 @@
   const selected=currencyModalSelected.has(code+'|'+side);
   // Only the left (Added) pane carries a discard control: Apply never commits that pane, so a
   // staged code can be dropped outright. The right pane IS the committed list.
-  const remove=side==='added'
+  const remove=side==='added' && currencyRowByCode(code)?._local
    ?'<span class="mac-currency-pane-item-remove" role="button" tabindex="0" data-mad-currency-remove="'+esc(code)+'" aria-label="Discard '+esc(code)+'" title="Discard '+esc(code)+'">&times;</span>'
    :'';
   return '<button type="button" class="mac-currency-pane-item'+(selected?' is-selected':'')+'" role="listitem" data-mad-currency-side="'+side+'" data-mad-currency-code="'+esc(code)+'" aria-pressed="'+(selected?'true':'false')+'"><span class="mac-currency-pane-item-code">'+esc(code)+'</span>'+remove+'</button>';
@@ -823,7 +824,8 @@
   // The left pane is derived (activeCurrencyRows − draft), so dropping the catalog entry is the
   // only lever that removes it. Apply commits the right pane alone, so nothing committed changes.
   const i=currencyOptions.findIndex(x=>String(x.currencyCode||'').toUpperCase()===key);
-  if(i>=0) currencyOptions.splice(i,1);
+  if(i>=0 && currencyOptions[i]._local) currencyOptions.splice(i,1);
+  else {setCurrencyModalStatus('Configured rates are not deleted by this selector.','error');return;}
   currencyModalSelected.delete(key+'|added');
   setCurrencyModalStatus(key+' discarded.', 'success');
   renderCurrencyDualLists();
@@ -831,7 +833,8 @@
  function moveSelectedToAdded(){
   const codes=[...currencyModalSelected].filter(key=>key.endsWith('|available')).map(key=>key.split('|')[0]).filter(Boolean);
   if(!codes.length){ setCurrencyModalStatus('Select a currency on the right (Available) to move to Added.', 'error'); return; }
-  codes.forEach(code=>{ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName || code); currencyModalDraft.delete(code); });
+  if(currencyModalContext==='edit' && codes.includes(primaryCurrency())){setCurrencyModalStatus('Keep the current primary currency enabled.','error');return;}
+  codes.forEach(code=>currencyModalDraft.delete(code));
   currencyModalSelected.clear(); setCurrencyModalStatus(''); renderCurrencyDualLists();
  }
  function moveSelectedToAvailable(){
@@ -840,52 +843,75 @@
   codes.forEach(code=>{ ensureCurrencyOption(code, currencyRowByCode(code)?.displayName || code); currencyModalDraft.add(code); });
   currencyModalSelected.clear(); setCurrencyModalStatus(''); renderCurrencyDualLists();
  }
- function addTypedCurrencyToDraft(){
-  const input=$('madCurrencyModalCode');
-  const typedCode=normalizeCurrencyCode(input?.value);
-  if(!typedCode){ setCurrencyModalStatus('Enter a currency to add.', 'error'); input?.focus(); return; }
-  if(typedCode.length<3){ setCurrencyModalStatus('Currency must be at least 3 characters (e.g. THB).', 'error'); input?.focus(); return; }
-  const alreadyAvailable=currencyModalDraft.has(typedCode);
-  const alreadyAdded=!alreadyAvailable && activeCurrencyRows().some(x=>String(x.currencyCode||'').toUpperCase()===typedCode);
-  if(alreadyAdded){ setCurrencyModalStatus(typedCode+' is already in Added. Move it to Available for the dropdown.', 'error'); input?.focus(); return; }
-  ensureCurrencyOption(typedCode, currencyRowByCode(typedCode)?.displayName || typedCode);
-  // Newly typed codes appear in Added; move them right before applying.
-  currencyModalDraft.delete(typedCode);
-  currencyModalSelected.clear();
-  currencyModalSelected.add(typedCode+'|added');
-  if(input) input.value='';
-  setCurrencyModalStatus(
-    alreadyAvailable
-      ? typedCode+' moved to Added. Move to Available, then Apply for the dropdown.'
-      : typedCode+' added to Added. Move to Available, then Apply for the dropdown.',
-    'success'
-  );
-  renderCurrencyDualLists();
-  input?.focus();
+ let currencyConfig=null, currencySaving=false;
+ function installRateEditor(){
+  if($('madRateEditor')) return;
+  const panel=document.createElement('section'); panel.id='madRateEditor'; panel.className='mac-field';
+  panel.innerHTML=`<div id="madRateFormula" class="mac-label"></div><label>Display name<input id="madRateName" class="form-control" maxlength="100"></label><label>Symbol<input id="madRateSymbol" class="form-control" maxlength="20"></label><label>Exchange rate<input id="madRateValue" class="form-control" type="number" min="0" step="any"></label><label>Decimal places<input id="madRateDecimals" class="form-control" type="number" min="0" max="6" step="1" value="2"></label><button type="button" class="mad-btn mad-btn-navy" id="madRateSave">Save exchange rate</button>`;
+  $('madCurrencyDual').before(panel);
+  $('madRateSave').addEventListener('click',saveInlineRate);
+  $('madCurrencyModalCode').addEventListener('input',fillRateEditor);
  }
- function openCurrencyModal(context){
+ function fillRateEditor(){
+  const code=normalizeCurrencyCode($('madCurrencyModalCode').value);
+  const row=currencyConfig?.rates?.find(x=>normalizeCurrencyCode(x.currencyCode)===code);
+  $('madRateName').value=row?.displayName||'';
+  $('madRateSymbol').value=row?.symbol||'';
+  $('madRateValue').value=row?.rateFromBase??'';
+  $('madRateDecimals').value=row?.decimalPlaces??2;
+  $('madRateValue').readOnly=code===currencyConfig?.baseCurrency;
+ }
+ async function refreshRateConfig(){
+  const d=await api('/admin/currency/config',{headers:BO_AUTH.authHeader(),cache:'no-store'});
+  if(!d||!Array.isArray(d.rates)||!d.baseCurrency) throw Error('Currency configuration unavailable');
+  currencyConfig=d; currencyOptions=d.rates.slice();
+  $('madRateFormula').textContent='Rate definition: 1 '+d.baseCurrency+' = rate × target currency. Saving a rate updates the global currency configuration.';
+ }
+ async function saveInlineRate(){
+  if(currencySaving||!currencyConfig) return;
+  const code=normalizeCurrencyCode($('madCurrencyModalCode').value), rate=$('madRateValue').value, decimals=Number($('madRateDecimals').value);
+  if(!/^[A-Z0-9]{3,8}$/.test(code)||!Number.isFinite(Number(rate))||Number(rate)<=0||!Number.isInteger(decimals)||decimals<0||decimals>6){setCurrencyModalStatus('Enter a valid currency, positive rate and decimal places (0–6).','error');return;}
+  if(code===currencyConfig.baseCurrency){setCurrencyModalStatus('Base currency cannot be changed here.','error');return;}
+  if(!confirm('Save global exchange rate for '+code+'? This affects all merchants using this currency.')) return;
+  currencySaving=true; $('madRateSave').disabled=true; $('madCurrencyModalConfirm').disabled=true;
+  try{
+   await api('/admin/currency/rate/save',{method:'POST',headers:hdr(),body:JSON.stringify({currencyCode:code,displayName:$('madRateName').value.trim()||code,symbol:$('madRateSymbol').value.trim()||code,rateFromBase:rate,decimalPlaces:decimals,status:1})});
+   await refreshRateConfig();
+   if(currencyModalContext==='list') currencyModalDraft.add(code);
+   renderCurrencyDualLists(); setCurrencyModalStatus(code+' rate saved. For a merchant, move the currency to Available and Apply.','success');
+  }catch(e){setCurrencyModalStatus(e.message,'error');}finally{currencySaving=false;$('madRateSave').disabled=false;$('madCurrencyModalConfirm').disabled=false;}
+ }
+ function addTypedCurrencyToDraft(){
+  const code=normalizeCurrencyCode($('madCurrencyModalCode').value);
+  if(!/^[A-Z0-9]{3,8}$/.test(code)){setCurrencyModalStatus('Enter a valid currency code.','error');return;}
+  const row=currencyRowByCode(code);
+  if(!row||row._local||!(Number(row.rateFromBase)>0)){setCurrencyModalStatus('Enter the exchange rate below and click Save exchange rate first.','error');$('madRateValue').focus();return;}
+  currencyModalDraft.add(code); renderCurrencyDualLists(); setCurrencyModalStatus(code+' is Available. Click Apply.','success');
+ }
+ async function openCurrencyModal(context){
   const modal=$('madCurrencyModal');
   if(!modal) return;
   currencyModalContext=context==='list'?'list':'edit';
+  installRateEditor();
+  currencyConfig=null;
+  try{await refreshRateConfig();}catch(e){setCurrencyModalStatus(e.message,'error');alert(e.message);return;}
   const lead=$('madCurrencyModalLead');
   if(lead){
-   lead.textContent='Type Add → Added. Move to Available for the Primary Currency dropdown. Apply writes Available into the dropdown.';
+   lead.textContent=currencyModalContext==='list'?'Manage global exchange rates here. Apply updates the list filter only.':'Move configured currencies to Available, Apply, then Save Merchant. Global rates are saved separately.';
   }
   currencyModalDraft.clear();
   if(currencyModalContext==='list'){
-   ensureListCurrencyPool();
-   listFilterCurrencies.forEach(code=>currencyModalDraft.add(code));
+   activeCurrencyRows().forEach(row=>currencyModalDraft.add(normalizeCurrencyCode(row.currencyCode)));
   }else{
    syncEnabledWithPrimary();
    // Match Add Merchant: use the shared currency dropdown catalog, while retaining
    // currencies already configured on this merchant to avoid accidental data loss.
-   const shared=sharedCurrencyCodes();
-   if(shared && shared.length) shared.forEach(code=>currencyModalDraft.add(code));
    enabledCurrencies.forEach(code=>currencyModalDraft.add(code));
   }
   currencyModalSelected.clear();
   const codeInput=$('madCurrencyModalCode');
   if(codeInput) codeInput.value='';
+  fillRateEditor();
   setCurrencyModalStatus('');
   renderCurrencyDualLists();
   modal.hidden=false;
@@ -896,7 +922,7 @@
  }
  function closeCurrencyModal(){
   const modal=$('madCurrencyModal');
-  if(!modal) return;
+  if(!modal || currencySaving) return;
   modal.classList.remove('show');
   modal.setAttribute('aria-hidden','true');
   modal.hidden=true;
@@ -905,7 +931,22 @@
   setCurrencyModalStatus('');
   currencyModalContext='edit';
  }
- function confirmCurrencyModal(){
+ async function validateConfiguredCurrencies(codes){
+  const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});
+  const configured=new Set((Array.isArray(d.rates)?d.rates:[]).filter(row=>Number(row.status)===1 && Number.isFinite(Number(row.rateFromBase)) && Number(row.rateFromBase)>0).map(row=>normalizeCurrencyCode(row.currencyCode)));
+  const missing=[...new Set([...codes].map(normalizeCurrencyCode))].filter(code=>!configured.has(code));
+  if(missing.length) throw new Error('Configure an active exchange rate using + Currency first: '+missing.join(', ')+'. Then retry.');
+ }
+ async function confirmCurrencyModal(){
+  const button=$('madCurrencyModalConfirm');
+  if(button?.disabled || currencySaving) return;
+  if(button) button.disabled=true;
+  try{
+   if(currencyModalContext==='edit' && !currencyModalDraft.has(primaryCurrency())) throw Error('Keep the current primary currency enabled.');
+   await validateConfiguredCurrencies(currencyModalDraft);
+  }catch(e){setCurrencyModalStatus(e.message,'error');return;}
+  finally{if(button) button.disabled=false;}
+  if(!$('madCurrencyModal')?.classList.contains('show')) return;
   if(currencyModalContext==='list'){
    listFilterCurrencies.clear();
    currencyModalDraft.forEach(code=>{
@@ -930,7 +971,6 @@
    ensureCurrencyOption(key, currencyRowByCode(key)?.displayName || key);
    enabledCurrencies.add(key);
   });
-  saveSharedCurrencyCodes(enabledCurrencies);
   renderCurrencyOptions(primaryCurrency());
   closeCurrencyModal();
  }
@@ -990,13 +1030,6 @@
   const primary=normalizeCurrencyCode(b?.currency||'MYR')||'MYR';
   ensureCurrencyOption(primary, currencyRowByCode(primary)?.displayName||primary);
   enabledCurrencies.add(primary);
-  // The Add Merchant selector is populated from the shared currency list.
-  // Make the same currencies selectable on Edit without removing saved values.
-  const shared=sharedCurrencyCodes();
-  if(shared && shared.length) shared.forEach(code=>{
-   ensureCurrencyOption(code, currencyRowByCode(code)?.displayName||code);
-   enabledCurrencies.add(code);
-  });
   renderCurrencyOptions(primary);
  }
  function providerCode(p){ return String(p.code||'').toUpperCase(); }
@@ -1300,6 +1333,8 @@
    location.href=u.toString();
    return;
   }
+  const playerReset=e.target.closest('[data-player-reset]');
+  if(playerReset){ const merchant=rows.find(r=>String(r.id)===playerReset.dataset.playerReset); if(merchant) openPlayerReset(merchant); return; }
   const viewBtn=e.target.closest('[data-view]');
   if(viewBtn){ open(viewBtn.dataset.view); return; }
 
@@ -1384,7 +1419,7 @@
   if($('madCurrencyModal')?.classList.contains('show')){ closeCurrencyModal(); return; }
   if($('madResetPasswordModal')?.classList.contains('show')) closeResetPassword();
  });
-  form?.addEventListener('submit',async e=>{e.preventDefault();const st=$('madEditFormStatus');try{const pass=($('madEditMasterPassword')?.value||'');const confirm=($('madEditMasterPasswordConfirm')?.value||'');const masterUser=(editingMaster?.username||'').trim();if(pass||confirm){if(pass.length<8) throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm) throw new Error('Confirm password does not match');if(pass&&!masterUser) throw new Error('This merchant has no master account yet.');}st.textContent='Saving merchant and provider pricing...';const id=+$('madEditId').value;await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify({id,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:enabledCurrencyPayload(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)})});await saveProviderPricing(id);await saveFeatureAccess(id);if(masterUser){const roleSel=$('madEditMasterRole');const pickedId=roleSel?.value||'';const pickedType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'').toUpperCase();const payload={id:editingMaster?.id??null,displayName:editingMaster?.displayName||editingMaster?.name||masterUser,username:masterUser,password:pass||null,status:editingMaster?.status==null?1:Number(editingMaster.status)};const roleId=pickedId||(editingMaster?.roleId!=null?String(editingMaster.roleId):'');const roleType=pickedType||String(editingMaster?.roleType||editingMaster?.role||'').toUpperCase();if(roleId) payload.roleId=Number(roleId);if(roleType) payload.roleType=roleType;await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}st.textContent='Merchant updated successfully.';await load();setTimeout(close,450)}catch(x){st.textContent=x.message}});
+  form?.addEventListener('submit',async e=>{e.preventDefault();const st=$('madEditFormStatus');try{const pass=($('madEditMasterPassword')?.value||'');const confirm=($('madEditMasterPasswordConfirm')?.value||'');const masterUser=(editingMaster?.username||'').trim();if(pass||confirm){if(pass.length<8) throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm) throw new Error('Confirm password does not match');if(pass&&!masterUser) throw new Error('This merchant has no master account yet.');}st.textContent='Checking configured currency rates...';await validateConfiguredCurrencies(enabledCurrencyPayload());st.textContent='Saving merchant and provider pricing...';const id=+$('madEditId').value;await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify({id,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:enabledCurrencyPayload(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)})});await saveProviderPricing(id);await saveFeatureAccess(id);if(masterUser){const roleSel=$('madEditMasterRole');const pickedId=roleSel?.value||'';const pickedType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'').toUpperCase();const payload={id:editingMaster?.id??null,displayName:editingMaster?.displayName||editingMaster?.name||masterUser,username:masterUser,password:pass||null,status:editingMaster?.status==null?1:Number(editingMaster.status)};const roleId=pickedId||(editingMaster?.roleId!=null?String(editingMaster.roleId):'');const roleType=pickedType||String(editingMaster?.roleType||editingMaster?.role||'').toUpperCase();if(roleId) payload.roleId=Number(roleId);if(roleType) payload.roleType=roleType;await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}st.textContent='Merchant updated successfully.';await load();setTimeout(close,450)}catch(x){st.textContent=x.message}});
  $('madEditCurrency')?.addEventListener('change',()=>{
   syncEnabledWithPrimary();
   syncCurrencyUnits();
@@ -1417,6 +1452,7 @@
   const code=normalizeCurrencyCode(item.getAttribute('data-mad-currency-code'));
   const side=String(item.getAttribute('data-mad-currency-side')||'');
   if(!code || (side!=='added' && side!=='available')) return;
+  $('madCurrencyModalCode').value=code; fillRateEditor();
   if(e.detail>=2){
    currencyModalSelected.clear();
    currencyModalSelected.add(code+'|'+side);
@@ -1461,7 +1497,76 @@
  $('madExportBtn')?.addEventListener('click',()=>{const csv=[['Merchant','Company','Domain','Role','Currency','Credit Balance','Status','Created By','Last Login','Last Logout'],...filtered.map(b=>[b.code,b.name,b.primaryDomain,roleName(b),b.currency,b.creditBalance,active(b)?'Active':'Suspended',b.createdByName||b.createdByUsername||'Legacy / Migration',b.masterLastLoginAt,b.masterLastLogoutAt])].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='merchants.csv';a.click();URL.revokeObjectURL(a.href)});
  // Topbar account chip: deliberately no local copy here. The merchant family renders it
  // from assets/js/bo-account-chip.js; this page opts in with class="bo-account-chip" on <body>.
+
+ // Single-merchant reset; the selected row is immutable for the lifetime of the modal.
+ function isResetMain(){
+  const u=window.BO_AUTH?.user()||{}, role=String(u.roleType||'').toUpperCase();
+  return (role==='MAIN'||u.mainAdmin===true||Number(u.mainAdmin)===1)&&role!=='ROOT'&&u.rootAdmin!==true&&Number(u.rootAdmin)!==1&&u.brandId==null;
+ }
+ const resetEl=id=>$('merchantPlayerReset'+id);
+ const playerResetDialog=resetEl('Dialog'),playerResetExecute=resetEl('Execute'),playerResetClose=resetEl('Close');
+ const playerResetSummary=resetEl('Summary'),playerResetCounts=resetEl('Counts'),playerResetFields=resetEl('Fields'),playerResetPhrase=resetEl('Phrase'),playerResetPassword=resetEl('Password'),playerResetBackup=resetEl('Backup'),playerResetIsolated=resetEl('Isolated');
+ let resetTarget=null,resetToken='',resetBusy=false,resetExpires=0;
+ function resetPhrase(){return resetTarget?'CLEAR MERCHANT '+resetTarget.id:'';}
+ function updatePlayerReset(){
+  playerResetExecute.disabled=resetBusy||!resetTarget||!resetToken||Date.now()>=resetExpires||playerResetPhrase.value!==resetPhrase()||!playerResetPassword.value||!playerResetBackup.checked||!playerResetIsolated.checked;
+  playerResetClose.disabled=resetBusy;
+ }
+ function clearPlayerReset(){resetToken='';resetExpires=0;playerResetPhrase.value='';playerResetPassword.value='';playerResetBackup.checked=false;playerResetIsolated.checked=false;playerResetFields.hidden=true;updatePlayerReset();}
+ function resetActive(){return playerResetDialog.isConnected&&playerResetDialog.open;}
+ async function resetRequest(target,path,payload){
+  if(!isResetMain()||!target||target!==resetTarget)throw new Error('MAIN and selected Merchant required.');
+  const headers=Object.assign({},BO_AUTH.authHeader(),{'Cache-Control':'no-cache'});
+  const options={headers,cache:'no-store'};
+  if(payload!==undefined){options.method='POST';headers['Content-Type']='application/json';options.body=JSON.stringify(payload);}
+  const response=await fetch(API_CONFIG.BASE_URL+'/admin/main/player-data-reset/merchant/'+encodeURIComponent(target.id)+'/'+path,options);
+  const result=await response.json().catch(()=>({}));
+  if(response.status===401||response.status===403)throw new Error('MAIN Security & Audit permission required.');
+  if(response.status===404||response.status===405)throw new Error('Merchant reset API not available. Deploy the scoped backend patch; do not use the old global API.');
+  if(!response.ok||result.status!=='success'||!result.data)throw new Error(result.message||('Reset rejected (HTTP '+response.status+').'));
+  if(String(result.data.brandId)!==target.id||String(result.data.brandCode)!==target.code)throw new Error('Merchant identity mismatch. Reset stopped. Reload the list.');
+  return result.data;
+ }
+ async function openPlayerReset(merchant){
+  if(!playerResetDialog||!isResetMain()||resetBusy||playerResetDialog.open)return;
+  const id=String(merchant.id??''),code=String(merchant.code??'');
+  if(!/^[1-9][0-9]*$/.test(id)||!code)return;
+  resetTarget=Object.freeze({id,code});const target=resetTarget;
+  clearPlayerReset();playerResetCounts.textContent='';
+  resetEl('Target').textContent='Merchant: '+code+' (#'+id+')';
+  resetEl('PhraseLabel').textContent='Type '+resetPhrase();
+  playerResetSummary.textContent='Checking Merchant reset and sandbox maintenance status…';
+  playerResetDialog.showModal();resetBusy=true;updatePlayerReset();
+  try{
+   const status=await resetRequest(target,'status');if(!resetActive())return;
+   if(status.enabled!==true||status.ready!==true){playerResetSummary.textContent='Reset not ready. Enable only on an isolated sandbox with exact database approval and stopped schedulers.';return;}
+   const started=Date.now(),data=await resetRequest(target,'preview',{});if(!resetActive())return;
+   const items=Object.entries(data.counts||{}),blocked=Object.entries(data.blockers||{}).filter(([,n])=>Number(n)!==0);
+   playerResetCounts.textContent=items.map(([k,n])=>k+': '+n).join('\n')+(blocked.length?'\n\nBLOCKED:\n'+blocked.map(([k,n])=>k+': '+n).join('\n'):'');
+   playerResetSummary.textContent=target.code+' (#'+id+') | Database: '+data.database+' | Rows to clear: '+items.reduce((a,[,n])=>a+Number(n),0);
+   if(data.allowed!==true||blocked.length||typeof data.token!=='string'||!data.token){playerResetSummary.textContent+=' | Reset blocked. Resolve all conditions before retrying.';return;}
+   resetToken=data.token;resetExpires=started+300000;playerResetFields.hidden=false;
+  }catch(e){if(resetActive())playerResetSummary.textContent=e.message;}
+  finally{resetBusy=false;updatePlayerReset();}
+ }
+ if(playerResetDialog&&playerResetExecute&&playerResetClose){
+  [playerResetPhrase,playerResetPassword,playerResetBackup,playerResetIsolated].forEach(x=>{x.addEventListener('input',updatePlayerReset);x.addEventListener('change',updatePlayerReset);});
+  playerResetClose.addEventListener('click',()=>{if(!resetBusy)playerResetDialog.close();});
+  playerResetDialog.addEventListener('cancel',e=>{if(resetBusy)e.preventDefault();});
+  playerResetDialog.addEventListener('close',()=>{if(playerResetDialog.open)return;clearPlayerReset();resetTarget=null;});
+  playerResetExecute.addEventListener('click',async()=>{
+   updatePlayerReset();if(resetBusy||playerResetExecute.disabled||!resetActive()||!isResetMain())return;
+   const target=resetTarget,payload={token:resetToken,confirmation:playerResetPhrase.value,password:playerResetPassword.value,backupVerified:playerResetBackup.checked,isolatedAndReconciled:playerResetIsolated.checked};
+   resetToken='';playerResetPassword.value='';resetBusy=true;updatePlayerReset();playerResetSummary.textContent='Clearing only '+target.code+' (#'+target.id+') in one sandbox transaction…';
+   try{
+    const data=await resetRequest(target,'execute',payload);
+    if(resetActive()){playerResetSummary.textContent='Reset completed for '+target.code+' (#'+target.id+'). '+data.totalDeleted+' rows cleared. Other Merchant data retained.';playerResetCounts.textContent=Object.entries(data.deleted||{}).map(([k,n])=>k+': '+n).join('\n');}
+   }catch(e){if(resetActive())playerResetSummary.textContent='Reset not confirmed: '+e.message+' Verify database state before previewing again. No automatic retry.';}
+   finally{payload.password='';resetBusy=false;clearPlayerReset();}
+  });
+ }
  document.body.classList.add('mad-view-active');
  loadCurrencies();
  load();
 })();
+
