@@ -90,6 +90,7 @@
   }
   function applyConfig(data){
     state.baseCurrency=String((data&&data.baseCurrency)||'MYR').toUpperCase();
+    state.nativeAccounting=!!(data&&data.nativeAccounting);
     state.rates=Array.isArray(data&&data.rates)?data.rates:[];
     const next=chooseCurrency(state.currency||initialStored);
     const changed=next!==String(state.currency||'').toUpperCase();
@@ -140,7 +141,8 @@
     try{url=typeof input==='string'?input:(input&&input.url)||'';}catch(e){}
     let u;
     try{u=new URL(url,location.href);}catch(e){return nativeFetch(input,init);}
-    if(!u.pathname.startsWith('/api/admin/main/'))return nativeFetch(input,init);
+    const nativeCreditRead = pageIsMain() && (u.pathname.endsWith('/auth/admin/list') || u.pathname.endsWith('/admin/merchants/credit-control/summary') || u.pathname.endsWith('/admin/merchants/credit-control/ledger'));
+    if(!u.pathname.startsWith('/api/admin/main/')&&!nativeCreditRead)return nativeFetch(input,init);
 
     // MAIN financial requests must wait for the current enabled-currency configuration.
     // Always overwrite stale/hardcoded currency query parameters with the validated active currency.

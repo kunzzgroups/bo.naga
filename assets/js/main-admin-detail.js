@@ -269,7 +269,10 @@
     if(v == null || v === '') return '-';
     const n = Number(v);
     if(isNaN(n)) return esc(String(v));
-    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cur = String(row.creditCurrency || '').trim();
+    const rate = window.BO_MAIN_CURRENCY?.state?.rates?.find(r => r.currencyCode === cur);
+    const places = Number.isInteger(rate?.decimalPlaces) ? rate.decimalPlaces : 2;
+    return (cur ? cur + ' ' : '') + n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
   }
 
   function creditBalanceNumber(row){
@@ -546,10 +549,24 @@
     await loadRoles(user.brandId ? Number(user.brandId) : null);
   }
 
+  async function ensureNativeCreditUnit(){
+    const runtime=window.BO_MAIN_CURRENCY;
+    if(!runtime||!isViewerMain(BO_AUTH.user()||{}))return;
+    await runtime.load();
+    if(!runtime.state.nativeAccounting)return;
+    const panel=document.querySelector('.mad-filter-bar');
+    if(!panel||panel.querySelector('[data-native-credit-unit]'))return;
+    const label=document.createElement('label');label.dataset.nativeCreditUnit='1';label.className='mad-filter-field';
+    label.append(document.createTextNode('Credit currency '));
+    const select=document.createElement('select');select.className='form-select form-select-sm mre-currency-select';
+    for(const r of runtime.state.rates.filter(r=>Number(r.status??1)===1)){const o=document.createElement('option');o.value=r.currencyCode;o.textContent=r.currencyCode;select.append(o);}
+    select.value=runtime.code();label.append(select);panel.append(label);
+  }
   async function loadAdmins(){
     if(!tbody) return;
     tbody.innerHTML = '<tr><td colspan="9" class="mad-empty">Loading administrators...</td></tr>';
     try{
+      await ensureNativeCreditUnit();
       const json = await apiJson(BO_AUTH.adminListUrl(), { headers: { ...BO_AUTH.authHeader() } });
       allAdmins = Array.isArray(json.data) ? json.data : [];
       lastSyncedAt = new Date();
@@ -666,7 +683,7 @@
     if(adjustStatus){ adjustStatus.textContent = action === 'ADD' ? 'Adding credit...' : 'Subtracting credit...'; adjustStatus.className = 'upload-status mb-3'; }
     try{
       const remark = (adjustRemark && adjustRemark.value || '').trim();
-      const body = { action, amount, remark: remark || undefined };
+      const body = { action, amount, currency: row?.creditCurrency || window.BO_MAIN_CURRENCY?.code(), remark: remark || undefined };
       const audit = encodeURIComponent(JSON.stringify({page:'Main Admin > Administrators',fields:{adminId:id,action,amount,remark:remark||''}}));
       await apiJson(API_CONFIG.BASE_URL + '/admin/main/admin-credit/adjust/' + encodeURIComponent(id), {
         method: 'POST',
