@@ -774,7 +774,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     if(endpoint===PROVIDER_API.list){message('Currency profile endpoint unavailable.',true);return;}
     const url=endpoint+'?providerId='+encodeURIComponent(item.id);
     const current=()=>platformPanelEpoch===epoch&&section.isConnected&&String(el.providerId.value)===String(item.id);
-    const configFields=['apiBaseUrl','httpMethod','keyEnvironment','apiActionConfigs','signatureType','signatureTemplate','signatureOutputCase','ukeyLength','ukeyPrefix','ukeyStaticValue','createPlayerPath','balancePath','depositPath','withdrawPath','launchPath','gameListPath','createPlayerRequestTemplate','balanceRequestTemplate','depositRequestTemplate','withdrawRequestTemplate','launchRequestTemplate','gameListRequestTemplate','responseBalancePath','responseLaunchUrlPath','responseGameListPath','responseGameCodePath','responseGameNamePath','responseGameImagePath','responseGameCategoryPath','responseSuccessPath','responseSuccessValue','responseErrorMessagePath'];
+    const configFields=['apiBaseUrl','httpMethod','keyEnvironment','apiActionConfigs'];
     const kind=k=>k.toUpperCase().replace(/[^A-Z0-9]/g,'');
     const parseObject=raw=>{const v=JSON.parse(raw);if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Expected a JSON object.');return v;};
     const configText=(obj,k)=>typeof obj[k]==='object'&&obj[k]!==null?JSON.stringify(obj[k],null,2):String(obj[k]??'');
@@ -793,7 +793,8 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
           }
         }return;
       }
-      if(!d.enabled){message('Currency drafts are not supported for this provider type. Original settings are unchanged.');return;}
+      if(!d.enabled){message('Currency drafts require an active platform catalog. Original settings are unchanged.');return;}
+      const executionSupported=d.executionSupported!==false;
       if(!Array.isArray(d.currencies)||!Array.isArray(d.variableKeys))throw new Error('Unexpected currency configuration response.');
       const keys=d.variableKeys;
       if(keys.some(k=>typeof k!=='string'||!k.match(/^[A-Za-z_][A-Za-z0-9_.-]{0,119}$/))||new Set(keys).size!==keys.length)throw new Error('Unsupported variable names.');
@@ -802,7 +803,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       const tabs=q('tabs');tabs.style.display='flex';tabs.style.gap='8px';tabs.style.flexWrap='wrap';
       function paintTabs(){for(const entry of entries){const button=tabs.querySelector('[data-currency="'+entry.currency+'"]');button.className='mad-btn '+(entry.currency===selected?'mad-btn-navy':'mad-btn-ghost');button.setAttribute('aria-pressed',String(entry.currency===selected));button.disabled=pending;button.textContent=(entry.currency==='CATALOG'?'Catalog template':entry.currency)+(entry.state==='DRAFT'?' · Draft':entry.state==='ORIGINAL'?'':' · '+entry.state.toLowerCase());}}
       for(const entry of entries){const btn=document.createElement('button');btn.type='button';btn.dataset.currency=entry.currency;tabs.append(btn);btn.onclick=()=>select(entry);}
-      paintTabs();message(catalogOnly?'Catalog template ('+base+') is for game sync only. Save and activate the '+base+' currency profile; no MYR configuration is needed.':'Original '+base+' configuration is unchanged. Other currency configurations must be saved and activated for an allocated merchant.');
+      paintTabs();message(!executionSupported?'Currency drafts can be configured; this adapter is not yet verified for independent-currency execution. Original settings are unchanged.':catalogOnly?'Catalog template ('+base+') is for game sync only. Save and activate the '+base+' currency profile; no MYR configuration is needed.':'Original '+base+' configuration is unchanged. Other currency configurations must be saved and activated for an allocated merchant.');
       async function select(entry){
         if(pending||!current()||entry.currency===selected)return;
         if(changed&&!(await BO_DIALOG.confirm('Discard unsaved currency draft edits?',{title:'Switch currency',confirmText:'Discard'})))return;
@@ -829,14 +830,18 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         const credentials=group('2. Integration & Credentials');
         field(credentials,'currency','Currency',currency).readOnly=true;field(credentials,'integrationType','Integration Type',String(details.integrationType||'GENERIC_API')).readOnly=true;
         for(const k of ['apiBaseUrl','httpMethod'])field(credentials,k,k==='apiBaseUrl'?'API Base URL':'HTTP Method',configText(details,k));
-        field(credentials,'operatorId','Operator ID',saved?.operatorId||initialTemplate?.operatorId||'');field(credentials,'secretKey','Secret Key',saved?.secretKey||initialTemplate?.secretKey||'','password');
+        field(credentials,'operatorId',executionSupported?'Operator ID':'Operator ID (if used by adapter)',saved?.operatorId||initialTemplate?.operatorId||'');field(credentials,'secretKey',executionSupported?'Secret Key':'Secret Key (if used by adapter)',saved?.secretKey||initialTemplate?.secretKey||'','password');
         const bo=group('3. Provider BO Access');field(bo,'keyEnvironment','Key Environment',configText(details,'keyEnvironment'));field(bo,'boLoginUrl','Provider BO Login URL',saved?.boLoginUrl||item.boLoginUrl||'');field(bo,'boUsername','Provider BO Username',saved?.boUsername||initialTemplate?.boUsername||'');field(bo,'boPassword','Provider BO Password',saved?.boPassword||initialTemplate?.boPassword||'','password');
         const vars=group('4. Dynamic Variables');const skeleton=Object.fromEntries(keys.map(k=>[k,kind(k)==='CURRENCY'?currency:'']));
         field(vars,'providerVariables','Dynamic Provider Variables',saved?configText(saved,'providerVariables'):initialTemplate?(configText(initialTemplate,'providerVariables')||'{}'):JSON.stringify(skeleton,null,2),'textarea');
-        field(vars,'operatorVariableKey','Operator variable (optional)',keys.find(k=>kind(k)==='OPERATORID')||'');field(vars,'secretVariableKey','Secret variable (optional)',keys.find(k=>kind(k)==='SECRETKEY')||'');
-        const actions=group('5. API Action Config');field(actions,'apiActionConfigs','API Action Config',configText(details,'apiActionConfigs'),'textarea');
-        const legacy=group('6. Signature & Legacy API Mapping');for(const k of configFields.filter(k=>!['apiBaseUrl','httpMethod','keyEnvironment','apiActionConfigs'].includes(k)))field(legacy,k,k.replace(/([a-z])([A-Z])/g,'$1 $2'),configText(details,k),k==='ukeyLength'?'number':/Template$/.test(k)?'textarea':'text');
-        const note=document.createElement('p');note.className='text-secondary';note.textContent='Save a draft first, then activate it for an allocated merchant. A profile can bind only one merchant until shared-account settlement is supported. Review all templates before activation.';editor.append(note);
+        field(vars,'operatorVariableKey','Operator variable (optional)',executionSupported?(keys.find(k=>kind(k)==='OPERATORID')||''):'');field(vars,'secretVariableKey','Secret variable (optional)',executionSupported?(keys.find(k=>kind(k)==='SECRETKEY')||''):'');
+        const actions=group('5. API Action Config');field(actions,'apiActionConfigs','API Action Config',(()=>{const raw=configText(details,'apiActionConfigs')||(!executionSupported?'{}':'');try{return JSON.stringify(parseObject(raw),null,2);}catch(e){return raw;}})(),'textarea');
+        // Legacy columns are deliberately not submitted by the new currency editor.
+        // The server keeps existing draft values or copies the catalog's legacy defaults on creation.
+        const actionHelp=document.createElement('p');actionHelp.className='text-secondary';
+        actionHelp.textContent='Configure each action in this JSON. For monetary DEPOSIT and WITHDRAW, use the provider-documented successPath and successValue (or successValues). Existing legacy mappings remain compatible; no extra legacy form is required. HTTP 200 alone is not proof of transfer success.';
+        actions.after(actionHelp);
+        const note=document.createElement('p');note.className='text-secondary';note.textContent=executionSupported?'Save a draft first, then activate it for an allocated merchant. A profile can bind only one merchant until shared-account settlement is supported. Review all templates before activation.':'Configuration only. Activation, debug execution and game launch require verified adapter support. Existing provider execution is unchanged.';editor.append(note);
         const save=document.createElement('button');save.type='button';save.className='mad-btn mad-btn-navy';save.dataset.ct='save';save.textContent='Save '+currency+' Draft';editor.append(save);
         function renderActivation(){
           editor.querySelector('[data-ct="activation"]')?.remove();
@@ -853,17 +858,60 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
             if(result.data?.state!=='ACTIVE')throw new Error('Activation not confirmed');entry.state='ACTIVE';entry.canEdit=false;entry.canActivate=false;for(const input of Object.values(controls))input.disabled=true;message(currency+' activated for merchant #'+result.data.ownerBrandId);wrap.remove();
           }catch(e){if(current())message(e.message||'Activation failed',true);}finally{if(current()&&seq===serial){pending=false;paintTabs();btn.disabled=!select.value;save.disabled=!entry.canEdit;select.disabled=false;}}};
         }
-        if(!entry.canEdit){for(const input of Object.values(controls))input.disabled=true;save.disabled=true;message(currency+' configuration is read only.');return;}
+        if(!entry.canEdit){
+          for(const input of Object.values(controls))input.disabled=true;save.disabled=true;
+          message(currency+' configuration is read only. Missing transfer success mappings may be repaired separately.');
+          if(entry.state==='ACTIVE'){
+            const section=group('Transfer Success Mapping (API Action Config)');
+            const mappingHeading=section.previousElementSibling;actionHelp.after(mappingHeading,section);
+            const explanation=document.createElement('p');explanation.textContent='Use the provider-documented DEPOSIT and WITHDRAW response fields and success values. HTTP 200 alone is not proof of a successful transfer. Only missing mappings can be filled; credentials and existing complete rules are locked.';section.before(explanation);
+            const mappingUrl=endpoint+'/money-mappings?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency);
+            async function renderMoneyMappings(){
+              const result=await fetchJson(mappingUrl,{cache:'no-store'});
+              if(!current()||seq!==serial)return;
+              if(!Array.isArray(result.data))throw new Error('Invalid transfer mapping status');
+              section.replaceChildren();
+              for(const rule of result.data){
+                if(!['DEPOSIT','WITHDRAW'].includes(rule.action))continue;
+                const row=document.createElement('div');row.className='field';
+                const label=document.createElement('label');label.textContent=rule.action+' · '+(rule.complete?'Configured':'Missing mapping');row.append(label);
+                const path=document.createElement('input');path.type='text';path.placeholder='Documented Success Path';path.value=String(rule.path||'');path.readOnly=rule.complete||!!rule.path;path.setAttribute('aria-label',rule.action+' success path');
+                const values=document.createElement('input');values.type='text';values.placeholder='Documented Success Value(s), comma separated';values.value=(Array.isArray(rule.values)?rule.values:[]).join(',');values.readOnly=rule.complete||!!rule.values?.length;values.setAttribute('aria-label',rule.action+' success values');row.append(path,values);
+                if(!rule.complete){
+                  const btn=document.createElement('button');btn.type='button';btn.className='mad-btn mad-btn-navy';btn.textContent='Repair '+rule.action+' Mapping';row.append(btn);
+                  btn.onclick=async()=>{
+                    if(pending||!current()||seq!==serial)return;
+                    const pv=path.value.trim(),vv=values.value.split(',').map(v=>v.trim()).filter(Boolean);
+                    if(!pv||!vv.length){message('Enter both documented Success Path and Success Value.',true);return;}
+                    pending=true;paintTabs();btn.disabled=true;
+                    try{
+                      if(!(await BO_DIALOG.confirm('Confirm '+rule.action+' mapping for '+currency+' against the provider documentation or verified action-specific contract. This does not send a money request or change credentials.',{title:'Repair transfer success mapping',confirmText:'Save verified mapping'})))return;
+                      if(!current()||seq!==serial)return;
+                      await fetchJson(mappingUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:rule.action,path:pv,values:vv,confirmed:true})});
+                      if(!current()||seq!==serial)return;
+                      await renderMoneyMappings();
+                      if(current()&&seq===serial){const fresh=await fetchJson(endpoint+'/detail?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency),{cache:'no-store'});if(current()&&seq===serial){const raw=configText(fresh.data,'apiActionConfigs');try{controls.apiActionConfigs.value=JSON.stringify(parseObject(raw),null,2);}catch(e){controls.apiActionConfigs.value=raw;}message(rule.action+' mapping repaired. Existing credentials and transactions unchanged.');}}
+                    }catch(e){if(current()&&seq===serial)message(e.message||'Mapping repair failed. Reload and verify before retrying.',true);}
+                    finally{if(current()&&seq===serial){pending=false;paintTabs();btn.disabled=false;}}
+                  };
+                }
+                section.append(row);
+              }
+            }
+            try{await renderMoneyMappings();}catch(e){if(current()&&seq===serial)message(e.message||'Could not load transfer mapping status.',true);}
+          }
+          return;
+        }
         renderActivation();
         save.onclick=async()=>{
           if(!current()||pending||seq!==serial)return;
           let values,actionConfig;try{values=parseObject(controls.providerVariables.value);actionConfig=parseObject(controls.apiActionConfigs.value);}catch(e){message('Variables and API Action Config must be JSON objects.',true);return;}
-          if(keys.some(k=>!Object.prototype.hasOwnProperty.call(values,k)||!['string','number','boolean'].includes(typeof values[k])||!String(values[k]).trim())){message('Fill every existing Provider Variable.',true);return;}
+          if(executionSupported&&keys.some(k=>!Object.prototype.hasOwnProperty.call(values,k)||!['string','number','boolean'].includes(typeof values[k])||!String(values[k]).trim())){message('Fill every existing Provider Variable.',true);return;}
           if(Object.keys(values).some(k=>kind(k)==='CURRENCY'&&String(values[k]).toUpperCase()!==currency)){message('Provider Variables currency does not match this tab.',true);return;}
           const opKey=controls.operatorVariableKey.value.trim(),secretKey=controls.secretVariableKey.value.trim();
           const op=controls.operatorId.value,secret=controls.secretKey.value;
-          if((opKey&&secretKey&&opKey===secretKey)||(opKey&&!String(values[opKey]??'').trim())||(secretKey&&!String(values[secretKey]??'').trim())||(!opKey&&!op.trim())||(!secretKey&&!secret.trim())){message('Enter independent credentials or map their JSON variable names.',true);return;}
-          const configuration={};for(const k of configFields){const raw=controls[k].value;configuration[k]=k==='ukeyLength'?Number(raw||8):raw;}
+          if((opKey&&secretKey&&opKey===secretKey)||(opKey&&!Object.prototype.hasOwnProperty.call(values,opKey))||(secretKey&&!Object.prototype.hasOwnProperty.call(values,secretKey))||(executionSupported&&((opKey&&!String(values[opKey]??'').trim())||(secretKey&&!String(values[secretKey]??'').trim())||(!opKey&&!op.trim())||(!secretKey&&!secret.trim())))){message('Enter independent credentials or map their JSON variable names.',true);return;}
+          const configuration={};for(const k of configFields)configuration[k]=controls[k].value;
           configuration.apiActionConfigs=JSON.stringify(actionConfig);
           const body={currency,operatorId:op,secretKey:secret,operatorVariableKey:opKey,secretVariableKey:secretKey,providerVariables:controls.providerVariables.value,boLoginUrl:controls.boLoginUrl.value,boUsername:controls.boUsername.value,boPassword:controls.boPassword.value,configuration};
           pending=true;paintTabs();save.disabled=true;
@@ -873,11 +921,11 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
             const result=await fetchJson(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
             if(!current()||seq!==serial)return;
             if(result.data?.state!=='DRAFT')throw new Error('Draft save not confirmed. Reload before retrying.');
-            entry.state='DRAFT';entry.canActivate=true;changed=false;message(currency+' draft saved. Activate for the selected merchant.');renderActivation();
+            entry.state='DRAFT';entry.canActivate=executionSupported&&result.data?.canActivate!==false;changed=false;message(currency+(entry.canActivate?' draft saved. Activate for the selected merchant.':' draft saved. Adapter execution is not enabled.'));renderActivation();
           }catch(e){if(current()&&seq===serial)message(e.message||'Draft save failed.',true);}
           finally{if(current()&&seq===serial){pending=false;paintTabs();save.disabled=false;}}
         };
-        message(currency+' · '+(saved?'Saved configuration':'New draft from saved master template')+(entry.state==='ACTIVE'?' · Active':' · Not active for launch.'));
+        message(currency+' · '+(saved?'Saved configuration':'New draft from saved master template')+(entry.state==='ACTIVE'?' · Active':executionSupported?' · Not active for launch.':' · Configuration only; adapter verification required.'));
       }
     }catch(e){if(current())message(e.message||'Unable to load currency profiles.',true);}
   }
