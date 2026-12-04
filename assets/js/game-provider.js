@@ -794,7 +794,18 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         }return;
       }
       if(!d.enabled){message('Currency drafts require an active platform catalog. Original settings are unchanged.');return;}
-      const executionSupported=d.executionSupported!==false;
+      const executionSupported=d.executionSupported!==false;const autoAllocation=d.autoAllocation===true;
+      function activationMessage(reason){
+        switch(reason){
+          case 'NATIVE_ACCOUNTING_DISABLED':return 'Native currency accounting is disabled on the API server. Automatic activation requires the native-accounting cutover and metadata preflight; then reopen this tab and save again.';
+          case 'ADAPTER_UNSUPPORTED':return 'This provider adapter does not support independent currency execution yet.';
+          case 'UPSTREAM_ACCOUNT_CONFLICT':return 'The upstream credentials are already in use; verify currency isolation before automatic allocation.';
+          case 'CATALOG_UNAVAILABLE':return 'The MAIN provider catalog is unavailable.';
+          case 'SAVE_TO_ACTIVATE':return 'Configuration saved previously. Save again to validate and activate automatically.';
+          case 'NOT_CONFIGURED':return 'Enter the currency configuration and save to activate automatically.';
+          default:return 'Activation prerequisites not confirmed. Reload and review the API response.';
+        }
+      }
       if(!Array.isArray(d.currencies)||!Array.isArray(d.variableKeys))throw new Error('Unexpected currency configuration response.');
       const keys=d.variableKeys;
       if(keys.some(k=>typeof k!=='string'||!k.match(/^[A-Za-z_][A-Za-z0-9_.-]{0,119}$/))||new Set(keys).size!==keys.length)throw new Error('Unsupported variable names.');
@@ -803,16 +814,16 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       const tabs=q('tabs');tabs.style.display='flex';tabs.style.gap='8px';tabs.style.flexWrap='wrap';
       function paintTabs(){for(const entry of entries){const button=tabs.querySelector('[data-currency="'+entry.currency+'"]');button.className='mad-btn '+(entry.currency===selected?'mad-btn-navy':'mad-btn-ghost');button.setAttribute('aria-pressed',String(entry.currency===selected));button.disabled=pending;button.textContent=(entry.currency==='CATALOG'?'Catalog template':entry.currency)+(entry.state==='DRAFT'?' · Draft':entry.state==='ORIGINAL'?'':' · '+entry.state.toLowerCase());}}
       for(const entry of entries){const btn=document.createElement('button');btn.type='button';btn.dataset.currency=entry.currency;tabs.append(btn);btn.onclick=()=>select(entry);}
-      paintTabs();message(!executionSupported?'Currency drafts can be configured; this adapter is not yet verified for independent-currency execution. Original settings are unchanged.':catalogOnly?'Catalog template ('+base+') is for game sync only. Save and activate the '+base+' currency profile; no MYR configuration is needed.':'Original '+base+' configuration is unchanged. Other currency configurations must be saved and activated for an allocated merchant.');
+      paintTabs();message(!autoAllocation?activationMessage(d.autoAllocationBlocker):catalogOnly?'Catalog template ('+base+') is for game sync only. Save the '+base+' currency profile; no MYR configuration is needed.':'Original '+base+' configuration is unchanged. Saved supported currency configurations automatically apply to merchants assigned this provider in MAIN.');
       async function select(entry){
         if(pending||!current()||entry.currency===selected)return;
-        if(changed&&!(await BO_DIALOG.confirm('Discard unsaved currency draft edits?',{title:'Switch currency',confirmText:'Discard'})))return;
+        if(changed&&!(await BO_DIALOG.confirm('Discard unsaved currency configuration edits?',{title:'Switch currency',confirmText:'Discard'})))return;
         if(!current()||pending)return;
         changed=false;selected=entry.currency;const serial=++seq;paintTabs();q('editor').replaceChildren();q('editor').hidden=true;restoreCurrencyMaster();
         if(selected===templateTab){message(catalogOnly?'Catalog template for game sync. Select a currency tab for player execution.':'Original '+base+' configuration. Save Provider works as before.');return;}
         currencyTabActive=true;
         for(const node of [...form.querySelectorAll(':scope > section.mac-section, :scope > footer.mac-footer-actions')]){if(node===first||node===section)continue;currencyHidden.push([node,node.hidden,node.style.display]);node.hidden=true;node.style.display='none';}
-        message('Loading '+selected+' draft…');
+        message('Loading '+selected+' configuration…');
         const currency=selected;
         let saved=null;
         if(entry.state!=='UNCONFIGURED'){
@@ -830,102 +841,61 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         const credentials=group('2. Integration & Credentials');
         field(credentials,'currency','Currency',currency).readOnly=true;field(credentials,'integrationType','Integration Type',String(details.integrationType||'GENERIC_API')).readOnly=true;
         for(const k of ['apiBaseUrl','httpMethod'])field(credentials,k,k==='apiBaseUrl'?'API Base URL':'HTTP Method',configText(details,k));
-        field(credentials,'operatorId',executionSupported?'Operator ID':'Operator ID (if used by adapter)',saved?.operatorId||initialTemplate?.operatorId||'');field(credentials,'secretKey',executionSupported?'Secret Key':'Secret Key (if used by adapter)',saved?.secretKey||initialTemplate?.secretKey||'','password');
+        field(credentials,'operatorId','Operator ID (if required by API)',saved?.operatorId||initialTemplate?.operatorId||'');field(credentials,'secretKey','Secret Key (if required by API)',saved?.secretKey||initialTemplate?.secretKey||'','password');
         const bo=group('3. Provider BO Access');field(bo,'keyEnvironment','Key Environment',configText(details,'keyEnvironment'));field(bo,'boLoginUrl','Provider BO Login URL',saved?.boLoginUrl||item.boLoginUrl||'');field(bo,'boUsername','Provider BO Username',saved?.boUsername||initialTemplate?.boUsername||'');field(bo,'boPassword','Provider BO Password',saved?.boPassword||initialTemplate?.boPassword||'','password');
         const vars=group('4. Dynamic Variables');const skeleton=Object.fromEntries(keys.map(k=>[k,kind(k)==='CURRENCY'?currency:'']));
         field(vars,'providerVariables','Dynamic Provider Variables',saved?configText(saved,'providerVariables'):initialTemplate?(configText(initialTemplate,'providerVariables')||'{}'):JSON.stringify(skeleton,null,2),'textarea');
-        field(vars,'operatorVariableKey','Operator variable (optional)',executionSupported?(keys.find(k=>kind(k)==='OPERATORID')||''):'');field(vars,'secretVariableKey','Secret variable (optional)',executionSupported?(keys.find(k=>kind(k)==='SECRETKEY')||''):'');
+        let currentKeys=keys;try{currentKeys=Object.keys(parseObject(controls.providerVariables.value));}catch(e){}
+        field(vars,'operatorVariableKey','Operator variable (optional)',(currentKeys.find(k=>kind(k)==='OPERATORID')||''));field(vars,'secretVariableKey','Secret variable (optional)',(currentKeys.find(k=>kind(k)==='SECRETKEY')||''));
+        function syncMappedCredentials(){let values;try{values=parseObject(controls.providerVariables.value);}catch(e){values={};}
+          for(const [field,keyField] of [['operatorId','operatorVariableKey'],['secretKey','secretVariableKey']]){const key=controls[keyField].value.trim();controls[field].readOnly=!!key;if(key&&Object.prototype.hasOwnProperty.call(values,key))controls[field].value=String(values[key]??'');}}
+        for(const name of ['providerVariables','operatorVariableKey','secretVariableKey'])controls[name].addEventListener('input',syncMappedCredentials);
+        syncMappedCredentials();
         const actions=group('5. API Action Config');field(actions,'apiActionConfigs','API Action Config',(()=>{const raw=configText(details,'apiActionConfigs')||(!executionSupported?'{}':'');try{return JSON.stringify(parseObject(raw),null,2);}catch(e){return raw;}})(),'textarea');
         // Legacy columns are deliberately not submitted by the new currency editor.
         // The server keeps existing draft values or copies the catalog's legacy defaults on creation.
         const actionHelp=document.createElement('p');actionHelp.className='text-secondary';
-        actionHelp.textContent='Configure each action in this JSON. For monetary DEPOSIT and WITHDRAW, use the provider-documented successPath and successValue (or successValues). Existing legacy mappings remain compatible; no extra legacy form is required. HTTP 200 alone is not proof of transfer success.';
+        actionHelp.textContent='API Action Config is the action configuration source. Optional successPath/successValue rules take priority. Without a rule, a clear successful business response is required; HTTP 200 alone is not sufficient.';
         actions.after(actionHelp);
-        const note=document.createElement('p');note.className='text-secondary';note.textContent=executionSupported?'Save a draft first, then activate it for an allocated merchant. A profile can bind only one merchant until shared-account settlement is supported. Review all templates before activation.':'Configuration only. Activation, debug execution and game launch require verified adapter support. Existing provider execution is unchanged.';editor.append(note);
-        const save=document.createElement('button');save.type='button';save.className='mad-btn mad-btn-navy';save.dataset.ct='save';save.textContent='Save '+currency+' Draft';editor.append(save);
+        const note=document.createElement('p');note.className='text-secondary';note.textContent=entry.state==='ACTIVE'?'Edit the active currency configuration and save. MAIN provider allocation and merchant currency determine access. Provider identity and wallet history are retained.':autoAllocation?'Save the configuration; supported native currency profiles automatically apply to merchants assigned this provider in MAIN.':activationMessage(entry.activationReason||d.autoAllocationBlocker);editor.append(note);
+        const save=document.createElement('button');save.type='button';save.className='mad-btn mad-btn-navy';save.dataset.ct='save';save.textContent='Save '+currency+(entry.state==='ACTIVE'?' Configuration':' Draft');editor.append(save);
         function renderActivation(){
-          editor.querySelector('[data-ct="activation"]')?.remove();
-          if(entry.state!=='DRAFT'||!entry.canActivate)return;
-          const wrap=document.createElement('div');wrap.className='field';wrap.dataset.ct='activation';const label=document.createElement('label');label.textContent='Activate for allocated merchant';const select=document.createElement('select');select.dataset.ct='target';
-          select.add(new Option('Select merchant',''));for(const t of (entry.targets||[]))select.add(new Option(t.name+' (#'+t.id+')',String(t.id)));
-          if((entry.targets||[]).length===1)select.value=String(entry.targets[0].id);
-          const btn=document.createElement('button');btn.type='button';btn.className='mad-btn mad-btn-navy';btn.dataset.ct='activate';btn.textContent='Activate '+currency;btn.disabled=!select.value;select.onchange=()=>btn.disabled=!select.value||pending;
-          wrap.append(label,select,btn);editor.append(wrap);
-          btn.onclick=async()=>{if(!current()||pending||changed||!select.value){message('Save configuration before activation.',true);return;}pending=true;paintTabs();btn.disabled=true;save.disabled=true;select.disabled=true;try{
-            if(!(await BO_DIALOG.confirm('Activate '+currency+' for the selected merchant? Verify credentials in a separate test database before using real funds.',{title:'Activate currency',confirmText:'Activate'})))return;
-            if(!current()||seq!==serial)return;
-            const result=await fetchJson(endpoint+'/activate?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency)+'&brandId='+encodeURIComponent(select.value),{method:'POST'});
-            if(result.data?.state!=='ACTIVE')throw new Error('Activation not confirmed');entry.state='ACTIVE';entry.canEdit=false;entry.canActivate=false;for(const input of Object.values(controls))input.disabled=true;message(currency+' activated for merchant #'+result.data.ownerBrandId);wrap.remove();
-          }catch(e){if(current())message(e.message||'Activation failed',true);}finally{if(current()&&seq===serial){pending=false;paintTabs();btn.disabled=!select.value;save.disabled=!entry.canEdit;select.disabled=false;}}};
+          save.textContent='Save '+currency+(autoAllocation||entry.state==='ACTIVE'?' Configuration':' Draft');
         }
         if(!entry.canEdit){
           for(const input of Object.values(controls))input.disabled=true;save.disabled=true;
-          message(currency+' configuration is read only. Missing transfer success mappings may be repaired separately.');
-          if(entry.state==='ACTIVE'){
-            const section=group('Transfer Success Mapping (API Action Config)');
-            const mappingHeading=section.previousElementSibling;actionHelp.after(mappingHeading,section);
-            const explanation=document.createElement('p');explanation.textContent='Use the provider-documented DEPOSIT and WITHDRAW response fields and success values. HTTP 200 alone is not proof of a successful transfer. Only missing mappings can be filled; credentials and existing complete rules are locked.';section.before(explanation);
-            const mappingUrl=endpoint+'/money-mappings?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency);
-            async function renderMoneyMappings(){
-              const result=await fetchJson(mappingUrl,{cache:'no-store'});
-              if(!current()||seq!==serial)return;
-              if(!Array.isArray(result.data))throw new Error('Invalid transfer mapping status');
-              section.replaceChildren();
-              for(const rule of result.data){
-                if(!['DEPOSIT','WITHDRAW'].includes(rule.action))continue;
-                const row=document.createElement('div');row.className='field';
-                const label=document.createElement('label');label.textContent=rule.action+' · '+(rule.complete?'Configured':'Missing mapping');row.append(label);
-                const path=document.createElement('input');path.type='text';path.placeholder='Documented Success Path';path.value=String(rule.path||'');path.readOnly=rule.complete||!!rule.path;path.setAttribute('aria-label',rule.action+' success path');
-                const values=document.createElement('input');values.type='text';values.placeholder='Documented Success Value(s), comma separated';values.value=(Array.isArray(rule.values)?rule.values:[]).join(',');values.readOnly=rule.complete||!!rule.values?.length;values.setAttribute('aria-label',rule.action+' success values');row.append(path,values);
-                if(!rule.complete){
-                  const btn=document.createElement('button');btn.type='button';btn.className='mad-btn mad-btn-navy';btn.textContent='Repair '+rule.action+' Mapping';row.append(btn);
-                  btn.onclick=async()=>{
-                    if(pending||!current()||seq!==serial)return;
-                    const pv=path.value.trim(),vv=values.value.split(',').map(v=>v.trim()).filter(Boolean);
-                    if(!pv||!vv.length){message('Enter both documented Success Path and Success Value.',true);return;}
-                    pending=true;paintTabs();btn.disabled=true;
-                    try{
-                      if(!(await BO_DIALOG.confirm('Confirm '+rule.action+' mapping for '+currency+' against the provider documentation or verified action-specific contract. This does not send a money request or change credentials.',{title:'Repair transfer success mapping',confirmText:'Save verified mapping'})))return;
-                      if(!current()||seq!==serial)return;
-                      await fetchJson(mappingUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:rule.action,path:pv,values:vv,confirmed:true})});
-                      if(!current()||seq!==serial)return;
-                      await renderMoneyMappings();
-                      if(current()&&seq===serial){const fresh=await fetchJson(endpoint+'/detail?providerId='+encodeURIComponent(item.id)+'&currencyCode='+encodeURIComponent(currency),{cache:'no-store'});if(current()&&seq===serial){const raw=configText(fresh.data,'apiActionConfigs');try{controls.apiActionConfigs.value=JSON.stringify(parseObject(raw),null,2);}catch(e){controls.apiActionConfigs.value=raw;}message(rule.action+' mapping repaired. Existing credentials and transactions unchanged.');}}
-                    }catch(e){if(current()&&seq===serial)message(e.message||'Mapping repair failed. Reload and verify before retrying.',true);}
-                    finally{if(current()&&seq===serial){pending=false;paintTabs();btn.disabled=false;}}
-                  };
-                }
-                section.append(row);
-              }
-            }
-            try{await renderMoneyMappings();}catch(e){if(current()&&seq===serial)message(e.message||'Could not load transfer mapping status.',true);}
-          }
-          return;
+          message(currency+' configuration is read only for this role or unavailable currency.');return;
         }
         renderActivation();
         save.onclick=async()=>{
           if(!current()||pending||seq!==serial)return;
           let values,actionConfig;try{values=parseObject(controls.providerVariables.value);actionConfig=parseObject(controls.apiActionConfigs.value);}catch(e){message('Variables and API Action Config must be JSON objects.',true);return;}
-          if(executionSupported&&keys.some(k=>!Object.prototype.hasOwnProperty.call(values,k)||!['string','number','boolean'].includes(typeof values[k])||!String(values[k]).trim())){message('Fill every existing Provider Variable.',true);return;}
+          if(executionSupported&&((entry.state!=='ACTIVE'&&keys.some(k=>!Object.prototype.hasOwnProperty.call(values,k)))||Object.values(values).some(v=>!['string','number','boolean'].includes(typeof v)||!String(v).trim()))){message('Fill every existing Provider Variable.',true);return;}
           if(Object.keys(values).some(k=>kind(k)==='CURRENCY'&&String(values[k]).toUpperCase()!==currency)){message('Provider Variables currency does not match this tab.',true);return;}
           const opKey=controls.operatorVariableKey.value.trim(),secretKey=controls.secretVariableKey.value.trim();
-          const op=controls.operatorId.value,secret=controls.secretKey.value;
-          if((opKey&&secretKey&&opKey===secretKey)||(opKey&&!Object.prototype.hasOwnProperty.call(values,opKey))||(secretKey&&!Object.prototype.hasOwnProperty.call(values,secretKey))||(executionSupported&&((opKey&&!String(values[opKey]??'').trim())||(secretKey&&!String(values[secretKey]??'').trim())||(!opKey&&!op.trim())||(!secretKey&&!secret.trim())))){message('Enter independent credentials or map their JSON variable names.',true);return;}
+          const op=opKey?String(values[opKey]??''):controls.operatorId.value,secret=secretKey?String(values[secretKey]??''):controls.secretKey.value;
+          // Server validates the authentication actually used by the configured actions.
+          if((opKey&&secretKey&&opKey===secretKey)||(opKey&&!Object.prototype.hasOwnProperty.call(values,opKey))||(secretKey&&!Object.prototype.hasOwnProperty.call(values,secretKey))){message('Choose valid, distinct credential variable mappings.',true);return;}
           const configuration={};for(const k of configFields)configuration[k]=controls[k].value;
           configuration.apiActionConfigs=JSON.stringify(actionConfig);
           const body={currency,operatorId:op,secretKey:secret,operatorVariableKey:opKey,secretVariableKey:secretKey,providerVariables:controls.providerVariables.value,boLoginUrl:controls.boLoginUrl.value,boUsername:controls.boUsername.value,boPassword:controls.boPassword.value,configuration};
           pending=true;paintTabs();save.disabled=true;
           try{
-            if(!(await BO_DIALOG.confirm('Save '+currency+' configuration as an inactive draft? Existing Provider settings remain unchanged.',{title:'Save currency draft',confirmText:'Save Draft'})))return;
+            const active=entry.state==='ACTIVE';
+            if(!(await BO_DIALOG.confirm(active?'Update '+currency+' active configuration? Verify upstream account and settle any outstanding funds before changing credentials or endpoint.':autoAllocation?'Save '+currency+' configuration? Eligible configurations automatically apply to allocated merchants.':'Save '+currency+' configuration as an inactive draft?',{title:active?'Save currency configuration':'Save currency draft',confirmText:active||autoAllocation?'Save Configuration':'Save Draft'})))return;
             if(!current()||seq!==serial)return;
             const result=await fetchJson(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
             if(!current()||seq!==serial)return;
-            if(result.data?.state!=='DRAFT')throw new Error('Draft save not confirmed. Reload before retrying.');
-            entry.state='DRAFT';entry.canActivate=executionSupported&&result.data?.canActivate!==false;changed=false;message(currency+(entry.canActivate?' draft saved. Activate for the selected merchant.':' draft saved. Adapter execution is not enabled.'));renderActivation();
-          }catch(e){if(current()&&seq===serial)message(e.message||'Draft save failed.',true);}
+            const data=result.data;
+            if(!data||!['ACTIVE','DRAFT'].includes(data.state)||(active&&data.state!=='ACTIVE'))throw new Error('Configuration save not confirmed. Reload before retrying.');
+            const reason=data.activationReason||(data.accountConflict?'UPSTREAM_ACCOUNT_CONFLICT':d.autoAllocationBlocker);
+            if(data.state==='DRAFT'&&autoAllocation&&!['UPSTREAM_ACCOUNT_CONFLICT','NATIVE_ACCOUNTING_DISABLED','ADAPTER_UNSUPPORTED','CATALOG_UNAVAILABLE'].includes(reason))throw new Error('Configuration save not confirmed. Reload before retrying.');
+            entry.state=data.state;entry.accountConflict=data.accountConflict===true;entry.activationReason=reason;entry.canActivate=false;changed=false;
+            message(currency+(entry.state==='ACTIVE'?' configuration saved. '+(data.autoAllocated?'Automatically assigned by MAIN provider allocation and merchant currency.':'Active configuration retained.'):' configuration saved as Draft. '+activationMessage(reason)));renderActivation();
+          }catch(e){if(current()&&seq===serial)message(e.message||'Configuration save failed.',true);}
           finally{if(current()&&seq===serial){pending=false;paintTabs();save.disabled=false;}}
         };
-        message(currency+' · '+(saved?'Saved configuration':'New draft from saved master template')+(entry.state==='ACTIVE'?' · Active':executionSupported?' · Not active for launch.':' · Configuration only; adapter verification required.'));
+        message(currency+' · '+(saved?'Saved configuration':'New configuration')+(entry.state==='ACTIVE'?' · Active':' · '+activationMessage(entry.activationReason||(entry.accountConflict?'UPSTREAM_ACCOUNT_CONFLICT':d.autoAllocationBlocker))));
       }
     }catch(e){if(current())message(e.message||'Unable to load currency profiles.',true);}
   }
