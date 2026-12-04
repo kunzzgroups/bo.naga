@@ -1109,11 +1109,12 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }}
   }
   async function runProfileDebug(action,input,selected){
-    if(!['create-player','balance','api-preview'].includes(action)){
-      walletStatus('For an independent currency use API Payload Preview, Create Player or Provider Balance. Launch and money transfers must use the normal player session.','error');return;
+    if(!['create-player','balance','api-preview','launch-sport'].includes(action)){
+      walletStatus('For an independent currency, direct money transfers must use the normal player session.','error');return;
     }
     if(!input.memberId||input.memberId<1){walletStatus('Please enter a valid test Member ID.','error');return;}
-    if(action!=='api-preview'&&input.amount!==null){walletStatus('Clear Transfer Amount for currency diagnostics. No wallet movement is allowed.','error');return;}
+    if(action==='launch-sport'&&(!input.gameCode||(input.amount!==null&&input.amount!==0))){walletStatus('Enter a game code and leave Transfer Amount empty or zero for Debug Launch.','error');return;}
+    if(action!=='api-preview'&&action!=='launch-sport'&&input.amount!==null){walletStatus('Clear Transfer Amount for currency diagnostics. No wallet movement is allowed.','error');return;}
     if(action==='api-preview'&&input.amount!==null&&(!Number.isFinite(input.amount)||input.amount<0)){walletStatus('Invalid preview amount.','error');return;}
     if(debugProfileRunning)return;
     debugProfileRunning=true;debugCurrencySelect.disabled=true;walletProviderCode.disabled=true;
@@ -1122,12 +1123,23 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, '/currency-profiles');
       if(endpoint===PROVIDER_API.list)throw new Error('Currency diagnostic endpoint unavailable');
       if(action==='create-player'&&!(await BO_DIALOG.confirm('Create/verify this test player using the selected '+selected+' upstream account? No wallet transfer will be made.',{title:'Create test player',confirmText:'Create Player'}))){walletStatus('Cancelled.','');return;}
+      if(action==='launch-sport'&&!(await BO_DIALOG.confirm('Launch the selected '+selected+' game for this authorized zero-balance test member? A normal provider session will be opened with no wallet transfer. Close it through the normal player/session flow after testing.',{title:'Test game launch',confirmText:'Launch / Test URL'}))){walletStatus('Cancelled.','');return;}
       const headers={...((window.BO_AUTH&&BO_AUTH.authHeader)?BO_AUTH.authHeader():{}),'Content-Type':'application/json'};
-      const body={memberId:input.memberId,currencyCode:selected,operation:action==='api-preview'?'PREVIEW':action==='balance'?'BALANCE':'CREATE_PLAYER',action:input.action,gameCode:input.gameCode,amount:input.amount};
+      const body={memberId:input.memberId,currencyCode:selected,operation:action==='api-preview'?'PREVIEW':action==='balance'?'BALANCE':action==='launch-sport'?'LAUNCH':'CREATE_PLAYER',action:action==='launch-sport'?'LAUNCH':input.action,gameCode:input.gameCode,amount:input.amount};
       const json=await fetchJson(endpoint+'/debug?providerId='+encodeURIComponent(input.providerId),{method:'POST',headers,body:JSON.stringify(body)});
       const result=json.data;if(!result||result.currency!==selected)throw new Error('Currency diagnostic response did not match selected currency');
-      walletStatus(result.success===false?'Provider balance probe failed; inspect diagnostic below.':result.mode==='PREVIEW_ONLY'?'Preview prepared. No upstream request was sent.':'Currency diagnostic completed.',result.success===false?'error':'success');
-      if(walletResult)walletResult.textContent=JSON.stringify(result,null,2);
+      if(action==='launch-sport'){
+        const url=result.launchUrl;
+        if(result.success!==true||result.mode!=='LAUNCH_TEST'||!result.sessionId||typeof url!=='string'||!/^https:\/\//i.test(url)||/[\r\n]/.test(url))throw new Error('Debug launch did not return a valid HTTPS URL and tracked session.');
+        const parsed=new URL(url);if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('Invalid launch URL.');
+        const {launchUrl,...safe}=result;
+        if(walletResult){walletResult.textContent=JSON.stringify(safe,null,2)+'\n';const link=document.createElement('a');link.textContent='Open test game (if popup was blocked)';link.href=url;link.target='_blank';link.rel='noopener noreferrer';walletResult.appendChild(link);}
+        walletStatus('Launch succeeded. Session #'+result.sessionId+' opened with zero transfer. Close through the normal player/session flow after testing.','success');
+        window.open(url,'_blank','noopener,noreferrer');
+      }else{
+        walletStatus(result.success===false?'Provider balance probe failed; inspect diagnostic below.':result.mode==='PREVIEW_ONLY'?'Preview prepared. No upstream request was sent.':'Currency diagnostic completed.',result.success===false?'error':'success');
+        if(walletResult)walletResult.textContent=JSON.stringify(result,null,2);
+      }
     }catch(err){walletStatus(err.message||'Currency diagnostic failed.','error');if(walletResult)walletResult.textContent='Error: '+(err.message||'Currency diagnostic failed.');}
     finally{debugProfileRunning=false;debugCurrencySelect.disabled=false;walletProviderCode.disabled=false;setWalletActionBusy(action,false);}
   }
