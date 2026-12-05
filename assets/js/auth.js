@@ -371,6 +371,24 @@
   // Sidebar group metadata is loaded from the database only via /admin/access/menu-groups.
   // Do not define, seed or repair sidebar groups in frontend code.
   const GROUP_META = window.BO_MENU_GROUP_META = {};
+  /* The last menu-groups answer is kept in localStorage (the key and array shape Menu Management already
+     writes and access-management.js reads). A full page load paints the rail from the cached user BEFORE
+     /me and menu-groups return (see the end of this file); with GROUP_META still empty there, every group
+     fell back to its raw key and the folder icon ("vip", "agent", "setting", "access" after a refresh). And
+     saveUser compared only the menus, so that rail was never rebuilt once the real titles arrived. */
+  const GROUP_META_CACHE = 'bo_menu_group_meta_v1';
+  function fillGroupMeta(list){
+    Object.keys(GROUP_META).forEach(function(key){ delete GROUP_META[key]; });
+    (list || []).forEach(function(g){
+      const key=String((g && g.groupKey) || '').trim(); if(!key) return;
+      GROUP_META[key]={title:String(g.title||key),icon:String(g.icon||'bi-folder'),sortOrder:Number(g.sortOrder||0),status:Number(g.status==null?1:g.status)};
+    });
+  }
+  function groupMetaSignature(){ try{ return JSON.stringify(GROUP_META); }catch(e){ return ''; } }
+  try{
+    const cachedGroups = JSON.parse(localStorage.getItem(GROUP_META_CACHE) || '[]');
+    if(Array.isArray(cachedGroups)) fillGroupMeta(cachedGroups);
+  }catch(e){}
 
   // A section row whose links the module row now carries. Inline and !important because
   // the page themes set these rows with !important of their own.
@@ -554,7 +572,10 @@
     },
     saveUser: function(user){
       var previous = this.user();
-      var rebuildRail = this.sidebarSignature(previous) !== this.sidebarSignature(user);
+      /* The group titles/icons are part of what the rail shows, but not of the user object: a rail
+         painted with other (or no) group metadata must be rebuilt too. */
+      var rebuildRail = this.sidebarSignature(previous) !== this.sidebarSignature(user) ||
+                        window.__boRailGroupSig !== groupMetaSignature();
       localStorage.setItem(this.userKey, JSON.stringify(user || {}));
       this.renderProfile();
       /* Same account, same menus: the rail on screen is already correct. Rebuilding it is the flicker the
@@ -563,7 +584,7 @@
       if(rebuildRail || !window.__boRailPainted) this.renderSidebar(user);
       else this.mountSidebarToggle();
     },
-    logout: function(){ try{ const t=localStorage.getItem(this.tokenKey); if(t) fetch(API_CONFIG.BASE_URL + '/auth/admin/logout',{method:'POST',headers:{'Authorization':'Bearer '+t},keepalive:true}).catch(()=>{}); }catch(e){} localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); try{ localStorage.removeItem('bo_shell_nav_v1'); localStorage.removeItem('bo_shell_nav_user_v1'); for(var _i=localStorage.length-1;_i>=0;_i--){var _k=localStorage.key(_i);if(_k&&_k.indexOf('bo_shell_nav_v1_')===0){try{localStorage.removeItem(_k);}catch(e){}}} }catch(e){} try{ sessionStorage.removeItem('bo_operation_login_marker'); sessionStorage.removeItem('bo_operation_login_played'); sessionStorage.removeItem('bo_admin_me_refreshed_at'); sessionStorage.removeItem('bo_brand_context_cache_v3'); }catch(e){} window.location.href = 'login.html'; },
+    logout: function(){ try{ const t=localStorage.getItem(this.tokenKey); if(t) fetch(API_CONFIG.BASE_URL + '/auth/admin/logout',{method:'POST',headers:{'Authorization':'Bearer '+t},keepalive:true}).catch(()=>{}); }catch(e){} localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); try{ localStorage.removeItem('bo_shell_nav_v1'); localStorage.removeItem('bo_shell_nav_user_v1'); localStorage.removeItem(GROUP_META_CACHE); for(var _i=localStorage.length-1;_i>=0;_i--){var _k=localStorage.key(_i);if(_k&&_k.indexOf('bo_shell_nav_v1_')===0){try{localStorage.removeItem(_k);}catch(e){}}} }catch(e){} try{ sessionStorage.removeItem('bo_operation_login_marker'); sessionStorage.removeItem('bo_operation_login_played'); sessionStorage.removeItem('bo_admin_me_refreshed_at'); sessionStorage.removeItem('bo_brand_context_cache_v3'); }catch(e){} window.location.href = 'login.html'; },
     requireLogin: function(){
       if(!this.token() && pageName() !== 'login.html'){
         // Preserve the BO page the admin explicitly requested. Previously a direct
@@ -912,11 +933,8 @@
         const json=await res.json().catch(function(){return {};});
         if(!res.ok||json.status==='error')return [];
         const list=Array.isArray(json.data)?json.data:[];
-        Object.keys(GROUP_META).forEach(function(key){ delete GROUP_META[key]; });
-        list.forEach(function(g){
-          const key=String(g.groupKey||'').trim(); if(!key)return;
-          GROUP_META[key]={title:String(g.title||key),icon:String(g.icon||'bi-folder'),sortOrder:Number(g.sortOrder||0),status:Number(g.status==null?1:g.status)};
-        });
+        fillGroupMeta(list);
+        try{ localStorage.setItem(GROUP_META_CACHE, JSON.stringify(list.map(function(g){ return {groupKey:g.groupKey,title:g.title,icon:g.icon,sortOrder:g.sortOrder,status:g.status}; }))); }catch(e){}
         return list;
       }catch(e){return [];}
     },
@@ -1113,6 +1131,7 @@
       if(state.adoptRow) hiddenSectionRow(state.adoptRow);
     },
     renderSidebar: function(user){
+      window.__boRailGroupSig = groupMetaSignature();
       const nav = document.querySelector('.report-nav');
       // The page-level module tabs need no sidebar of their own, so they are painted even
       // on a page that has no .report-nav to fill.
