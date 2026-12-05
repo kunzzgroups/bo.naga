@@ -43,6 +43,16 @@
   if(user.role) return String(user.role);
   return 'Admin';
  }
+ /* The label as shown: on a Main page in Chinese, main-i18n.js translates it ("Main Account" ->
+    "主账户"). That translated text counts as correct. Re-asserting the English wording over it made
+    this observer and main-i18n's observer rewrite the node back and forth in one microtask chain,
+    which never yields, so the tab hung (owner: "更换中文后 点击一些页面，网站会宕机"). */
+ function roleIsShown(role,label){
+  const shown=role.textContent;
+  if(shown===label) return true;
+  const i18n=window.MainI18n;
+  return !!(i18n&&typeof i18n.translate==='function'&&shown===i18n.translate(label));
+ }
  let watchedRole=null;
  function watchRole(link){
   const role=link.querySelector('[data-admin-role]');
@@ -53,7 +63,7 @@
   // a real difference is what keeps this from looping.
   new MutationObserver(function(){
    const next=roleLabel();
-   if(role.textContent!==next) role.textContent=next;
+   if(!roleIsShown(role,next)) role.textContent=next;
   }).observe(role,{childList:true,characterData:true,subtree:true});
  }
  function enhance(){
@@ -89,7 +99,7 @@
    meta.appendChild(role);
   }
   const label=roleLabel();
-  if(role&&role.textContent!==label) role.textContent=label;
+  if(role&&!roleIsShown(role,label)) role.textContent=label;
   if(avatar){
    avatar.removeAttribute('data-admin-avatar');
    if(!avatar.querySelector('i.bi-person')){

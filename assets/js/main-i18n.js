@@ -34,13 +34,79 @@
     if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 条记录';
     m=trim.match(/^All\s+(.+)$/i);
     if(m && d[m[1]]) return '所有'+d[m[1]];
+    m=trim.match(/^Showing\s+(\d+)\s+of\s+(\d+)\s+(?:records|entries|results)$/i);
+    if(m) return '显示 '+m[1]+' 条，共 '+m[2]+' 条记录';
+    m=trim.match(/^([↑↓→])\s*(\S+)\s+vs\s+last\s+(\d+)\s+days?$/i);
+    if(m) return m[1]+' '+m[2]+' 较前 '+m[3]+' 天';
+    m=trim.match(/^([+\-−]?\d+(?:\.\d+)?%)\s+vs\s+last\s+(\d+)\s+days?$/i);
+    if(m) return '较前 '+m[2]+' 天 '+m[1];
+    m=trim.match(/^\+(\d+)\s+in\s+last\s+(\d+)\s+days?$/i); if(m) return '近 '+m[2]+' 天 +'+m[1];
+    m=trim.match(/^(\d+)\s+active\s+now$/i); if(m) return '当前 '+m[1]+' 个活跃';
+    m=trim.match(/^(\d+)\s+need\s+review$/i); if(m) return m[1]+' 项待审核';
+    m=trim.match(/^(\d+)\s+ops$/i); if(m) return m[1]+' 次操作';
+    m=trim.match(/^(\d+)\s+fail$/i); if(m) return m[1]+' 次失败';
+    m=trim.match(/^(\d+)\s+admin\s+actions?\s+tracked$/i); if(m) return '已记录 '+m[1]+' 次管理员操作';
+    m=trim.match(/^(\d+)\s+admin\s+actions?\s+·\s+(\d+)\s+failed\s+logins?$/i); if(m) return m[1]+' 次管理员操作 · '+m[2]+' 次登录失败';
+    m=trim.match(/^Automatic sync enabled\s*•\s*Last updated today at\s+(\d{1,2}:\d{2})\s*([A-Z]{2,5})?$/);
+    if(m) return '已开启自动同步 • 今天 '+m[1]+(m[2]?' '+m[2]:'')+' 更新';
+    m=trim.match(/^\(Day\s+(\d+)\s*[–-]\s*(\d+)\s+plateau\)$/i);
+    if(m) return '（第 '+m[1]+'–'+m[2]+' 天持平）';
+    m=trim.match(/^Turnover & 消耗分数 · (\d+) providers? · ready for Excel$/);
+    if(m) return '流水与消耗分数 · '+m[1]+' 个供应商 · 可导出 Excel';
+    m=trim.match(/^(.+?)\s+-\s+Select end date$/);
+    if(m && datesOnly(m[1])) return zhDates(m[1])+' - 请选择结束日期';
+    /* Dates the pages print in English ("05 Dec 2026", "05 Dec 2026 – 05 Dec 2026", "Dec 2026",
+       "(05 Dec–07 Dec)", a bare "Dec" in a month grid). Only a string that is nothing but dates
+       and punctuation is rewritten, so a sentence that happens to contain a date is left to the
+       dictionary. */
+    if(datesOnly(trim)) return zhDates(trim);
     return value;
   }
+  var MONTH_NO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  var MON='(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+  var DATE_TOKEN=new RegExp('\\b(\\d{1,2})\\s+'+MON+'(?:\\s+(\\d{4}))?\\b|\\b'+MON+'(?:\\s+(\\d{4}))?\\b','g');
+  /* A bare month ("Dec" in a month grid) reads 十二月, the style the dictionary already uses for
+     the full names ("May" is shared by both and maps to 五月); with a day or a year it is digits. */
+  var MONTH_CN=['','一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  function zhDates(s){
+    return s.replace(DATE_TOKEN,function(all,d,m,y,m2,y2){
+      if(m) return (y?y+'年':'')+MONTH_NO[m]+'月'+Number(d)+'日';
+      return y2?y2+'年'+MONTH_NO[m2]+'月':MONTH_CN[MONTH_NO[m2]];
+    });
+  }
+  function datesOnly(s){
+    DATE_TOKEN.lastIndex=0;
+    if(!DATE_TOKEN.test(s)) return false;
+    DATE_TOKEN.lastIndex=0;
+    return !/[A-Za-z]/.test(s.replace(DATE_TOKEN,''));
+  }
   function skip(el){return !el || el.closest('[data-main-i18n-skip],script,style,code,pre,textarea,[contenteditable="true"]');}
+  /* Loop guard. Another script that watches an element and writes its English text back whenever
+     it changes (bo-account-chip.js watchRole did) bounces that element with our observer: both
+     callbacks are microtasks, so the chain never yields and the whole tab hangs. That script may
+     write with textContent=, which makes a NEW text node each time, so the count is kept per
+     element (the text node's parent, or the element whose attribute we write), not per node.
+     A real page writes one element a handful of times per task; a runaway chain writes it
+     thousands of times. Past WRITE_LIMIT before the next task, the node is yielded: we keep the
+     other script's text, stop writing, and the chain ends. The count resets on the next
+     macrotask, which a runaway chain never reaches. A yielded node stays the other script's
+     until the application writes a different value into it, so the settle/refresh passes do not
+     restart the fight on every task. */
+  var WRITE_LIMIT=50, writes=new Map(), writesReset=false;
+  var yieldedText=new WeakSet(), yieldedAttrs=new WeakMap();
+  function overLimit(el){
+    var c=(writes.get(el)||0)+1; writes.set(el,c);
+    if(!writesReset){writesReset=true;setTimeout(function(){writes.clear();writesReset=false;},0);}
+    return c>WRITE_LIMIT;
+  }
   function textNode(n){
     var p=n.parentElement;if(skip(p))return;
     var current=n.nodeValue;
     if(!originalText.has(n)) originalText.set(n,current);
+    else if(yieldedText.has(n)){
+      if(current===originalText.get(n)) return;
+      yieldedText.delete(n); originalText.set(n,current);
+    }
     else {
       var lastRendered=renderedText.get(n);
       /* Only adopt a changed value when it came from the application. A value that
@@ -49,21 +115,37 @@
       if(lastRendered!==undefined && current!==lastRendered) originalText.set(n,current);
     }
     var base=originalText.get(n), next=lang()===DEFAULT_LANG?base:translated(base);
-    if(n.nodeValue!==next) n.nodeValue=next;
+    if(current!==next){
+      if(overLimit(p)){originalText.set(n,current);yieldedText.add(n);renderedText.set(n,current);return;}
+      n.nodeValue=next;
+    }
     renderedText.set(n,next);
   }
   var attrs=['placeholder','title','aria-label'];
   function element(el){
-    if(skip(el))return;
+    /* A textarea's text is what the user typed and stays untouched (textNode skips it), but its
+       own placeholder/title is UI copy - so the textarea itself is not a reason to skip here. */
+    if(!el || el.closest('[data-main-i18n-skip],script,style,code,pre,[contenteditable="true"]'))return;
     attrs.forEach(function(a){
       if(!el.hasAttribute(a))return;
       var rec=originalAttrs.get(el)||{}, renderedRec=renderedAttrs.get(el)||{};
       var current=el.getAttribute(a);
+      var gaveUp=yieldedAttrs.get(el);
       if(!(a in rec)) rec[a]=current;
+      else if(gaveUp && gaveUp[a]){
+        if(current===rec[a]) return;
+        delete gaveUp[a]; rec[a]=current;
+      }
       else if((a in renderedRec) && current!==renderedRec[a]) rec[a]=current;
       originalAttrs.set(el,rec);
       var next=lang()===DEFAULT_LANG?rec[a]:translated(rec[a]);
-      if(current!==next) el.setAttribute(a,next);
+      if(current!==next){
+        if(overLimit(el)){
+          if(!gaveUp){gaveUp={};yieldedAttrs.set(el,gaveUp);}
+          gaveUp[a]=true; rec[a]=current; renderedRec[a]=current; renderedAttrs.set(el,renderedRec); return;
+        }
+        el.setAttribute(a,next);
+      }
       renderedRec[a]=next;
       renderedAttrs.set(el,renderedRec);
     });
@@ -142,6 +224,9 @@
     [50,150,350,750,1500,2500].forEach(function(delay){setTimeout(function(){mount();walk(document.body);},delay);});
     window.addEventListener('load',function(){walk(document.body);setTimeout(function(){walk(document.body);},100);},{once:true});
   }
-  window.MainI18n={setLanguage:function(v){if(!supported[v])return;try{localStorage.setItem(STORAGE_KEY,v);}catch(e){}walk(document.body);},getLanguage:lang,refresh:function(){walk(document.body);}};
+  /* translate(): the text this runtime would paint for an English source string. A script that
+     re-asserts its own label (bo-account-chip.js watchRole) must accept this as "already right",
+     or the two observers rewrite the node back and forth in one microtask chain and the tab hangs. */
+  window.MainI18n={setLanguage:function(v){if(!supported[v])return;try{localStorage.setItem(STORAGE_KEY,v);}catch(e){}walk(document.body);},getLanguage:lang,refresh:function(){walk(document.body);},translate:function(v){return lang()===DEFAULT_LANG?v:translated(v);}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
