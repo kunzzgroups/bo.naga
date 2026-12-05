@@ -265,7 +265,7 @@
       delete el.dataset.boUiButton;
       return;
     }
-    if(el.dataset.boUiSkip==='1' || el.matches?.('[data-bo-ui-skip],.dynamic-translation-toggle,[data-dt-collapse]')){
+    if(el.dataset.boUiSkip==='1' || el.matches?.('[data-bo-ui-skip],.dynamic-translation-toggle,[data-dt-collapse],.main-language-switcher button')){
       el.classList.remove('bo-ui-button','bo-ui-button-primary','bo-ui-button-secondary','bo-ui-button-danger','bo-ui-icon-button');
       delete el.dataset.boUiButton;
       return;

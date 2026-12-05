@@ -68,6 +68,13 @@
       if(typeof out==='function'){ out=out(m,d); if(out==null) continue; return out; }
       return trim.replace(PATTERNS[i][0],out);
     }
+    /* Agent portal (agent-portal.js) strings built around a name or an amount. */
+    m=trim.match(/^Good (morning|afternoon|evening), (.+)!(\s*👋)?$/);
+    if(m) return {morning:'早上好',afternoon:'下午好',evening:'晚上好'}[m[1]]+'，'+(m[2]==='Agent'?'代理':m[2])+'！'+(m[3]?'👋':'');
+    m=trim.match(/^Showing (\d+) to (\d+) of (\d+) players$/); if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 名玩家';
+    m=trim.match(/^Minimum settlement amount is MYR ([\d,.]+)\.$/); if(m) return '最低结算金额为 MYR '+m[1]+'。';
+    m=trim.match(/^Requested amount cannot exceed your available Agent Commission of MYR ([\d,.]+)\.$/);
+    if(m) return '申请金额不能超过您的可用代理佣金 MYR '+m[1]+'。';
     /* Dates the pages print in English ("05 Dec 2026", "05 Dec 2026 – 05 Dec 2026", "Dec 2026",
        "(05 Dec–07 Dec)", a bare "Dec" in a month grid). Only a string that is nothing but dates
        and punctuation is rewritten, so a sentence that happens to contain a date is left to the
