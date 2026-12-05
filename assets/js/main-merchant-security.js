@@ -79,7 +79,9 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
     if(!tableScroll) return PAGE_SIZE;
     const head = tableWrap && tableWrap.querySelector('.mas-table-head');
     const sample = tableScroll.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty)) td');
-    autoPageSizeProvisional = !sample;
+    /* Always verified once from the painted rows: the first measure can run before the panel
+       and fonts settle (a data row measured early under-fit 8 rows as 7). */
+    autoPageSizeProvisional = true;
     const rowHeight = sample ? Math.max(36, Math.round(sample.closest('tr').getBoundingClientRect().height)) : 44;
     const available = tableWrap
       ? Math.max(0, Math.floor(tableWrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0))

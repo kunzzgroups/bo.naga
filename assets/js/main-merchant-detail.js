@@ -68,7 +68,9 @@
   if(!tableWrap) return PAGE;
   const head=tableWrap.querySelector('thead');
   const sample=sampleDataRow();
-  autoPageSizeProvisional=!sample;
+  /* Always verified once from the painted rows: the first measure can run before the panel
+     and fonts settle (a data row measured early under-fit 8 rows as 7). */
+  autoPageSizeProvisional = true;
   const rowHeight=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):44;
   const available=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   /* Floor only — never add a row that would overflow and clip. Leftover seam
