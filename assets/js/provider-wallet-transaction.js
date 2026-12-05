@@ -477,8 +477,19 @@
     try { return JSON.parse(s); } catch(e) { return s; }
   }
 
+  function splitProviderResponse(value){
+    const parsed = jsonValue(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+        !Object.prototype.hasOwnProperty.call(parsed, '_diagnostic')) {
+      return { response: parsed, diagnostic: null };
+    }
+    const { _diagnostic, ...response } = parsed;
+    return { response, diagnostic: _diagnostic };
+  }
+
   function buildFullDebugJson(x){
     const data = x || {};
+    const parts = splitProviderResponse(data.responsePayload ?? data.response_payload);
     return {
       transaction: {
         id: data.id ?? null,
@@ -492,7 +503,8 @@
       },
       apiUrl: data.apiUrl ?? data.api_url ?? data.url ?? null,
       requestPayload: jsonValue(data.requestPayload ?? data.request_payload),
-      responsePayload: jsonValue(data.responsePayload ?? data.response_payload),
+      responsePayload: parts.response,
+      ...(parts.diagnostic == null ? {} : { diagnostic: parts.diagnostic }),
       requestHeaders: jsonValue(data.requestHeaders ?? data.request_headers),
       signaturePlainText: data.signaturePlainText ?? data.signature_plain_text ?? null,
       generatedSignature: data.generatedSignature ?? data.generated_signature ?? null,
@@ -571,6 +583,7 @@
     fillPayloadBox('txApiUrl', summary.apiUrl || summary.url || '', { loading: true, loadingText: 'Loading…' });
     fillPayloadBox('txRequestPayload', null, { loading: true, loadingText: 'Loading payload…' });
     fillPayloadBox('txResponsePayload', null, { loading: true, loadingText: 'Loading payload…' });
+    fillPayloadBox('txProviderDiagnostic', null, { loading: true });
     fillPayloadBox('txRequestHeaders', null, { loading: true, loadingText: 'Loading headers…' });
     fillPayloadBox('txSignaturePlainText', null, { loading: true, loadingText: 'Loading signature input…' });
     fillPayloadBox('txGeneratedSignature', null, { loading: true, loadingText: 'Loading signature…' });
@@ -583,7 +596,9 @@
       setPayloadMeta(x.id, x.providerCode || x.provider_code, x.txType || x.tx_type);
       fillPayloadBox('txApiUrl', x.apiUrl || x.api_url || x.url || '');
       fillPayloadBox('txRequestPayload', x.requestPayload || x.request_payload || '');
-      fillPayloadBox('txResponsePayload', x.responsePayload || x.response_payload || '');
+      const parts = splitProviderResponse(x.responsePayload ?? x.response_payload);
+      fillPayloadBox('txResponsePayload', parts.response);
+      fillPayloadBox('txProviderDiagnostic', parts.diagnostic);
       fillPayloadBox('txRequestHeaders', x.requestHeaders || x.request_headers || '');
       fillPayloadBox('txSignaturePlainText', x.signaturePlainText || x.signature_plain_text || '');
       fillPayloadBox('txGeneratedSignature', x.generatedSignature || x.generated_signature || '');
@@ -594,6 +609,7 @@
       fillPayloadBox('txApiUrl', summary.apiUrl || summary.api_url || summary.url || '');
       fillPayloadBox('txRequestPayload', '');
       fillPayloadBox('txResponsePayload', '');
+      fillPayloadBox('txProviderDiagnostic', '');
       fillPayloadBox('txRequestHeaders', '');
       fillPayloadBox('txSignaturePlainText', '');
       fillPayloadBox('txGeneratedSignature', '');
