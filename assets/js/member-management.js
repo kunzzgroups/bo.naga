@@ -35,7 +35,7 @@
     {key:'select', label:'', always:true},
     {key:'no', label:'#'},
     {key:'registerDate', label:'Register Date'},
-    {key:'name', label:'Name / Username', always:true},
+    {key:'name', label:'Name', always:true},
     {key:'mobile', label:'Mobile'},
     {key:'mainWallet', label:'Main Wallet', always:true},
     {key:'status', label:'Status', always:true},
@@ -61,7 +61,7 @@
     {key:'lastLoginSource', label:'Last Login IP + Domain', extra:true}
   ];
   const MAX_VISIBLE_MEMBER_COLUMNS = 12;
-  /* Default View: Register Date · Name / Username · Mobile · Main Wallet · Status · Web Status · VIP · Last Login · KYC · Remark · Action */
+  /* Default View: Register Date · Name · Mobile · Main Wallet · Status · Web Status · VIP · Last Login · KYC · Remark · Action */
   const DEFAULT_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','status','webStatus','vipLevel','lastLogin','kycStatus','remark','action'];
   const UNSORTABLE_COLS = new Set(['select','action']);
   /* Columns by screen, because this table has twelve of them and a tablet does not: measured, it is 1560px wide
@@ -212,6 +212,19 @@
   function first(m, keys, fallback='-'){
     for(const k of keys){ if(m && m[k] !== undefined && m[k] !== null && String(m[k]).trim() !== '') return m[k]; }
     return fallback;
+  }
+  /* Name column: the member's name on one line. Most members never fill in a name (it came back empty or "-")
+     and their username is the mobile number, so a missing name falls back to the username in a quieter style
+     instead of an empty cell. The full name + username stay in the title for hover. */
+  function memberDisplayName(m){
+    const name=String(first(m,['fullName','name','displayName'],'')).trim();
+    if(name && name!=='-') return {text:name, isName:true};
+    return {text:String(first(m,['username'],'-')), isName:false};
+  }
+  function memberNameCell(m){
+    const d=memberDisplayName(m), user=String(first(m,['username'],''));
+    const tip=d.isName && user ? d.text+' · '+user : d.text;
+    return `<span class="member-name${d.isName?'':' is-fallback'}" title="${esc(tip)}" data-main-i18n-skip>${esc(d.text)}</span>`;
   }
   function num(v){
     if(v === undefined || v === null || v === '') return 0;
@@ -674,7 +687,7 @@
   function sortRaw(m, key){
     if(key==='no') return num(first(m,['id','memberId','userId'],0));
     if(key==='registerDate'){ const t=new Date(first(m,['createdAt','registerDate','created_at'],'')).getTime(); return Number.isFinite(t)?t:0; }
-    if(key==='name') return String(first(m,['username'],'')).toLocaleLowerCase();
+    if(key==='name') return memberDisplayName(m).text.toLocaleLowerCase();
     if(key==='mobile') return String(first(m,['mobile','phone','mobileNo'],'')).toLocaleLowerCase();
     if(key==='mainWallet') return num(first(m,['mainWalletBalance','mainBalance','balance'],0));
     if(key==='status') return memberStatus(m).toLocaleLowerCase();
@@ -868,7 +881,7 @@
         ${cell('select', `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}>`, 'member-select-col')}
         ${cell('no', ((memberCurrentPage-1)*memberPageSize)+idx+1, 'col-no')}
         ${cell('registerDate', dtCell(first(m,['createdAt','registerDate','created_at'], '')))}
-        ${cell('name', `<div class="member-identity"><div><small>Name:</small> <strong>${esc(first(m,['fullName','name','displayName'], '-'))}</strong></div><div><small>Username:</small> ${esc(first(m,['username'], '-'))}</div></div>`, 'member-name-cell')}
+        ${cell('name', memberNameCell(m), 'member-name-cell')}
         ${cell('mobile', esc(first(m,['mobile','phone','mobileNo'], '-')))}
         ${cell('mainWallet', money(first(m,['mainWalletBalance','mainBalance','balance'],0)), 'money-strong')}
         ${cell('status', `<small class="status-pill ${locked?'off':''}">${esc(status)}</small>`)}

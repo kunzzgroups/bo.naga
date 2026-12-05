@@ -462,3 +462,9 @@ html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):n
     display:block!important;
   }
 }
+
+/* Name column (member-management.js memberNameCell): the name on one line. A member without a name shows
+   the username instead, in a quieter weight and colour so a real name still stands out in the list. */
+body.user-management-page .member-name-cell .member-name{white-space:nowrap}
+html:not([data-bo-theme="dark"]) body.user-management-page .member-name-cell .member-name.is-fallback{font-weight:600!important;color:#6b5a44!important}
+html[data-bo-theme="dark"] body.user-management-page .member-name-cell .member-name.is-fallback{font-weight:600!important;color:#d6d3d1!important}
