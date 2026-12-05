@@ -891,6 +891,7 @@ window.MAIN_I18N_TRANSLATIONS = {
     /* Main zh-CN coverage sweep (fixer/reviewer agents) */
     'Unable to reach server. Check network and try again.': '无法连接服务器，请检查网络后重试。',
     'Livechat': '在线客服',
+    'Sidebar': '侧栏',
     /* aria-labels (screen readers) */
     'More actions': '更多操作',
     'Show password': '显示密码',
@@ -2855,7 +2856,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Cycle": "周期",
   "Daily": "每日",
   "DAILY": "每日",
-  "Daily 00:01 · Weekly Mon 00:15 · Monthly day 1 00:20 · Asia/Kuala_Lumpur": "每日 00:01 · 每周一 00:15 · 每月 1 日 00:20 · Asia/Kuala_Lumpur",
+  "Daily 00:01 · Weekly Mon 00:15 · Monthly day 1 00:20 · Asia/Kuala_Lumpur": "每日 00:01 · 每周一 00:15 · 每月 1 日 00:20 · 吉隆坡时间",
   "Daily cap": "每日上限",
   "Daily Capital": "每日本金",
   "Daily Capital / Principal": "每日本金",

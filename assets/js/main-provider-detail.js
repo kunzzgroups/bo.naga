@@ -79,16 +79,17 @@
     void table.offsetHeight;
     const head = tableWrap.querySelector('thead');
     const avail = Math.max(0, Math.floor(tableWrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
-    const natural = rows.reduce((sum, tr) => sum + Math.ceil(tr.getBoundingClientRect().height), 0);
+    const availExact = Math.max(0, tableWrap.clientHeight - (head ? head.getBoundingClientRect().height : 0));
+    const natural = rows.reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0);
     const rowH = Math.max(36, Math.round(natural / rows.length) || 52);
     if(autoPageSizeProvisional && autoPageSize != null){
       /* The first fit had no data row to sample; the fit depends only on the panel and row height, so
          this lands on the same number on the next pass and cannot loop (the flag is cleared first). */
       autoPageSizeProvisional = false;
-      const fit = Math.max(3, Math.min(200, Math.floor(avail / (natural / rows.length)) || autoPageSize));
+      const fit = Math.max(3, Math.min(200, Math.floor((availExact + 0.5) / (natural / rows.length)) || autoPageSize));
       if(fit !== autoPageSize){ autoPageSize = fit; render(); return; }
     }
-    if(natural > avail + 1 && autoPageSize != null && autoPageSize > 3){
+    if(natural > availExact + 0.5 && autoPageSize != null && autoPageSize > 3){
       autoPageSize = Math.max(3, autoPageSize - 1);
       render();
       return;
