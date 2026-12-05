@@ -547,7 +547,7 @@
     const chips = [];
     chips.push('<span class="pwt-meta-chip"><span class="pwt-meta-k">ID</span> ' + esc(id || '-') + '</span>');
     chips.push('<span class="pwt-meta-chip">' + esc(provider || '-') + '</span>');
-    chips.push('<span class="pwt-meta-chip">' + esc(type || '-') + '</span>');
+    chips.push('<span class="pwt-meta-chip" data-i18n-code>' + esc(type || '-') + '</span>');
     el.innerHTML = chips.join('');
   }
 
@@ -572,7 +572,7 @@
     if (s === 'SUCCESS' || s === 'APPROVED') cls = 'status-pill is-success';
     else if (s === 'FAILED' || s === 'ERROR' || s === 'REJECTED') cls = 'status-pill off';
     else if (s === 'PENDING') cls = 'status-pill';
-    return '<span class="' + cls + '">' + esc(s) + '</span>';
+    return '<span class="' + cls + '" data-i18n-code>' + esc(s) + '</span>';
   }
 
   window.showProviderTxPayload = async function(i){
@@ -630,7 +630,7 @@
         <tr>
           <td>${esc(x.id)}</td>
           <td><b>${esc(x.providerCode || x.provider_code || '-')}</b></td>
-          <td>${esc(x.txType || x.tx_type || '-')}</td>
+          <td data-i18n-code>${esc(x.txType || x.tx_type || '-')}</td>
           <td>${money(x.amount)}</td>
           <td>${statusBadge(x.status)}</td>
           <td>${esc(x.httpStatus || x.http_status || '-')}</td>

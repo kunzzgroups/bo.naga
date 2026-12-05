@@ -38,7 +38,10 @@
   function statusPill(s){
     const v=String(s||'');
     const cls=v==='FORFEITED'?'status-pill off':'status-pill active';
-    return '<span class="'+cls+'">'+esc(v||'-')+'</span>';
+    /* A claim still collecting turnover is ACTIVE in the API; "In progress" says that, where
+       "Active" reads as switched on (启用 in zh-CN). The tab above uses the same words. */
+    const shown=v==='ACTIVE'?'IN PROGRESS':v.replaceAll('_',' ');
+    return '<span class="'+cls+'" data-i18n-code>'+esc(shown||'-')+'</span>';
   }
   function emptyState(){
     return '<tr><td colspan="9" class="pl-empty-cell">No claims found.</td></tr>';
@@ -151,10 +154,10 @@
         +'<div class="pl-progress-meta">'+meta+'</div></div>';
       return '<tr data-id="'+esc(r.id)+'" data-status="'+esc(r.status||'')+'">'+
         '<td><span class="pl-id">#'+esc(r.id)+'</span></td>'+
-        '<td><div class="pl-cell"><b class="pl-primary">'+esc(r.username||('- member '+r.memberId))+'</b><span class="pl-meta">'+esc(r.mobile||'')+'</span></div></td>'+
-        '<td><div class="pl-cell"><b class="pl-primary pl-promo">'+esc(r.promotionName||('Promotion '+r.promotionId))+'</b><span class="pl-meta">'+esc(r.promotionRule||'')+'</span></div></td>'+
-        '<td class="nowrap"><div class="pl-cell"><b class="pl-primary pl-money">'+money(r.bonusAmount)+'</b><span class="pl-meta">Base '+money(r.baseAmount)+'</span></div></td>'+
-        '<td>'+bar({cur:r.currentTurnover,req:r.requiredTurnover,p:tp},tp.toFixed(1)+'% · logs '+esc(r.progressCount||0))+'</td>'+
+        '<td><div class="pl-cell"><b class="pl-primary">'+(r.username?esc(r.username):'<span>Member</span> #'+esc(r.memberId))+'</b><span class="pl-meta">'+esc(r.mobile||'')+'</span></div></td>'+
+        '<td><div class="pl-cell"><b class="pl-primary pl-promo">'+(r.promotionName?esc(r.promotionName):'<span>Promotion</span> #'+esc(r.promotionId))+'</b><span class="pl-meta">'+esc(r.promotionRule||'')+'</span></div></td>'+
+        '<td class="nowrap"><div class="pl-cell"><b class="pl-primary pl-money">'+money(r.bonusAmount)+'</b><span class="pl-meta"><span>Base</span> '+money(r.baseAmount)+'</span></div></td>'+
+        '<td>'+bar({cur:r.currentTurnover,req:r.requiredTurnover,p:tp},tp.toFixed(1)+'% · <span>Logs</span> '+esc(r.progressCount||0))+'</td>'+
         '<td>'+bar({cur:r.currentRollover,req:r.requiredRollover,p:rp},rp.toFixed(1)+'%')+'</td>'+
         '<td>'+statusPill(r.status)+'</td>'+
         '<td class="nowrap"><span class="pl-time">'+esc(dt(r.createdAt))+'</span></td>'+

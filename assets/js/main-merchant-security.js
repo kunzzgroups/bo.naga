@@ -417,7 +417,7 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
       .filter(([k, v]) => v != null && String(v).trim() !== '' && isHighlightKey(k))
       .map(([k, v]) => ({ k, v, score: /name|code/i.test(leafKey(k)) ? 2 : 1 }));
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, max).map(x => displayKey(x.k) + ' ' + shortVal(x.v, 28));
+    return scored.slice(0, max).map(x => uiLabel(displayKey(x.k)) + ' ' + shortVal(x.v, 28));
   }
 
   function actionVerb(action){
@@ -1007,7 +1007,7 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
         '<td><div class="mas-admin"><span class="mas-avatar' + avClass + '">' + esc(initials(e.adminName)) + '</span>' +
           '<div class="mas-admin-copy"><b>' + esc(e.adminName) + '</b><small>' + esc(e.roleLabel) + '</small></div></div></td>' +
         '<td><div class="mas-event"><span class="mas-dot ' + dotClass + '"></span>' +
-          '<div class="mas-event-copy"><b>' + esc(e.title) + '</b><small>' + esc(e.subtitle) + '</small></div></div></td>' +
+          '<div class="mas-event-copy"><b data-i18n-code>' + esc(e.title) + '</b><small>' + esc(e.subtitle) + '</small></div></div></td>' +
         '<td><span class="mas-target" title="' + esc(e.target) + '">' + esc(e.target) + '</span></td>' +
         '<td><div class="mas-ip"><b>' + esc(e.ip) + '</b><small><i class="bi bi-geo-alt-fill"></i> ' + esc(e.location) + '</small></div></td>' +
         '<td><span class="mas-status ' + statusClass + '"><i></i>' + statusLabel + '</span></td>' +
@@ -1163,7 +1163,7 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
     const ua = String((e.raw && e.raw.userAgent) || '');
     const client = parseClient(ua);
 
-    if(detailTitle) detailTitle.textContent = e.title || 'Audit Log Detail';
+    if(detailTitle){ detailTitle.setAttribute('data-i18n-code', ''); detailTitle.textContent = e.title || 'Audit Log Detail'; }
     if(detailStatus){
       detailStatus.textContent = statusLabel;
       detailStatus.className = 'mas-head-status ' + (failed ? 'is-bad' : 'is-ok');

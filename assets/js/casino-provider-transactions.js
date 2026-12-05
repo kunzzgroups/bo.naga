@@ -153,10 +153,10 @@
     const betId = x.providerBetId || x.betId || x.providerTxId || x.txId || x.roundId || x.id || '-';
     return '<tr>' +
       '<td>' + index + '</td>' +
-      '<td><b>' + esc(member) + '</b><br><small>ID: ' + esc(x.memberId || '-') + '</small></td>' +
+      '<td><b>' + esc(member) + '</b><br><small><span>ID</span>: ' + esc(x.memberId || '-') + '</small></td>' +
       '<td>' + esc(game) + '</td>' +
       '<td>' + esc(betId) + '</td>' +
-      '<td>' + esc(x.eventType || x.status || '-') + '</td>' +
+      '<td data-i18n-code>' + esc(x.eventType || x.status || '-') + '</td>' +
       '<td>' + money(bet) + '</td>' +
       '<td>' + money(x.validBetAmount != null ? x.validBetAmount : bet) + '</td>' +
       '<td>' + money(back) + '</td>' +

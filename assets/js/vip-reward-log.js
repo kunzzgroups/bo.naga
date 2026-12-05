@@ -240,11 +240,13 @@
   return 'status-pill'; /* AVAILABLE / unknown → pending amber */
  }
  function memberCell(x){
-  const name=String(x.username||('ID '+x.memberId)||'').trim();
+  const name=String(x.username||'').trim();
   const mobile=String(x.mobile||'').trim();
   const same=mobile && name && mobile===name;
   const sub=(!same && mobile)?`<small>${esc(mobile)}</small>`:'';
-  return `<td class="vip-log-member"><b>${esc(name||'—')}</b>${sub}</td>`;
+  /* "ID" in its own text node so the zh-CN dictionary can match it. */
+  const shown=name?esc(name):(x.memberId!=null&&x.memberId!==''?`<span>ID</span> ${esc(x.memberId)}`:'—');
+  return `<td class="vip-log-member"><b>${shown}</b>${sub}</td>`;
  }
  function emptyRow(msg){return `<tr><td class="vip-log-empty" colspan="${COLS}">${esc(msg)}</td></tr>`;}
 
@@ -291,13 +293,13 @@
     return `<tr>
       <td><span class="vip-log-datetime" title="${dt.title}"><span class="vip-log-date">${dt.day}</span><span class="vip-log-time">${dt.time}</span></span></td>
       ${memberCell(x)}
-      <td><span class="vip-source-pill">${esc(x.rewardType||'—')}</span></td>
+      <td><span class="vip-source-pill" data-i18n-code>${esc(x.rewardType||'—')}</span></td>
       <td class="vip-col-period"><span class="vip-log-stack"><b>${period}</b>${cat}</span></td>
       <td class="vip-col-base vip-log-num">${money(x.baseAmount)}</td>
       <td class="vip-col-rate vip-log-num">${Number(x.rate||0).toFixed(4)}%</td>
-      <td><span class="vip-log-stack"><b class="vip-log-money">${money(x.rewardAmount)}</b><small>Turnover ${money(x.turnoverRequired)}</small></span></td>
+      <td><span class="vip-log-stack"><b class="vip-log-money">${money(x.rewardAmount)}</b><small><span>Turnover</span> ${money(x.turnoverRequired)}</small></span></td>
       <td class="vip-col-maint vip-log-num">${money(x.maintenanceActual)} / ${money(x.maintenanceRequired)}</td>
-      <td><span class="${statusClass(x.status)}">${esc(x.status||'—')}</span></td>
+      <td><span class="${statusClass(x.status)}" data-i18n-code>${esc(x.status||'—')}</span></td>
       <td class="vip-col-reference"><span class="vip-log-stack"><span class="vip-log-clip" title="${ref}">${ref}</span>${remark}</span></td>
     </tr>`;
    }).join(''):emptyRow('No VIP reward records found.');
