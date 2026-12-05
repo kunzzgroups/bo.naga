@@ -10615,3 +10615,22 @@ html[data-bo-shell="main"] body.main-admin-security-page .report-topbar .mas-kpi
   html body.main-admin-detail-page.report-body .mad-chrome:not(#mad-tab-1):not(#mad-tab-2){padding-bottom:0!important;min-height:0!important;height:auto!important;}
   html body.main-admin-detail-page.report-body .mad-chrome:not(#mad-tab-1):not(#mad-tab-2) > .mad-tabs{height:47px!important;min-height:47px!important;}
 }
+
+/* Credit currency picker (main-admin-detail.js ensureNativeCreditUnit, multi-currency only): sits in
+   the search group as label + compact select. Every other .mad-filter-field here is display:contents;
+   this one keeps its box so the text and select stay one unit. Colours come from .mad-select and the
+   theme variables, so light and dark need no extra rules. */
+body.main-admin-detail-page .mad-filter-field.mad-credit-unit{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+body.main-admin-detail-page .mad-filter-field.mad-credit-unit[hidden]{display:none}
+body.main-admin-detail-page .mad-credit-unit-label{
+  font-size:12px;
+  font-weight:600;
+  color:var(--bo-text-secondary);
+}
+body.main-admin-detail-page .mad-credit-unit .mad-select{min-width:88px!important}
