@@ -259,6 +259,34 @@
     if(!writesReset){writesReset=true;setTimeout(function(){writes.clear();writesReset=false;},0);}
     return c>WRITE_LIMIT;
   }
+  /* Backend action codes ("PROVIDER_UPDATED" shown as "PROVIDER UPDATED") come from a list the
+     frontend does not own, so a new code would stay English. Inside an element marked
+     [data-i18n-code] (and only there - provider names such as JILI are all-caps too), a text the
+     dictionary does not know is rendered word by word: noun + past participle reads the same way
+     round in Chinese (币种配置已更新). A word not in the list stays English. */
+  var CODE_WORDS={
+    provider:'供应商',providers:'供应商',currency:'币种',profile:'配置',settlement:'结算',settlements:'结算',
+    payment:'付款',payout:'付款',ledger:'账本',cost:'成本',rate:'费率',status:'状态',balance:'余额',
+    carry:'结转',forward:'',credential:'凭据',credentials:'凭据',config:'配置',configuration:'配置',
+    game:'游戏',games:'游戏',merchant:'商户',brand:'品牌',api:'接口',endpoint:'端点',key:'密钥',
+    wallet:'钱包',adjustment:'调整',month:'月份',record:'记录',entry:'条目',invoice:'账单',due:'应付',
+    collection:'收款',collect:'收款',pay:'付款',share:'分成',commission:'佣金',integration:'对接',
+    create:'创建',update:'更新',delete:'删除',created:'已创建',updated:'已更新',deleted:'已删除',
+    removed:'已移除',added:'已添加',enabled:'已启用',disabled:'已停用',activated:'已启用',
+    deactivated:'已停用',approved:'已批准',rejected:'已拒绝',settled:'已结算',paid:'已付款',
+    recorded:'已记录',adjusted:'已调整',reversed:'已冲正',carried:'已结转',synced:'已同步',
+    imported:'已导入',exported:'已导出',reset:'已重置',changed:'已更改',failed:'失败'
+  };
+  function codeWords(text){
+    var trim=String(text).trim(); if(!/^[A-Z][A-Z0-9_ ]*$/.test(trim)) return text;
+    var out='', hit=false;
+    trim.split(/[\s_]+/).forEach(function(w){
+      var zh=CODE_WORDS[w.toLowerCase()];
+      if(zh!=null){ out+=zh; hit=true; }
+      else out+=(out?' ':'')+w+' ';
+    });
+    return hit ? String(text).replace(trim,out.trim()) : text;
+  }
   function textNode(n){
     var p=n.parentElement;if(skip(p))return;
     var current=n.nodeValue;
@@ -275,6 +303,7 @@
       if(lastRendered!==undefined && current!==lastRendered) originalText.set(n,current);
     }
     var base=originalText.get(n), next=lang()===DEFAULT_LANG?base:translated(base);
+    if(next===base && lang()!==DEFAULT_LANG && p.closest('[data-i18n-code]')) next=codeWords(base);
     if(current!==next){
       if(overLimit(p)){originalText.set(n,current);yieldedText.add(n);renderedText.set(n,current);return;}
       n.nodeValue=next;

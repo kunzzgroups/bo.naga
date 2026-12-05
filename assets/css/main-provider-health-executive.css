@@ -625,3 +625,7 @@ html[data-bo-theme="dark"] body.main-admin-detail-page.main-provider-family-page
 html[data-bo-theme="dark"] body.main-admin-detail-page.main-provider-family-page.main-provider-stub-page .mad-table tbody td .text-muted{color:#D4D4D8 !important}
 html:not([data-bo-theme="dark"]) body.main-admin-detail-page.main-provider-family-page.main-provider-stub-page .mad-table tbody td small,
 html:not([data-bo-theme="dark"]) body.main-admin-detail-page.main-provider-family-page.main-provider-stub-page .mad-table tbody td .text-muted{color:#57534E !important}
+
+/* Activity Logs detail cell (main-provider-activity.js detail()): each "label: value" pair stays
+   whole, so a narrow column breaks between pairs and never inside one (计算 / 基础, 金额: / 1200.5). */
+body.main-provider-family-page .mad-table tbody td .mpa-detail-part{white-space:nowrap}

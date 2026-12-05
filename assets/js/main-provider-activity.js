@@ -113,10 +113,22 @@ function whenCell(v){const p=dtParts(v);if(!p.date)return '<span class="mad-time
 function parseAfter(x){try{return JSON.parse(x.afterJson||'{}')}catch(e){return {}}}
 function ctx(x){const a=parseAfter(x);return a.businessContext||{}}
 function fields(x){return ctx(x).fields||{}}
-function providerTarget(x){const a=parseAfter(x),f=fields(x),c=ctx(x);return a.providerName||a.providerCode||f.providerName||f.providerCode||f.counterpartyName||f.counterpartyKey||c.providerCode||c.providerName||'Provider'}
-function action(x){return String(x.action||'UPDATE').replaceAll('_',' ')}
+/* The cells below return HTML in which every fixed label is its own text node, so main-i18n's
+   exact-match dictionary can translate it; values stay as they are (codes, amounts, months). */
+function providerTarget(x){const a=parseAfter(x),f=fields(x),c=ctx(x),name=a.providerName||a.providerCode||f.providerName||f.providerCode||f.counterpartyName||f.counterpartyKey||c.providerCode||c.providerName;if(name)return esc(name);
+  /* A currency-profile change carries no provider: name the profile instead of the bare 'Provider' fallback. */
+  if(/CURRENCY_PROFILE/.test(String(x.action||'')))return '<span>Currency Profile</span>'+(a.currency?' · '+esc(a.currency):'');
+  return '<span>Provider</span>'}
+/* data-i18n-code: the backend owns this code list, so main-i18n falls back to a word-by-word
+   rendering for a code its dictionary does not know (PROVIDER UPDATED -> 供应商已更新). */
+function action(x){return '<span data-i18n-code>'+esc(String(x.action||'UPDATE').replaceAll('_',' '))+'</span>'}
 function status(x){const a=parseAfter(x),ok=a.success!==false&&Number(a.httpStatus||200)<400;return `<span class="settlement-status ${ok?'success':'danger'}">${ok?'Success':'Failed'}</span>`}
-function detail(x){const a=parseAfter(x),parts=[];if(a.settlementCostPercent!=null)parts.push('Provider rate: '+a.settlementCostPercent+'%');if(a.settlementCostBasis)parts.push('Basis: '+a.settlementCostBasis);if(a.currency)parts.push('Currency: '+a.currency);if(a.status)parts.push('Status: '+a.status);const e=a.extra||{};if(e.direction)parts.push(e.direction==='PAY'?'Pay to provider':'Collect from provider');if(e.amount!=null)parts.push('Amount: '+e.amount);if(e.month)parts.push('Month: '+e.month);if(e.paymentDate)parts.push('Payment: '+e.paymentDate);if(e.toMonth)parts.push('Carried to: '+e.toMonth);if(a.balance!=null)parts.push('Balance: '+a.balance);return parts.length?parts.join(' · '):(x.detail||'-')}
+/* Basis labels as the provider form shows them (main-provider-create: <option value="HOUSE_WIN">House Win / GGR).
+   Status: the provider list treats 1 as Active and anything else as Inactive (main-provider-detail). */
+const BASIS_LABEL={HOUSE_WIN:'House Win / GGR',TURNOVER:'Turnover'};
+function part(label,value){return '<span class="mpa-detail-part"><span>'+esc(label)+'</span>: '+value+'</span>'}
+function word(t){return '<span>'+esc(t)+'</span>'}
+function detail(x){const a=parseAfter(x),parts=[];if(a.settlementCostPercent!=null)parts.push(part('Provider rate',esc(a.settlementCostPercent+'%')));if(a.settlementCostBasis){const b=String(a.settlementCostBasis).toUpperCase();parts.push(part('Basis',BASIS_LABEL[b]?word(BASIS_LABEL[b]):esc(a.settlementCostBasis)));}if(a.currency)parts.push(part('Currency',esc(a.currency)));if(a.status!=null&&a.status!=='')parts.push(part('Status',word(Number(a.status)===1?'Active':'Inactive')));const e=a.extra||{};if(e.direction)parts.push(word(e.direction==='PAY'?'Pay to provider':'Collect from provider'));if(e.amount!=null)parts.push(part('Amount',esc(e.amount)));if(e.month)parts.push(part('Month',esc(e.month)));if(e.paymentDate)parts.push(part('Payment',esc(e.paymentDate)));if(e.toMonth)parts.push(part('Carried to',esc(e.toMonth)));if(a.balance!=null)parts.push(part('Balance',esc(a.balance)));return parts.length?parts.join(' · '):esc(x.detail||'-')}
 /* Same ladder the sibling Providers list paints in .mad-pager .smart-page (main-provider-detail.js):
    first and last page always present, a -2/+2 window around the current one, gap collapsed to an
    ellipsis. Kept identical on purpose so the two tabs of this family read as one control. */
@@ -138,7 +150,7 @@ async function load(){
       resetEvenFill();
       body.innerHTML='<tr><td colspan="7" class="mad-empty">No provider business activity found.</td></tr>';
     }else{
-      body.innerHTML=a.map(x=>`<tr><td class="mad-time-cell">${whenCell(x.createdAt)}</td><td><b>${esc(providerTarget(x))}</b></td><td>${esc(action(x))}</td><td><b>${esc(x.actor||'SYSTEM')}</b></td><td>${esc(detail(x))}</td><td>${esc(x.ipAddress||'-')}</td><td>${status(x)}</td></tr>`).join('');
+      body.innerHTML=a.map(x=>`<tr><td class="mad-time-cell">${whenCell(x.createdAt)}</td><td><b>${providerTarget(x)}</b></td><td>${action(x)}</td><td><b>${esc(x.actor||'SYSTEM')}</b></td><td>${detail(x)}</td><td>${esc(x.ipAddress||'-')}</td><td>${status(x)}</td></tr>`).join('');
       scheduleEvenFill();
     }
     const total=Number(d.totalElements||0),from=total?page*size+1:0,to=Math.min(total,(page+1)*size);

@@ -5873,5 +5873,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Claim Submitted": "申请已提交",
   "Active Campaigns": "进行中的活动",
   "Unique assigned players": "已分配的独立玩家",
-  "Claims in selected period": "所选期间的申请"
+  "Claims in selected period": "所选期间的申请",
+  "Provider rate": "供应商费率",
+  "Pay to provider": "付给供应商",
+  "Collect from provider": "向供应商收款",
+  "Carried to": "结转至",
+  "Currency Profile": "币种配置",
+  "PROVIDER UPDATED": "供应商已更新",
+  "CURRENCY PROFILE UPDATED": "币种配置已更新"
 });
