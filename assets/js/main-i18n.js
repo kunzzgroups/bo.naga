@@ -375,20 +375,58 @@
     /* A switcher that is in the page but was not built by this code is a clone (the BO
        topbar is cloned on SPA swaps): it looks right but has no listeners, so rebuild it.
        Expando properties are not copied by cloneNode, which is what makes this a reliable test. */
-    var existing=document.getElementById('mainLanguageSwitcher');
-    if(existing){ if(existing.__boI18nBound) return; existing.remove(); }
-    /* [data-main-i18n-mount] is a header-less host (login.html's corner slot next to the theme toggle). */
-    /* Last resort: the .report-actions block that holds the theme toggle, wherever the page put it
-       (the Agent portal's .agent-modern-head, legacy-layout BO pages). */
-    var themeBtn=document.getElementById('boThemeToggle');
-    var actions=document.querySelector('.report-topbar .report-actions')||document.querySelector('[data-main-i18n-mount]')||(themeBtn&&themeBtn.closest('.report-actions')); if(!actions)return;
-    var theme=actions.querySelector('#boThemeToggle,.bo-theme-btn');
-    var wrap=document.createElement('div');wrap.id='mainLanguageSwitcher';wrap.className='main-language-switcher';wrap.setAttribute('data-main-i18n-skip','1');
-    wrap.innerHTML='<button type="button" class="bo-theme-btn main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i></button><div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
-    if(theme && theme.nextSibling) actions.insertBefore(wrap,theme.nextSibling); else if(theme) actions.appendChild(wrap); else actions.insertBefore(wrap,actions.firstChild);
-    var btn=wrap.querySelector('.main-language-btn'), menu=wrap.querySelector('.main-language-menu');
-    function sync(){menu.querySelectorAll('[data-lang]').forEach(function(x){x.classList.toggle('active',x.dataset.lang===lang());});var t=lang()==='zh-CN'?'切换语言':'Change language';btn.title=t;btn.setAttribute('aria-label',t);}
-    btn.addEventListener('click',function(e){e.stopPropagation();var open=!menu.classList.contains('is-open');closeMenus(menu);menu.classList.toggle('is-open',open);btn.setAttribute('aria-expanded',open?'true':'false');});
+    /* Shell pages (BO, Main, Agent) carry the switcher in the sidebar, as a row right above the
+       Logout footer; the three sidebars all end in .bo-sidebar-account-footer. Pages without a
+       sidebar (login.html, agent-login.html) keep the corner slot next to the theme toggle.
+       The sidebar footer is often built after this script first runs (auth.js renderSidebar,
+       agent-portal.js), so a switcher already placed in the topbar moves once it appears. */
+    var foot=document.querySelector('.report-sidebar .bo-sidebar-account-footer');
+    /* The collapsed rail docks an account card right above the footer, and its owners insist on
+       being the footer's previous sibling (bo-account-chip.js and agent-portal.js .bo-rail-account,
+       main-sidebar-account.js .main-side-account). The switcher therefore goes above that run, never
+       inside it: claiming the same slot made each side move the other back forever (tab hang). */
+    var anchor=foot;
+    while(anchor && anchor.previousElementSibling && anchor.previousElementSibling.matches('.bo-rail-account,.main-side-account')) anchor=anchor.previousElementSibling;
+    var all=document.querySelectorAll('#mainLanguageSwitcher'), keep=null;
+    for(var k=0;k<all.length;k++){
+      var el=all[k];
+      if(!keep && el.__boI18nBound && (foot ? el.nextElementSibling===anchor : !el.classList.contains('is-sidebar'))) keep=el; else el.remove();
+    }
+    if(keep) return;
+    var wrap=document.createElement('div');wrap.id='mainLanguageSwitcher';wrap.setAttribute('data-main-i18n-skip','1');
+    var items='<div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
+    if(foot){
+      wrap.className='main-language-switcher is-sidebar';
+      wrap.innerHTML='<button type="button" class="main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i><span class="main-language-current"></span><i class="bi bi-chevron-up main-language-caret" aria-hidden="true"></i></button>'+items;
+      anchor.parentNode.insertBefore(wrap,anchor);
+    }else{
+      /* [data-main-i18n-mount] is a header-less host (login.html's corner slot next to the theme toggle).
+         Last resort: the .report-actions block that holds the theme toggle, wherever the page put it. */
+      var themeBtn=document.getElementById('boThemeToggle');
+      var actions=document.querySelector('.report-topbar .report-actions')||document.querySelector('[data-main-i18n-mount]')||(themeBtn&&themeBtn.closest('.report-actions')); if(!actions)return;
+      var theme=actions.querySelector('#boThemeToggle,.bo-theme-btn');
+      wrap.className='main-language-switcher';
+      wrap.innerHTML='<button type="button" class="bo-theme-btn main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i></button>'+items;
+      if(theme && theme.nextSibling) actions.insertBefore(wrap,theme.nextSibling); else if(theme) actions.appendChild(wrap); else actions.insertBefore(wrap,actions.firstChild);
+    }
+    var btn=wrap.querySelector('.main-language-btn'), menu=wrap.querySelector('.main-language-menu'), current=wrap.querySelector('.main-language-current');
+    function sync(){menu.querySelectorAll('[data-lang]').forEach(function(x){x.classList.toggle('active',x.dataset.lang===lang());});var t=lang()==='zh-CN'?'切换语言':'Change language';btn.title=t;btn.setAttribute('aria-label',t);if(current)current.textContent=supported[lang()]||supported[DEFAULT_LANG];}
+    /* In the sidebar the menu is a fixed popover: the rail and the Agent portal's footer wrapper
+       clip overflow, so an absolute menu above the row was cut off there (and on the 72px collapsed
+       rail it is wider than the rail). Expanded: right above the row, same width. Collapsed: beside
+       the icon. */
+    function place(){
+      var s=menu.style;
+      if(!wrap.classList.contains('is-sidebar')){ s.position=s.left=s.right=s.top=s.bottom=s.width=''; return; }
+      var r=btn.getBoundingClientRect();
+      s.position='fixed';s.right='auto';s.top='auto';
+      if(document.body.classList.contains('sidebar-mini')){
+        s.left=Math.round(r.right+8)+'px';s.width='';s.bottom=Math.max(8,Math.round(window.innerHeight-r.bottom))+'px';
+      }else{
+        s.left=Math.round(r.left)+'px';s.width=Math.round(r.width)+'px';s.bottom=Math.round(window.innerHeight-r.top+4)+'px';
+      }
+    }
+    btn.addEventListener('click',function(e){e.stopPropagation();var open=!menu.classList.contains('is-open');closeMenus(menu);if(open)place();menu.classList.toggle('is-open',open);btn.setAttribute('aria-expanded',open?'true':'false');});
     menu.addEventListener('click',function(e){var x=e.target.closest('[data-lang]');if(!x)return;try{localStorage.setItem(STORAGE_KEY,x.dataset.lang);}catch(err){} sync();menu.classList.remove('is-open');btn.setAttribute('aria-expanded','false');walk(document.body);});
     /* One slot, not one listener per entry: the router replaces the header on every swap, so
        mount() builds a new switcher and used to add another document click handler while the
