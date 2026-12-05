@@ -510,7 +510,7 @@
       updateFooter([], days, 0);
       const msg = String(e && e.message || '');
       const friendly = /failed to fetch|networkerror|load failed|localhost:8080|cloudflare/i.test(msg)
-        ? (msg || 'Unable to reach server. Check network and try again.')
+        ? 'Unable to reach server. Check network and try again.'
         : (msg || 'Unable to load dashboard');
       $('profitTrend').innerHTML = `<div class="exec-empty text-danger">${friendly}</div>`;
     } finally {
@@ -750,7 +750,7 @@
     if(already){
       const roleEl = link.querySelector('[data-admin-role]');
       const nextRole = viewerRoleLabel();
-      if(roleEl && roleEl.textContent !== nextRole) roleEl.textContent = nextRole;
+      if(roleEl && roleEl.textContent !== nextRole && !(window.MainI18n && roleEl.textContent === window.MainI18n.translate(nextRole))) roleEl.textContent = nextRole;
       return;
     }
 

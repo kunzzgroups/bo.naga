@@ -22,6 +22,8 @@
   let syncedAt = Date.now();
   let pageSize = PAGE;
   let autoPageSize = null;
+  /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
+  let autoPageSizeProvisional = false;
   let resizeTimer = null;
 
   function isAutoPageSize(value){
@@ -32,7 +34,8 @@
   function measureAutoPageSize(){
     if(!tableWrap) return PAGE;
     const head = tableWrap.querySelector('thead');
-    const sample = tableWrap.querySelector('tbody tr:not(.mad-empty)');
+    const sample = tableWrap.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty))');
+    autoPageSizeProvisional = !sample;
     const rowHeight = sample ? Math.max(36, Math.round(sample.getBoundingClientRect().height)) : 52;
     const available = Math.max(0, Math.floor(tableWrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
     return Math.max(3, Math.min(200, Math.floor(available / rowHeight) || PAGE));
@@ -76,6 +79,13 @@
     const avail = Math.max(0, Math.floor(tableWrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
     const natural = rows.reduce((sum, tr) => sum + Math.ceil(tr.getBoundingClientRect().height), 0);
     const rowH = Math.max(36, Math.round(natural / rows.length) || 52);
+    if(autoPageSizeProvisional && autoPageSize != null){
+      /* The first fit had no data row to sample; the fit depends only on the panel and row height, so
+         this lands on the same number on the next pass and cannot loop (the flag is cleared first). */
+      autoPageSizeProvisional = false;
+      const fit = Math.max(3, Math.min(200, Math.floor(avail / (natural / rows.length)) || autoPageSize));
+      if(fit !== autoPageSize){ autoPageSize = fit; render(); return; }
+    }
     if(natural > avail + 1 && autoPageSize != null && autoPageSize > 3){
       autoPageSize = Math.max(3, autoPageSize - 1);
       render();
@@ -467,7 +477,7 @@
           else settlement='Settled';
         }
         const rate=x.providerRate??x.rate??x.settlementRate??x.settlementCostPercent??x.costPercent??x.defaultChargePercent??report.upstreamCostPercent??'';
-        return {id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||x.category||x.providerType||'',currency:cur,providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
+        return {id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||((c=>CATEGORY_LABELS[String(c||'').toUpperCase()]||c)(x.category||x.providerType))||'',currency:cur,providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
       });
       consumeCreatedProvider(); syncedAt=Date.now(); updateCounts(); applyFilters(); updateSyncLabel();
     }catch(e){ allRows=[]; filtered=[]; updateCounts(); if(tbody)tbody.innerHTML='<tr><td colspan="7" class="mad-empty text-danger">'+esc(e.message)+'</td></tr>'; if(infoEl)infoEl.textContent='Unable to load providers'; }

@@ -8,6 +8,8 @@ const unbinds=window.__boMpaUnbinds;
 const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let page=0,totalPages=0,pageSize=20,autoPageSize=null,resizeTimer=null;
+/* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
+let autoPageSizeProvisional = false;
 const PAGE=20;
 const pageSizeEl=$('mpaEntriesPageSize');
 const tableWrap=document.querySelector('.mad-table-wrap');
@@ -20,7 +22,8 @@ function isAutoPageSize(value){
 function measureAutoPageSize(){
   if(!tableWrap) return PAGE;
   const head=tableWrap.querySelector('thead');
-  const sample=tableWrap.querySelector('tbody tr:not(.mad-empty)');
+  const sample = tableWrap.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty))');
+  autoPageSizeProvisional = !sample;
   const rowHeight=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):48;
   const available=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   return Math.max(3, Math.min(200,Math.floor(available/rowHeight)||PAGE));
@@ -58,6 +61,13 @@ function evenFillRowHeights(){
   const avail=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   const natural=rows.reduce((sum,tr)=>sum+Math.ceil(tr.getBoundingClientRect().height),0);
   const rowH=Math.max(36,Math.round(natural/rows.length)||48);
+  if(autoPageSizeProvisional && autoPageSize != null){
+    /* The first fit had no data row to sample; the fit depends only on the panel and row height, so
+       this lands on the same number on the next pass and cannot loop (the flag is cleared first). */
+    autoPageSizeProvisional = false;
+    const fit = Math.max(3, Math.min(200, Math.floor(avail / (natural / rows.length)) || autoPageSize));
+    if(fit !== autoPageSize){ autoPageSize = fit; load(); return; }
+  }
   if(natural>avail+1&&autoPageSize!=null&&autoPageSize > 3){
     autoPageSize=Math.max(3, autoPageSize - 1);
     load();

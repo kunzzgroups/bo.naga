@@ -220,7 +220,7 @@ function measureProviderPageSize(){
   const wrap=document.querySelector('.mre-panel[data-report-panel="provider"] .mad-table-wrap');
   if(!wrap) return pageSize;
   const thead=wrap.querySelector('thead');
-  const sample=wrap.querySelector('tbody tr:not(.mad-empty)');
+  const sample=wrap.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty))'); /* never the Loading... placeholder: its CELL carries .mad-empty */
   const rowH=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):ROW_HEIGHT_EST;
   const headH=thead?Math.ceil(thead.getBoundingClientRect().height):48;
   // Use natural row estimate (not stretched height) so leftover gap can be shared evenly

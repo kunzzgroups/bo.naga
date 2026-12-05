@@ -19,8 +19,8 @@
   var marked = [];
   var FOOTER_SEL = '.table-info, .mad-footer-info, .bo-pagination-info, [id$="ShowingText"], [id$="PageInfo"]';
   var EMPTY_SEL = '.slider-empty, .empty-state, .bo-empty, .table-empty, .empty-row, td[colspan], .empty';
-  var FOOTER_TXT = /^\s*showing\s+0\s+to\s+0\s+of\s+0\s+entr(y|ies)\s*$/i;
-  var EMPTY_TXT = /(\bno\s+[\w\s\/&.,'-]{0,50}?\s+(found|available|records?|data|yet)\b|\bnothing\s+(to|found)\b|\bno\s+results?\b|create\s+your\s+first)/i;
+  var FOOTER_TXT = /^\s*(showing\s+0\s+to\s+0\s+of\s+0\s+entr(y|ies)|显示\s*0\s*至\s*0，共\s*0\s*条记录)\s*$/i;
+  var EMPTY_TXT = /(\bno\s+[\w\s\/&.,'-]{0,50}?\s+(found|available|records?|data|yet)\b|\bnothing\s+(to|found)\b|\bno\s+results?\b|create\s+your\s+first|^\s*(暂无|未找到|没有|尚无))/i;
 
   function mark(el, cls) {
     if (el.classList.contains(cls)) return;
