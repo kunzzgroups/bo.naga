@@ -514,14 +514,28 @@ html[data-bo-theme="dark"] .auth-submit.btn:hover{
   border-color:#FBBF24;
   color:#2A2C36;
 }
-/* Theme toggle sits in the card's top-right corner, next to the Sign in heading. */
+/* Theme toggle + language switcher (main-i18n.js mounts it into [data-main-i18n-mount]) sit in
+   the card's top-right corner, next to the Sign in heading. */
 .auth-theme-slot{
   position:absolute;
   top:clamp(14px,2.5vw,18px);
   right:clamp(14px,2.5vw,18px);
   z-index:5;
+  display:flex;
+  align-items:center;
+  gap:8px;
 }
 .auth-heading{
+  padding-inline:44px;
+}
+/* Two corner buttons (36 + 8 + 36) instead of one: keep the centred heading clear of both.
+   Scoped to the slot so agent-login.html (same sheet, no slot) keeps its old spacing. */
+.auth-theme-slot[data-main-i18n-mount] ~ .auth-heading{
+  padding-inline:88px;
+}
+/* agent-login.html: the language button alone (that page has no theme toggle), so one button's
+   worth of clearance - the spacing it had before. */
+.auth-theme-slot.auth-lang-only ~ .auth-heading{
   padding-inline:44px;
 }
 .auth-theme-slot .bo-theme-btn{
