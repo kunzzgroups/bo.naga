@@ -891,6 +891,7 @@ window.MAIN_I18N_TRANSLATIONS = {
     /* Main zh-CN coverage sweep (fixer/reviewer agents) */
     'Unable to reach server. Check network and try again.': '无法连接服务器，请检查网络后重试。',
     'Livechat': '在线客服',
+    'Sidebar': '侧栏',
     /* aria-labels (screen readers) */
     'More actions': '更多操作',
     'Show password': '显示密码',

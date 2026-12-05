@@ -1003,7 +1003,8 @@ body.menu-mgmt-page #newMenuModal.modal-clean{
 }
 body.menu-mgmt-page .nm-panel{
   width:min(960px,calc(100vw - 28px))!important;
-  height:min(620px,calc(100vh - 36px));
+  /* 652: the Menu Item pane plus slack for macOS line metrics (Status has its own row now). */
+  height:min(652px,calc(100vh - 36px));
   max-height:calc(100vh - 28px);
   display:flex;
   flex-direction:column;
@@ -1241,7 +1242,19 @@ body.menu-mgmt-page .nm-label-row{
   margin-bottom:6px;
   padding-right:0;
 }
-body.menu-mgmt-page .nm-label-row:has(.nm-field-meta){padding-right:9.5em}
+/* The meta note sits in the flow at the far right instead of reserving 9.5em of padding:
+   that reserve wrapped "Permission Key *" onto two lines on macOS fonts. */
+body.menu-mgmt-page .nm-label-row:has(.nm-field-meta){padding-right:0}
+body.menu-mgmt-page .nm-label-row:has(.nm-field-meta) label{white-space:nowrap}
+body.menu-mgmt-page .nm-label-row .nm-field-meta{
+  position:static;
+  transform:none;
+  margin-left:auto;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-width:0;
+}
 body.menu-mgmt-page .nm-label-row label{margin:0!important;line-height:1.25}
 body.menu-mgmt-page .nm-label-row .nm-link-btn{
   position:absolute;
@@ -1314,6 +1327,14 @@ body.menu-mgmt-page .nm-row-3{
   grid-template-columns:1.2fr .7fr 1fr;
   gap:12px;
 }
+/* Menu Item pane, bottom two rows. Status used to share a 3-column row with Icon and Sort and
+   stacked its two segmented controls in a ~155px column: on macOS's wider system font the
+   controls needed ~172px (horizontal scrollbar) and the stacked pair made the row 116px tall
+   (vertical scrollbar). Icon + Sort now share a row; Status + Sidebar get the last row, each a
+   full-width control with its own label. */
+body.menu-mgmt-page .nm-row-icon-sort{grid-template-columns:minmax(0,1fr) 120px}
+body.menu-mgmt-page .nm-row-icon-sort{margin-bottom:10px}
+body.menu-mgmt-page .nm-row-status .nm-status-btn{min-width:0;white-space:nowrap}
 body.menu-mgmt-page .nm-icon-field,
 body.menu-mgmt-page .nm-url-field{
   display:grid;
@@ -1628,7 +1649,9 @@ body.menu-mgmt-page .nm-panel:has(#nmItemForm[hidden]) #menuFormStatus{display:n
   body.menu-mgmt-page .nm-preview-col{border-left:0;border-top:1px solid #EADCC8}
   body.menu-mgmt-page .nm-row-2,
   body.menu-mgmt-page .nm-row-sort-status,
-  body.menu-mgmt-page .nm-row-3{grid-template-columns:1fr}
+  body.menu-mgmt-page .nm-row-3,
+  body.menu-mgmt-page .nm-row-icon-sort,
+  body.menu-mgmt-page .nm-row-status{grid-template-columns:1fr}
 }
 
 html[data-bo-theme="dark"] body.menu-mgmt-page #newMenuModal.modal-clean{background:rgba(0,0,0,.62)}
