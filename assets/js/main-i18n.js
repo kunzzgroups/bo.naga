@@ -371,6 +371,23 @@
     }
   }
   function closeMenus(except){document.querySelectorAll('.main-language-menu.is-open').forEach(function(x){if(x!==except)x.classList.remove('is-open');});}
+  /* The dark-mode switch shares the sidebar row. The real #boThemeToggle is moved, not copied:
+     bo-theme.js (and main-dashboard.js) flip the theme from ONE delegated document listener that
+     matches the id, and applyTheme() updates whichever #boThemeToggle getElementById finds, so
+     there must be exactly one. A SPA swap brings a fresh copy in the cloned header; that copy is
+     dropped while the row keeps its own. Nothing re-adds a missing toggle (bo-topbar.js fills an
+     empty header once), so this settles after one pass. */
+  function adoptTheme(wrap){
+    var toggles=document.querySelectorAll('#boThemeToggle'), inRow=null, moved=false, i, t;
+    for(i=0;i<toggles.length;i++){ t=toggles[i]; if(wrap.contains(t)){ if(inRow) t.remove(); else inRow=t; } }
+    for(i=0;i<toggles.length;i++){
+      t=toggles[i]; if(!t.isConnected || wrap.contains(t)) continue;
+      if(inRow){ t.remove(); continue; }
+      wrap.appendChild(t); inRow=t; moved=true;
+    }
+    /* Re-sync the icon / aria state on the button that is now the one getElementById returns. */
+    if(moved && window.BO_THEME && typeof window.BO_THEME.applyTheme==='function') window.BO_THEME.applyTheme(window.BO_THEME.currentTheme());
+  }
   function mount(){
     /* A switcher that is in the page but was not built by this code is a clone (the BO
        topbar is cloned on SPA swaps): it looks right but has no listeners, so rebuild it.
@@ -392,13 +409,14 @@
       var el=all[k];
       if(!keep && el.__boI18nBound && (foot ? el.nextElementSibling===anchor : !el.classList.contains('is-sidebar'))) keep=el; else el.remove();
     }
-    if(keep) return;
+    if(keep){ if(foot) adoptTheme(keep); return; }
     var wrap=document.createElement('div');wrap.id='mainLanguageSwitcher';wrap.setAttribute('data-main-i18n-skip','1');
     var items='<div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
     if(foot){
       wrap.className='main-language-switcher is-sidebar';
       wrap.innerHTML='<button type="button" class="main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i><span class="main-language-current"></span><i class="bi bi-chevron-up main-language-caret" aria-hidden="true"></i></button>'+items;
       anchor.parentNode.insertBefore(wrap,anchor);
+      adoptTheme(wrap);
     }else{
       /* [data-main-i18n-mount] is a header-less host (login.html's corner slot next to the theme toggle).
          Last resort: the .report-actions block that holds the theme toggle, wherever the page put it. */
