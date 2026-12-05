@@ -5,6 +5,7 @@
 (function(){
   'use strict';
   const by = id => document.getElementById(id);
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = v => Number(v || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
   const when = v => String(v || '-').replace('T', ' ').replace(/\.\d+.*$/, '').replace(/Z$/, '');
@@ -63,8 +64,8 @@
     const p = selectedPromotion();
     if(!p){ help.textContent = 'Applies that promotion’s turnover / rollover / withdraw rules.'; return; }
     const max = Number(p.maxWithdraw || 0);
-    help.textContent = String(p.freeCreditWallet || 'MAIN_WALLET').replaceAll('_', ' ') + ' · turnover ' + Number(p.turnover || 0) +
-      'x / rollover ' + Number(p.rollover || 0) + 'x' + (max > 0 ? ' · max withdraw ' + money(max) : '');
+    help.textContent = String(p.freeCreditWallet || 'MAIN_WALLET').replaceAll('_', ' ') + ' · ' + tr('turnover') + ' ' + Number(p.turnover || 0) +
+      'x / ' + tr('rollover') + ' ' + Number(p.rollover || 0) + 'x' + (max > 0 ? ' · ' + tr('max withdraw') + ' ' + money(max) : '');
   }
   async function loadPromotions(){
     const sel = by('memberBonusPromotion'); if(!sel) return;
@@ -113,7 +114,7 @@
       const row = ((json.data && json.data.results) || []).find(r => String(r.memberId) === String(id));
       if(row && row.status !== 'SUCCESS'){ say('memberBonusStatus', 'Not applied (' + row.status + '): ' + (row.message || 'see server record'), 'error'); }
       else{
-        say('memberBonusStatus', row ? 'Done. Balance ' + money(row.beforeBalance ?? row.before) + ' → ' + money(row.afterBalance ?? row.after) : (json.message || 'Submitted.'), 'success');
+        say('memberBonusStatus', row ? tr('Done. Balance') + ' ' + money(row.beforeBalance ?? row.before) + ' → ' + money(row.afterBalance ?? row.after) : (json.message || 'Submitted.'), 'success');
         by('memberBonusAmount').value = ''; by('memberBonusRemark').value = '';
       }
       await loadBonusHistory();

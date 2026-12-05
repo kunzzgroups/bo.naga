@@ -1,4 +1,5 @@
 (function(){
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   let selectedWalletMember = null;
   let selectedWalletBalance = 0;
   let walletBankOptions = [];
@@ -278,7 +279,7 @@
     select.innerHTML='<option value="">Select bank / payment method</option>'+walletBankOptions.map(b=>{
       const usage=num(b.usage);
       const insufficient=type==='WITHDRAW' && (usage<=0 || (amount>0 && usage<amount));
-      const status=type==='WITHDRAW'?' · Usage MYR '+money(usage)+(insufficient?' · INSUFFICIENT':''):'';
+      const status=type==='WITHDRAW'?' · '+tr('Usage')+' MYR '+money(usage)+(insufficient?' · '+tr('INSUFFICIENT'):''):'';
       return '<option value="'+esc(b.id)+'" '+(insufficient?'disabled':'')+'>'+esc(walletBankText(b)+status)+'</option>';
     }).join('');
     if([...select.options].some(o=>o.value===current&&!o.disabled)) select.value=current;
@@ -359,7 +360,7 @@
     const id = first(member,['id','memberId','userId'], '');
     const username = first(member,['username'], '-');
     const status = memberStatus(member);
-    document.title = (username || 'Member') + ' · Member Detail';
+    document.title = (username || tr('Member')) + ' · ' + tr('Member Detail');
     const avatar=document.getElementById('walletMemberAvatar');
     if(avatar) avatar.textContent = String(username || 'M').slice(0,1).toUpperCase();
     const nameEl=document.getElementById('walletMemberName');

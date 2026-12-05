@@ -117,6 +117,8 @@ const GAME_API_CATEGORY_EDIT = {
   const resetBtn = $('resetCategoryBtn');
   const statusBox = $('categoryStatusBox');
   const providerSelector = $('categoryProviderSelector');
+  const providerAllBtn = $('categoryProviderAll');
+  const providerCount = $('categoryProviderCount');
   const providerRulesBox = $('categoryProviderRules');
 
   let allProviders = [];
@@ -329,6 +331,40 @@ const GAME_API_CATEGORY_EDIT = {
       </label>`;
     }).join('') || '<small class="text-muted">No provider available.</small>';
     rebuildProviderRuleCards(existing);
+    syncProviderAll();
+  }
+
+  /* Select all / Clear all for the provider pills (shown when there are 2+ providers). It reads as
+     "Clear all" once every provider is picked; the count beside it says how many are selected. */
+  function syncProviderAll() {
+    const boxes = [...(providerSelector?.querySelectorAll('input[type="checkbox"]') || [])];
+    const picked = boxes.filter(x => x.checked).length;
+    const all = boxes.length > 0 && picked === boxes.length;
+    if (providerAllBtn) {
+      providerAllBtn.hidden = boxes.length < 2;
+      providerAllBtn.classList.toggle('is-clear', all);
+      providerAllBtn.setAttribute('aria-pressed', all ? 'true' : 'false');
+      const icon = providerAllBtn.querySelector('i'), label = providerAllBtn.querySelector('span');
+      if (icon) icon.className = 'bi ' + (all ? 'bi-x-lg' : 'bi-check2-all');
+      if (label) label.textContent = all ? 'Clear all' : 'Select all';
+    }
+    if (providerCount) {
+      providerCount.hidden = boxes.length < 2;
+      providerCount.textContent = picked + ' / ' + boxes.length;
+    }
+  }
+
+  function setAllProviders(checked) {
+    const saved = currentProviderRulesMap();
+    providerSelector?.querySelectorAll('.category-provider-choice').forEach(choice => {
+      const box = choice.querySelector('input[type="checkbox"]');
+      if (!box) return;
+      box.checked = checked;
+      choice.classList.toggle('is-selected', checked);
+      choice.setAttribute('aria-pressed', checked ? 'true' : 'false');
+    });
+    rebuildProviderRuleCards(saved);
+    syncProviderAll();
   }
 
   function refreshAssignmentCard(card) {
@@ -534,6 +570,12 @@ const GAME_API_CATEGORY_EDIT = {
       choice.setAttribute('aria-pressed', e.target.checked ? 'true' : 'false');
     }
     rebuildProviderRuleCards(saved);
+    syncProviderAll();
+  });
+
+  providerAllBtn?.addEventListener('click', () => {
+    const boxes = [...(providerSelector?.querySelectorAll('input[type="checkbox"]') || [])];
+    setAllProviders(!(boxes.length && boxes.every(x => x.checked)));
   });
 
   providerRulesBox?.addEventListener('change', e => {

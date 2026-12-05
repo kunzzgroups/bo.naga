@@ -1,4 +1,5 @@
 (function () {
+const gTr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
 function adminApi(pathKey) {
   return API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS[pathKey];
 }
@@ -426,8 +427,8 @@ const GAME_API_SUB_CATEGORY = {
             <small>
               <span>ID: ${escapeHtml(item.id)}</span><span class="dot">•</span>
               <span>${escapeHtml(categoryName(item.categoryId))}</span><span class="dot">•</span>
-              <span>Provider: ${escapeHtml(providerName(item.providerCode))}</span><span class="dot">•</span>
-              <span>Sort: ${escapeHtml(item.sortOrder ?? 0)}</span>
+              <span>${escapeHtml(gTr('Provider'))}: ${escapeHtml(providerName(item.providerCode))}</span><span class="dot">•</span>
+              <span>${escapeHtml(gTr('Sort'))}: ${escapeHtml(item.sortOrder ?? 0)}</span>
             </small>
           </div>
         </div>

@@ -1,4 +1,5 @@
 (function(){
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const REPORT_TITLES = {
     overview: 'Overview Report',
     breakdown: 'Breakdown Report',
@@ -178,7 +179,7 @@
     const h = document.querySelector('[data-report-title]');
     if(h) h.textContent = title;
     const range = document.getElementById('casinoRangeText');
-    if(range) range.textContent = `Showing report from ${data.from || '-'} to ${data.to || '-'}`;
+    if(range) range.textContent = tr('Showing report from {from} to {to}').replace('{from}', () => data.from || '-').replace('{to}', () => data.to || '-');
   }
   function renderOverview(data, opts){
     const dw = data.depositWithdraw || {};

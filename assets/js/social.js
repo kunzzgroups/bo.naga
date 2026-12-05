@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
 
   function endpoint(key) {
     return API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS[key];
@@ -125,7 +126,7 @@
   function edit(row) {
     setValue('socialId', row.id);
     setValue('socialUrl', row.url);
-    document.getElementById('socialFormTitle').textContent = 'Edit Social Link #' + row.id;
+    document.getElementById('socialFormTitle').textContent = tr('Edit Social Link') + ' #' + row.id;
     document.getElementById('socialSubmitBtn').textContent = 'Save Changes';
     document.getElementById('socialFileName').textContent = 'Choose a new image only when replacing the current one.';
     showPreview(row.image);

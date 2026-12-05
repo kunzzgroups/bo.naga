@@ -1,4 +1,5 @@
 (()=>{'use strict';
+const tr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
 /* A swap re-runs this file: the toolbar delegation at the bottom was added again on every
    entry. Release the previous run's binding first. (The editor's drag listeners are added on
    mousedown and removed on mouseup, so they never outlive their drag.) */
@@ -83,7 +84,7 @@ function pcToggleExpand(field,open){
     /* Design board: the collapsed glyph is the four arrows pointing out, the expanded one points in,
        and the wording states what the click does rather than what the state is. */
     btn.title=open?'Exit full screen (Esc)':'Full screen editor';
-    btn.setAttribute('aria-label',open?('Exit full screen for the '+name+' editor'):('Open the '+name+' editor full screen'));
+    btn.setAttribute('aria-label',(open?tr('Exit full screen for the {name} editor'):tr('Open the {name} editor full screen')).replace('{name}',name));
     btn.innerHTML='<i class="bi '+(open?'bi-fullscreen-exit':'bi-arrows-fullscreen')+'" aria-hidden="true"></i>';
   }
   /* One control only. The board asked for a plain close beside the toggle as well, but the owner read
@@ -104,7 +105,7 @@ function pcBuildExpanders(){
     btn.dataset.pcEditor=name;
     btn.setAttribute('aria-expanded','false');
     btn.title='Full screen editor';
-    btn.setAttribute('aria-label','Open the '+name+' editor full screen');
+    btn.setAttribute('aria-label',tr('Open the {name} editor full screen').replace('{name}',name));
     btn.innerHTML='<i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>';
     /* The field's own top-right corner, over the label row (owner, after trying it beside the name:
        "你还是帮我右上角的位置吧 然后做明显点"). Positioned by CSS on `.pc-field.has-expand`, which is

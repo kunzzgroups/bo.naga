@@ -20,6 +20,7 @@
   const pageNoEl = document.getElementById('adminPager');
   const infoEl = document.getElementById('adminTableInfo');
   const countBadge = document.getElementById('adminCountBadge');
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const selectAll = document.getElementById('adminSelectAll');
   let editingId = null;
   let roleMap = {};
@@ -186,7 +187,7 @@
     currentPage = Math.max(1, Math.min(currentPage, totalPages));
     const start = (currentPage - 1) * pageSize;
     const rows = filteredAdmins.slice(start, start + pageSize);
-    if(countBadge) countBadge.textContent = total + ' Account' + (total === 1 ? '' : 's');
+    if(countBadge) countBadge.textContent = total + ' ' + tr(total === 1 ? 'Account' : 'Accounts');
     if(pageNoEl) pageNoEl.innerHTML = pageButtons(currentPage, totalPages);
     if(infoEl) infoEl.textContent = total ? ('Showing '+(start+1)+' to '+(start+rows.length)+' of '+total+' entries') : 'Showing 0 to 0 of 0 entries';
     if(prevBtn) prevBtn.disabled = currentPage <= 1;

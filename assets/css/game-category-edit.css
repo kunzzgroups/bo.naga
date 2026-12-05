@@ -388,3 +388,19 @@ html body.category-edit-page.banner-edit-page.report-body.bo-charcoal:not(#bo-ch
     grid-template-columns:1fr!important;
   }
 }
+
+/* Providers label row: label | "2 / 6" count | Select all / Clear all (game-category-edit.js syncProviderAll).
+   The button is addressed by id: bo-ui-standard.js tags it .bo-ui-button-secondary, whose theme rules load later.
+   Secondary-button look (cream three-stop gradient, reversed on hover, 1px lift); 36px like the pills. */
+html body.category-edit-page .category-provider-head{display:flex!important;align-items:center!important;gap:10px!important;margin-bottom:8px!important}
+html body.category-edit-page .category-provider-head > label{flex:1 1 auto!important;margin:0!important}
+html body.category-edit-page .category-provider-count{font-size:12px!important;font-weight:700!important;color:#8a7760!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+html body.category-edit-page .category-provider-count[hidden],html body.category-edit-page #categoryProviderAll[hidden]{display:none!important}
+html body.category-edit-page #categoryProviderAll{display:inline-flex!important;align-items:center!important;gap:6px!important;height:36px!important;padding:0 14px!important;border:1px solid #DCC9A8!important;border-radius:8px!important;background:linear-gradient(180deg,#FFFCF7,#F5EBDC 55%,#F0E4D0)!important;color:#6b360c!important;font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important;box-shadow:none!important;transition:transform .15s ease,background .15s ease!important}
+html body.category-edit-page #categoryProviderAll:hover{background:linear-gradient(180deg,#F0E4D0,#F5EBDC 45%,#FFFCF7)!important;transform:translateY(-1px)!important}
+html body.category-edit-page #categoryProviderAll:focus-visible{outline:2px solid rgba(217,119,6,.55)!important;outline-offset:2px!important}
+html body.category-edit-page #categoryProviderAll i{font-size:14px!important;line-height:1!important;color:#D97706!important}
+html[data-bo-theme="dark"] body.category-edit-page .category-provider-count{color:#a8a29e!important}
+html[data-bo-theme="dark"] body.category-edit-page #categoryProviderAll{border-color:rgba(255,255,255,.14)!important;background:linear-gradient(180deg,#3E4050,#383A46 55%,#32343F)!important;color:#F5F5F4!important}
+html[data-bo-theme="dark"] body.category-edit-page #categoryProviderAll:hover{background:linear-gradient(180deg,#32343F,#383A46 45%,#3E4050)!important}
+html[data-bo-theme="dark"] body.category-edit-page #categoryProviderAll i{color:#FBBF24!important}

@@ -1,4 +1,5 @@
 (function(){
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const inboxList = document.getElementById('livechatInboxList');
   const searchInput = document.getElementById('livechatSearch');
   const refreshBtn = document.getElementById('livechatRefreshBtn');
@@ -250,7 +251,7 @@
         // is temporarily absent from the top-100 inbox snapshot. Its message
         // listener remains the source of truth for the selected room.
       }, function(error){
-        renderInboxMessage('Unable to load conversations. ' + (error && error.message ? error.message : ''));
+        renderInboxMessage(tr('Unable to load conversations.') + ' ' +(error && error.message ? error.message : ''));
       });
   }
 
@@ -561,7 +562,7 @@
       });
       html += '</div>';
     }
-    html += '<div class="msg-time">' + esc(formatClock(msg.createdAt)) + (msg.editedAt && !msg.recalled ? ' · Edited' : '') + '</div></div>';
+    html += '<div class="msg-time">' + esc(formatClock(msg.createdAt)) + (msg.editedAt && !msg.recalled ? ' · ' + tr('Edited') : '') + '</div></div>';
     if(isAdmin) html += avatar;
     wrap.innerHTML = html;
     messagesEl.appendChild(wrap);
