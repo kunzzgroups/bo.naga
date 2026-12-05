@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const tr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   const root=document.getElementById('reactTemplateAssets');
   if (!root || root.dataset.loaded==='1') return;
   root.dataset.loaded='1';
@@ -33,13 +34,13 @@
       original=data&&typeof data==='object'&&!Array.isArray(data)?data:{};
       fields.forEach(input=>{input.value=String(getValue(original,input.dataset.reactAsset));});
       previewFields.forEach(updatePreview);
-      loadedBrandId=brand;save.disabled=false;writeStatus('Loaded for Merchant '+brand);
+      loadedBrandId=brand;save.disabled=false;writeStatus(tr('Loaded for Merchant')+' '+brand);
     }catch(e){writeStatus(e.message||'Loading failed',true);}
   }
   save.addEventListener('click',async()=>{
     if(!loadedBrandId||loadedBrandId!==activeBrand()){writeStatus('Merchant changed. Reload before saving.',true);return;}
     const data=JSON.parse(JSON.stringify(original));
-    for(const input of fields){const value=input.value.trim();if((input.dataset.reactAsset.includes('Url')||/\.(video|image|instagram)$/.test(input.dataset.reactAsset))&&value&&!/^https:\/\/\S+|^\/(?!\/)[^\\]*$/.test(value)){writeStatus('Enter HTTPS or a safe local URL for '+input.dataset.reactAsset,true);return;}setValue(data,input.dataset.reactAsset,value);}
+    for(const input of fields){const value=input.value.trim();if((input.dataset.reactAsset.includes('Url')||/\.(video|image|instagram)$/.test(input.dataset.reactAsset))&&value&&!/^https:\/\/\S+|^\/(?!\/)[^\\]*$/.test(value)){writeStatus(tr('Enter HTTPS or a safe local URL for')+' '+input.dataset.reactAsset,true);return;}setValue(data,input.dataset.reactAsset,value);}
     save.disabled=true;writeStatus('Saving…');
     try{
       const params=new URLSearchParams({key:'react-template-assets',html:JSON.stringify(data)});
@@ -47,7 +48,7 @@
       const json=await result.json();
       if(!result.ok||json.status!=='success')throw Error(json.message||'Save failed');
       if(loadedBrandId!==activeBrand())throw Error('Merchant changed while saving; reload.');
-      original=data;writeStatus('Saved for Merchant '+loadedBrandId);
+      original=data;writeStatus(tr('Saved for Merchant')+' '+loadedBrandId);
     }catch(e){writeStatus(e.message||'Save failed',true);}finally{save.disabled=false;}
   });
   // Preview-only UI; never changes persistence or selected Merchant.

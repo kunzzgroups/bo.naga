@@ -1,4 +1,5 @@
 (function(){
+  const wlTr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   let page = 1;
   let totalPages = 1;
   let pageSize = 20;
@@ -588,10 +589,10 @@
       const game = document.getElementById('ledgerGame')?.value.trim();
       const candidates=typed?memberCandidates:[];
       const why=(typed||game)
-        ? 'No ledger records for '+(typed?'"'+esc(typed)+'"':'')+(typed&&game?' and ':'')
-          + (game?'game "'+esc(game)+'"':'')+'. Search matches a member ID, a member username or a PROVIDER '
-          + 'code; a game code goes in the Game field.'
-          + (candidates.length>1? ' '+candidates.length+' members match: '
+        ? wlTr('No ledger records for')+' '+(typed?'"'+esc(typed)+'"':'')+(typed&&game?' '+wlTr('and')+' ':'')
+          + (game?wlTr('game')+' "'+esc(game)+'"':'')+'. '
+          + wlTr('Search matches a member ID, a member username or a PROVIDER code; a game code goes in the Game field.')
+          + (candidates.length>1? ' '+candidates.length+' '+wlTr('members match:')+' '
               + candidates.slice(0,3).map(c=>esc(c.label||c.id)+' (#'+esc(c.id)+')').join(', ')
               + '.' : '')
         : 'No ledger records found.';

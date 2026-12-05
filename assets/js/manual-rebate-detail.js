@@ -2,6 +2,7 @@
 'use strict';
 const base=window.API_BASE||'';
 const $=id=>document.getElementById(id);
+const tr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4});
 function today(){
@@ -65,9 +66,9 @@ function writeUrl(p){
   try{history.replaceState(null,'',next);}catch(e){}
 }
 function setChrome(p){
-  const label=p.username?(p.username+' · Member #'+p.memberId):('Member #'+(p.memberId||'—'));
+  const label=p.username?(p.username+' · '+tr('Member #')+p.memberId):(tr('Member #')+(p.memberId||'—'));
   const title=$('detailPageTitle');
-  if(title)title.textContent='Rebate Detail — '+label;
+  if(title)title.textContent=tr('Rebate Detail')+' — '+label;
   document.title='Rebate Detail — '+(p.username||('#'+(p.memberId||'')));
   const back=$('detailBack');
   if(back)back.href=listHref(p);

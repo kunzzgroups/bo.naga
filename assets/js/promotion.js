@@ -1,4 +1,5 @@
 (function(){
+  const i18nText=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   const isEditPage=document.body.classList.contains('promotion-edit-page');
   const form=document.getElementById('promoForm');
   const list=document.getElementById('promoList');
@@ -678,7 +679,7 @@
     $('promoStatus').value=String(x.status??1);
     const dt=v=>v?String(v).slice(0,16):''; $('promoStartAt').value=dt(x.startAt); $('promoEndAt').value=dt(x.endAt); $('promoClaimStartAt').value=dt(x.claimStartAt); $('promoClaimEndAt').value=dt(x.claimEndAt); $('promoCompletionDeadlineMode').value=x.completionDeadlineMode||'NO_EXPIRY'; $('promoCompletionDays').value=x.completionDays??''; $('promoCompletionFixedAt').value=dt(x.completionFixedAt); $('promoRebatePolicy').value=x.rebatePolicy||'DISABLED'; $('promoRebateStartCondition').value=x.rebateStartCondition||'PROMOTION_COMPLETED'; $('promoEligibleBalanceType').value=x.eligibleBalanceType||'MAIN_PLUS_BONUS'; $('promoEligibleBalanceThreshold').value=x.eligibleBalanceThreshold??''; $('promoNewDepositRequired').value=String(x.newDepositRequired??0); $('promoCanClaimRebate').value=x.canClaimRebate||'AFTER_PROMOTION_COMPLETED'; $('promoCompletionMode').value=x.completionMode||'AUTO_COMPLETE'; $('promoRewardClaimMode').value=x.rewardClaimMode||'NO_ADDITIONAL_CLAIM'; $('promoWalletConsumptionPriority').value=x.walletConsumptionPriority||'BONUS_FIRST'; $('promoWinAllocationRule').value=x.winAllocationRule||'RETURN_TO_STAKE_SOURCE'; $('promoWithdrawalRestriction').value=x.withdrawalRestriction||'NONE'; $('promoExcessBalanceAction').value=x.excessBalanceAction||'KEEP_LOCKED';
     updatePolicyVisibility();
-    syncEditChrome('Edit Promotion #'+x.id,'Update rules, placement, and claim policy for this bonus.',true);
+    syncEditChrome(i18nText('Edit Promotion #')+x.id,'Update rules, placement, and claim policy for this bonus.',true);
     if(form) refreshVisibleSelects(form);
     if(typeof syncDatetimeFields==='function') syncDatetimeFields();
     set(isEditPage?'':'Editing promotion. Save to update.', isEditPage?'':'success');

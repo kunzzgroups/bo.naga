@@ -1,5 +1,6 @@
 (function(){
   'use strict';
+  const i18nText=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   const root=()=>API_CONFIG.BASE_URL+'/admin/t1-points';
   const by=id=>document.getElementById(id);
   const fmt=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4});
@@ -69,7 +70,7 @@
     const delta=by('memberPointsDirection')?.value==='DEDUCT'?-amount:amount;
     const dialog=by('memberPointsConfirm');
     if(!dialog)return;
-    if(by('memberPointsConfirmText'))by('memberPointsConfirmText').textContent=(delta>0?'Add ':'Deduct ')+fmt(amount)+' points for this member? Reason: '+reason;
+    if(by('memberPointsConfirmText'))by('memberPointsConfirmText').textContent=i18nText(delta>0?'Add {amount} points for this member? Reason: {reason}':'Deduct {amount} points for this member? Reason: {reason}').replace('{amount}',()=>fmt(amount)).replace('{reason}',()=>reason);
     const fingerprint=[memberId,delta,reason].join('||');
     if(fingerprint!==pendingFingerprint || !requestId){
       requestId=(window.crypto && typeof window.crypto.randomUUID==='function')?window.crypto.randomUUID():'req-'+Date.now()+'-'+Math.random().toString(36).slice(2);

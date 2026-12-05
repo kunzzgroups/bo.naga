@@ -79,6 +79,7 @@ const BONUS_CATEGORY_ITEM_API = {
 };
 
 (function () {
+  const i18nText = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const form = document.getElementById('bonusItemForm');
   if (!form) return;
 
@@ -232,7 +233,7 @@ const BONUS_CATEGORY_ITEM_API = {
     else picker.clearPreview();
 
     currentImage.hidden = false;
-    formTitle.textContent = 'Edit Bonus Item #' + item.id;
+    formTitle.textContent = i18nText('Edit Bonus Item #') + item.id;
     setStatus('Editing item. Choose new image only if you want to replace it.', 'success');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -264,7 +265,7 @@ const BONUS_CATEGORY_ITEM_API = {
           </div>
           <div class="manage-card-body">
             <div class="slider-card-title">
-              <b>${escapeHtml(item.name || 'Bonus Item #' + item.id)}</b>
+              <b>${escapeHtml(item.name || i18nText('Bonus Item #') + item.id)}</b>
               ${statusPill(item.status)}
             </div>
             <div class="slider-meta">

@@ -4,6 +4,9 @@
 
   function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   function text(el){ return (el && el.textContent || '').trim(); }
+  var tr = function(s){ return (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s; };
+  /* "Add Slider": the whole phrase when the dictionary has it, else the translated verb + label. English unchanged. */
+  function verbLabel(verb){ var label = pageLabel(), whole = verb + ' ' + label, hit = tr(whole); return hit !== whole ? hit : tr(verb) + ' ' + tr(label); }
   function findFormCard(){
     return document.querySelector('.slider-page-grid > .slider-form-card, .manage-page-grid > .manage-form-card, .template-page-grid > .template-form-card');
   }
@@ -26,7 +29,8 @@
   function findGrid(){ return document.querySelector('.slider-page-grid, .manage-page-grid, .template-page-grid'); }
   function pageLabel(){
     var h1 = document.querySelector('.report-topbar h1');
-    return text(h1).replace(/Management|List/ig,'').trim() || 'Item';
+    var src = (h1 && window.MainI18n && typeof window.MainI18n.sourceText === 'function') ? String(window.MainI18n.sourceText(h1) || '').trim() : text(h1);
+    return src.replace(/Management|List/ig,'').trim() || 'Item';
   }
   function ensureModal(){
     var modal = document.getElementById('crudPatternModal');
@@ -48,7 +52,7 @@
   function openModal(title){
     var modal = ensureModal();
     var titleEl = modal.querySelector('#crudPatternTitle');
-    if(titleEl) titleEl.textContent = title || ('Add ' + pageLabel());
+    if(titleEl) titleEl.textContent = title || (verbLabel('Add'));
     saveArmed = false;
     lastOpenedAt = Date.now();
     modal.classList.add('show');
@@ -140,7 +144,7 @@
         e.stopPropagation();
         var resetBtn = formCard.querySelector('button[id*="reset" i], button[type="reset"]');
         if(resetBtn) resetBtn.click();
-        setTimeout(function(){ openModal('Add ' + pageLabel()); }, 80);
+        setTimeout(function(){ openModal(verbLabel('Add')); }, 80);
       });
       return;
     }
@@ -148,13 +152,13 @@
     var addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'clean-btn primary crud-add-btn crud-toolbar-btn';
-    addBtn.innerHTML = '<i class="bi bi-plus-circle"></i><span class="btn-label">Add ' + pageLabel() + '</span>';
+    addBtn.innerHTML = '<i class="bi bi-plus-circle"></i><span class="btn-label">' + verbLabel('Add') + '</span>';
     addBtn.addEventListener('click', function(e){
       e.preventDefault();
       e.stopPropagation();
       var resetBtn = formCard.querySelector('button[id*="reset" i], button[type="reset"]');
       if(resetBtn) resetBtn.click();
-      setTimeout(function(){ openModal('Add ' + pageLabel()); }, 80);
+      setTimeout(function(){ openModal(verbLabel('Add')); }, 80);
     });
     if(sectionTitle){
       var actions = ensureTitleActions(sectionTitle);
@@ -215,7 +219,7 @@
              this asks for the card's current home rather than the page grid. */
           var card = findLiftedFormCard();
           if(!card) return;
-          openModal(text(card.querySelector('h1,h2,h3,h4,h5')) || ('Edit ' + pageLabel()));
+          openModal(text(card.querySelector('h1,h2,h3,h4,h5')) || (verbLabel('Edit')));
         }, 120);
       }
     }, true);

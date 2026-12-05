@@ -17,6 +17,7 @@
    ========================================================================== */
 (function () {
   'use strict';
+  var auTr = function (s) { return (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s; };
 
   var form = document.getElementById('createAdminForm');
   if (!form) return;
@@ -82,7 +83,7 @@
     var user = (window.BO_AUTH && BO_AUTH.user()) || {};
     if (!user.masterAdmin) {
       var bid = user.brandId || '';
-      sel.innerHTML = '<option value="' + esc(bid) + '">Current Branding' + (bid ? ' (#' + esc(bid) + ')' : '') + '</option>';
+      sel.innerHTML = '<option value="' + esc(bid) + '">' + esc(auTr('Current Branding')) +(bid ? ' (#' + esc(bid) + ')' : '') + '</option>';
       sel.disabled = true;
       await loadRoles(bid);
       return;
@@ -167,7 +168,7 @@
       set('newAdminRole', row.roleId);
       var st = document.getElementById('newAdminStatus');
       if (st) st.dispatchEvent(new Event('change', { bubbles: true }));
-    } catch (e) { say('Unable to load this admin: ' + (e.message || e), 'error'); }
+    } catch (e) { say(auTr('Unable to load this admin:') + ' ' +(e.message || e), 'error'); }
   }
   function apiJsonUrl() {
     return (window.API_CONFIG ? API_CONFIG.BASE_URL + (API_CONFIG.ENDPOINTS.AUTH_ADMIN_LIST || '/auth/admin/list')

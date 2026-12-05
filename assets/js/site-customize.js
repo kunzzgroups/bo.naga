@@ -5,6 +5,7 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
     ((NAGA_API_CONFIG.ENDPOINTS && NAGA_API_CONFIG.ENDPOINTS.CUSTOMIZE_MAIN_LAYOUT) || '/customize/main-layout');
 
 (function () {
+    const i18nText = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
     const ACTIVE_BRAND_ID = (window.BO_BRAND && BO_BRAND.activeId ? BO_BRAND.activeId() : 1);
     const STORAGE_KEY = 'naga_main_layout_customize_files:' + ACTIVE_BRAND_ID;
     const LAYOUT = window.SITE_CUSTOMIZE_LAYOUT;
@@ -162,7 +163,7 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
                 updatePreview(fieldKey, URL.createObjectURL(file));
                 updateAssetText(fieldKey, file.name + ' selected', true);
                 setSaveButtonDefault();
-                setStatus(file.name + ' selected. Click Save to upload.', '');
+                setStatus(i18nText('{file} selected. Click Save to upload.').replace('{file}', () => file.name), '');
             });
 
             clearBtn.addEventListener('click', () => {

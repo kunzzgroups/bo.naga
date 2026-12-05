@@ -1,4 +1,5 @@
 (function () {
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   function endpoint(k) { return API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS[k]; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function clean(v) { return v == null ? '' : String(v) }
@@ -42,9 +43,9 @@
   }
   async function load() { const body = document.getElementById('pmBody'); body.innerHTML = '<tr><td colspan="7">Loading...</td></tr>'; try { const json = await api(endpoint('PAYMENT_METHOD_LIST')); const rows = (json.data && json.data.content) || []; if (!rows.length) { body.innerHTML = '<tr><td colspan="7">No payment method found.</td></tr>'; return; } body.innerHTML = rows.map(r => {
       const details = [
-        r.bankName ? 'Bank: ' + esc(r.bankName) : '',
-        r.accountName ? 'Name: ' + esc(r.accountName) : '',
-        r.accountNumber ? 'Acc: ' + esc(r.accountNumber) : '',
+        r.bankName ? esc(tr('Bank:')) + ' ' + esc(r.bankName) : '',
+        r.accountName ? esc(tr('Name:')) + ' ' + esc(r.accountName) : '',
+        r.accountNumber ? esc(tr('Acc:')) + ' ' + esc(r.accountNumber) : '',
         r.bankBsb ? 'BSB: ' + esc(r.bankBsb) : '',
         r.payId ? 'Pay ID: ' + esc(r.payId) : ''
       ].filter(Boolean).join('<br>');
@@ -67,7 +68,7 @@
     }).join(''); } catch (e) { body.innerHTML = '<tr><td colspan="7" class="text-danger">' + esc(e.message) + '</td></tr>'; } }
   function setVal(id, v) { const el = document.getElementById(id); if (el) el.value = v == null ? '' : v; }
   function closeModal(){ document.getElementById('pmModal')?.classList.remove('show'); } function openModal(){ document.getElementById('pmModal')?.classList.add('show'); } function reset(close=true) { document.getElementById('pmForm').reset(); setVal('pmId', ''); setVal('pmSort', '0'); setVal('pmMin', '10'); setVal('pmMax', '0'); document.getElementById('pmFormTitle').textContent = 'Create Payment Method'; document.getElementById('pmSubmitBtn').textContent = 'Create Payment Method'; syncMethodTypeUi(); if(close) closeModal(); }
-  function edit(r) { setVal('pmId', r.id); setVal('pmType', r.methodType); syncMethodTypeUi(); setVal('pmStatus', r.status); setVal('pmName', r.displayName); setVal('pmSubtitle', r.subtitle); setVal('pmBankName', r.bankName); setVal('pmAccountName', r.accountName); setVal('pmAccountNo', r.accountNumber); setVal('pmBsb', r.bankBsb); setVal('pmPayId', r.payId); setVal('pmSort', r.sortOrder); setVal('pmMin', r.minAmount); setVal('pmMax', r.maxAmount); setVal('pmVipTiers', r.visibleVipTiers); setVal('pmDailyLimit', r.dailyLimit); setVal('pmAutoRotate', r.autoRotateOnLimit); setVal('pmInstructions', r.instructions); document.getElementById('pmFormTitle').textContent = 'Edit Payment Method #' + r.id; document.getElementById('pmSubmitBtn').textContent = 'Save Changes'; openModal(); }
+  function edit(r) { setVal('pmId', r.id); setVal('pmType', r.methodType); syncMethodTypeUi(); setVal('pmStatus', r.status); setVal('pmName', r.displayName); setVal('pmSubtitle', r.subtitle); setVal('pmBankName', r.bankName); setVal('pmAccountName', r.accountName); setVal('pmAccountNo', r.accountNumber); setVal('pmBsb', r.bankBsb); setVal('pmPayId', r.payId); setVal('pmSort', r.sortOrder); setVal('pmMin', r.minAmount); setVal('pmMax', r.maxAmount); setVal('pmVipTiers', r.visibleVipTiers); setVal('pmDailyLimit', r.dailyLimit); setVal('pmAutoRotate', r.autoRotateOnLimit); setVal('pmInstructions', r.instructions); document.getElementById('pmFormTitle').textContent = tr('Edit Payment Method') + ' #' + r.id; document.getElementById('pmSubmitBtn').textContent = 'Save Changes'; openModal(); }
   async function save(e) { e.preventDefault(); const fd = new FormData(); const pairs = { id: 'pmId', methodType: 'pmType', displayName: 'pmName', subtitle: 'pmSubtitle', bankName: 'pmBankName', accountName: 'pmAccountName', accountNumber: 'pmAccountNo', bankBsb: 'pmBsb', payId: 'pmPayId', instructions: 'pmInstructions', minAmount: 'pmMin', maxAmount: 'pmMax', sortOrder: 'pmSort', visibleVipTiers: 'pmVipTiers', dailyLimit: 'pmDailyLimit', autoRotateOnLimit: 'pmAutoRotate', status: 'pmStatus' }; Object.keys(pairs).forEach(k => { const v = document.getElementById(pairs[k]).value; if (v !== '' || k !== 'id') fd.append(k, v); }); const file = document.getElementById('pmQr').files[0]; if (file) fd.append('qrImage', file); try { const json = await api(endpoint('PAYMENT_METHOD_SAVE'), { method: 'POST', headers: { ...BO_AUTH.authHeader() }, body: fd }); alert(json.message || 'Saved'); reset(true); load(); } catch (err) { alert(err.message || 'Save failed'); } }
   async function del(id) { if (!(await BO_DIALOG.confirm('Delete this payment method?', {title:'Delete Payment Method', confirmText:'Delete'}))) return; try { const json = await api(endpoint('PAYMENT_METHOD_DELETE') + '/' + encodeURIComponent(id), { method: 'POST', headers: { ...BO_AUTH.authHeader() } }); alert(json.message || 'Deleted'); load(); } catch (e) { alert(e.message || 'Delete failed'); } }
   /* Page-private file re-run on every entry; the delegated edit/delete handler stacked on the

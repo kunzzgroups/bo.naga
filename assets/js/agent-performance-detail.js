@@ -14,6 +14,7 @@
       page size, info, ladder — on the listing's page-size semantics, exactly as on 8.11. */
 (function(){
 'use strict';
+const i18nText=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -159,7 +160,7 @@ async function init(){
     req('/api/admin/reports/agent-performance/'+encodeURIComponent(id)+'/bets?'+new URLSearchParams({...(brand?{brandId:brand}:{}),from,to}))
   ]);
   const a=(r.rows||[])[0]||{};
-  $('detailName').textContent=`${a.agentCode||('Agent #'+id)} · ${a.agentName||''}`;
+  $('detailName').textContent=`${a.agentCode||(i18nText('Agent #')+id)} · ${a.agentName||''}`;
   /* This page has no #detailSubtitle element (the line was carried over from the report page, whose
      header has one), so the write crashed the whole load with "Cannot set properties of null
      (setting 'textContent')". Write it only where the element exists. */
@@ -172,7 +173,7 @@ async function init(){
     card('bi-cash-stack','Deposit','RM '+money(a.depositAmount))+
     card('bi-cash-coin','Withdraw','RM '+money(a.withdrawAmount))+
     card('bi-gift','Bonus / Settlement','RM '+money(Number(a.bonusAmount||0)+Number(a.settlementAmount||0)));
-  $('detailOps').innerHTML=[['Deposit','RM '+money(a.depositAmount),num(a.depositCount)+' transaction(s)'],['Withdraw','RM '+money(a.withdrawAmount),num(a.withdrawCount)+' transaction(s)'],['Bonus Given','RM '+money(a.bonusAmount),'Agent players'],['Player Win','RM '+money(a.playerWin),'Players won'],['Player Loss','RM '+money(a.playerLoss),'Players lost'],['Settlement Paid','RM '+money(a.settlementAmount),'Agent settlement'],['Pending Settlement','RM '+money(a.pendingSettlement),'Awaiting processing'],['Available Balance','RM '+money(a.availableBalance),'Agent wallet']].map(x=>`<div class="perf-op"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div>`).join('');
+  $('detailOps').innerHTML=[['Deposit','RM '+money(a.depositAmount),i18nText('{n} transaction(s)').replace('{n}',()=>num(a.depositCount))],['Withdraw','RM '+money(a.withdrawAmount),i18nText('{n} transaction(s)').replace('{n}',()=>num(a.withdrawCount))],['Bonus Given','RM '+money(a.bonusAmount),'Agent players'],['Player Win','RM '+money(a.playerWin),'Players won'],['Player Loss','RM '+money(a.playerLoss),'Players lost'],['Settlement Paid','RM '+money(a.settlementAmount),'Agent settlement'],['Pending Settlement','RM '+money(a.pendingSettlement),'Awaiting processing'],['Available Balance','RM '+money(a.availableBalance),'Agent wallet']].map(x=>`<div class="perf-op"><span>${x[0]}</span><strong>${x[1]}</strong><small>${x[2]}</small></div>`).join('');
   allRows=b.rows||[];
   /* The stored preference is applied BEFORE the first paint, so the fit is measured against the
      panel the reader will actually see — applying it afterwards would fit rows to the expanded

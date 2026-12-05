@@ -1,4 +1,5 @@
 (function () {
+const gTr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
 
 function adminApi(pathKey) {
   return API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS[pathKey];
@@ -852,12 +853,12 @@ const GAME_API_HUB = {
         </div>
         <div class="game-detail-cell">
           <span><i class="bi bi-hash"></i>ID: ${escapeHtml(item.id)}</span>
-          <span><i class="bi bi-tag"></i>Category: ${escapeHtml(categoryName(getCategoryId(item)))}</span>
-          <span><i class="bi bi-folder"></i>Sub Category: ${escapeHtml(subCategoryName(getSubCategoryId(item)))}</span>
-          <span><i class="bi bi-building"></i>Provider: ${escapeHtml(item.providerCode || '-')}</span>
-          <span><i class="bi bi-code-slash"></i>Game Code: ${escapeHtml(item.gameCode || '-')}</span>
-          <span><i class="bi bi-arrow-down-up"></i>Sort: ${escapeHtml(item.sortOrder ?? 0)}</span>
-          <span><i class="bi ${item.imageDownloaded ? 'bi-cloud-check' : 'bi-cloud-arrow-down'}"></i>Image: ${item.imageDownloaded ? 'Downloaded' : 'Provider URL'}</span>
+          <span><i class="bi bi-tag"></i>${escapeHtml(gTr('Category'))}: ${escapeHtml(categoryName(getCategoryId(item)))}</span>
+          <span><i class="bi bi-folder"></i>${escapeHtml(gTr('Sub Category'))}: ${escapeHtml(subCategoryName(getSubCategoryId(item)))}</span>
+          <span><i class="bi bi-building"></i>${escapeHtml(gTr('Provider'))}: ${escapeHtml(item.providerCode || '-')}</span>
+          <span><i class="bi bi-code-slash"></i>${escapeHtml(gTr('Game Code'))}: ${escapeHtml(item.gameCode || '-')}</span>
+          <span><i class="bi bi-arrow-down-up"></i>${escapeHtml(gTr('Sort'))}: ${escapeHtml(item.sortOrder ?? 0)}</span>
+          <span><i class="bi ${item.imageDownloaded ? 'bi-cloud-check' : 'bi-cloud-arrow-down'}"></i>${escapeHtml(gTr('Image'))}: ${escapeHtml(gTr(item.imageDownloaded ? 'Downloaded' : 'Provider URL'))}</span>
         </div>
         <div class="game-status-cell">${statusPill(item.status)}</div>
         <div class="game-action-cell">

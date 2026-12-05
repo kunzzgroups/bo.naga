@@ -4,6 +4,7 @@
      timers polling every 5s. Release the previous run's bindings first; the handlers then
      always close over the frame on screen. */
   if(window.__boMmUnbind) window.__boMmUnbind();
+  const mmTr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   const unbinds=[];
   const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
   window.__boMmUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
@@ -521,7 +522,7 @@
     select.innerHTML='<option value="">-- Select casino bank / payment method --</option>'+walletBankOptions.map(b=>{
       const usage=num(b.usage);
       const insufficient=type==='WITHDRAW' && (usage<=0 || (amount>0 && usage<amount));
-      const status=type==='WITHDRAW'?' · Usage MYR '+money(usage)+(insufficient?' · INSUFFICIENT':''):'';
+      const status=type==='WITHDRAW'?' · '+mmTr('Usage MYR')+' '+money(usage)+(insufficient?' · '+mmTr('INSUFFICIENT'):''):'';
       return '<option value="'+esc(b.id)+'" '+(insufficient?'disabled':'')+'>'+esc(walletBankText(b)+status)+'</option>';
     }).join('');
     if([...select.options].some(o=>o.value===current&&!o.disabled)) select.value=current;
@@ -770,7 +771,7 @@
     const menu=document.getElementById('memberColumnsMenu'); if(!menu) return;
     const count = visibleMemberColumnCount();
     const limitReached = count >= MAX_VISIBLE_MEMBER_COLUMNS;
-    menu.innerHTML = '<div class="column-menu-title">Show / Hide Columns</div><div class="column-limit-text">Showing '+count+'/'+MAX_VISIBLE_MEMBER_COLUMNS+' columns</div><div class="column-limit-notice" id="memberColumnLimitNotice" hidden></div>' + MEMBER_TABLE_COLUMNS.filter(c=>!c.always).map(c=>{
+    menu.innerHTML = '<div class="column-menu-title">Show / Hide Columns</div><div class="column-limit-text">'+esc(mmTr('Showing {count}/{max} columns').replace('{count}',count).replace('{max}',MAX_VISIBLE_MEMBER_COLUMNS))+'</div><div class="column-limit-notice" id="memberColumnLimitNotice" hidden></div>' + MEMBER_TABLE_COLUMNS.filter(c=>!c.always).map(c=>{
       const checked = isColVisible(c.key);
       const disabled = !checked && limitReached;
       return `<label class="${disabled?'is-disabled':''}"><input type="checkbox" data-member-col="${c.key}" ${checked?'checked':''} ${disabled?'disabled':''}> <span>${esc(c.label)}</span></label>`;
@@ -914,9 +915,9 @@
         const id = first(m,['id','memberId','userId'], '');
         return `<div class="member-card">
           <div class="member-card-head"><label><input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}> <h3 style="display:inline">${esc(first(m,['fullName','name','displayName'], '-'))}</h3></label><span class="status-pill ${locked?'off':''}">${esc(status)}</span></div>
-          <div class="meta">Username: ${esc(first(m,['username'], '-'))} • Mobile: ${esc(first(m,['mobile','phone','mobileNo'], '-'))}</div>
+          <div class="meta">${esc(mmTr('Username'))}: ${esc(first(m,['username'], '-'))} • ${esc(mmTr('Mobile'))}: ${esc(first(m,['mobile','phone','mobileNo'], '-'))}</div>
           ${first(m,['adminRemark'],'') ? `<div class="member-card-remark"><i class="bi bi-chat-left-text-fill me-1"></i>${esc(first(m,['adminRemark'],''))}</div>` : ''}
-          <div class="meta">Registered: ${esc(dtParts(first(m,['createdAt','registerDate','created_at'], '')).day)}</div>
+          <div class="meta">${esc(mmTr('Registered'))}: ${esc(dtParts(first(m,['createdAt','registerDate','created_at'], '')).day)}</div>
           <div class="member-grid">
             <span>Bank</span><b>${esc(first(m,['bank','bankName'], '-'))}</b>
             <span>Main Wallet</span><b>${money(first(m,['mainWalletBalance','mainBalance','balance'],0))}</b>
@@ -1331,7 +1332,7 @@
     const willLock = Number(b.dataset.lock) === 1;
     const username = first(member,['username'], 'this member');
     const confirmed = window.BO_DIALOG && BO_DIALOG.confirm
-      ? await BO_DIALOG.confirm(`${willLock?'Lock':'Unlock'} ${username}? ${willLock?'The member will be unable to log in until unlocked.':''}`, {title: willLock?'Confirm Member Lock':'Confirm Member Unlock', confirmText: willLock?'Lock Member':'Unlock Member'})
+      ? await BO_DIALOG.confirm(`${mmTr(willLock?'Lock':'Unlock')} ${username}? ${willLock?mmTr('The member will be unable to log in until unlocked.'):''}`, {title: willLock?'Confirm Member Lock':'Confirm Member Unlock', confirmText: willLock?'Lock Member':'Unlock Member'})
       : false;
     if(!confirmed) return;
     try{ await api(BO_AUTH.memberUpdateUrl(b.dataset.memberLock),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({locked:Number(b.dataset.lock)})}); loadMembers(); }

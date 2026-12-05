@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const tr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
   if (typeof window.__t1ManagerDispose === 'function') window.__t1ManagerDispose();
   const root = document.querySelector('[data-t1-module]');
   if (!root) return;
@@ -140,7 +141,7 @@
       /* Rows already on screen (cache, or the list before a save / approve / Refresh) stay; only an empty table gets the error row. */
       const kept=painted||rows.length>0;
       if(!kept){const b=byId('t1Rows');if(b)b.innerHTML='<tr><td colspan="'+section.columns.length+'" class="text-center text-muted">Unable to load. Use Refresh to retry.</td></tr>';}
-      notice((kept?'Showing the last loaded list - refresh failed: ':'')+(e.message||'Unable to load'),true);
+      notice((kept?tr('Showing the last loaded list - refresh failed:')+' ':'')+(e.message||'Unable to load'),true);
     }
   }
   function setField(form,name,value) {
@@ -210,16 +211,16 @@
       const sources=[];
       for(const side of ['front','back']){
         const r=await fetch(base+'/admin/t1-kyc/'+id+'/'+side,{headers:headers(),cache:'no-store'});
-        if(!r.ok)throw Error('Cannot load '+side+' document');
+        if(!r.ok)throw Error(tr(side==='front'?'Cannot load front document':'Cannot load back document'));
         const url=URL.createObjectURL(await r.blob());sources.push(url);objectUrls.push(url);
       }
-      byId('t1ModalTitle').textContent='KYC member #'+id;
+      byId('t1ModalTitle').textContent=tr('KYC member')+' #'+id;
       byId('t1Fields').innerHTML=`<div class="t1-kdoc full"><img alt="Front" src="${sources[0]}"><img alt="Back" src="${sources[1]}"></div>`;
       byId('t1Save').hidden=true;modal.showModal();
     }catch(e){clearUrls();notice(e.message,true);}
   }
   async function processRedemption(id,status){
-    if(!confirm(status==='REJECTED'?'Reject request #'+id+' and refund points?':'Confirm request #'+id+' fulfilled?'))return;
+    if(!confirm(status==='REJECTED'?tr('Reject request')+' #'+id+' '+tr('and refund points?'):tr('Confirm request')+' #'+id+' '+tr('fulfilled?')))return;
     try{await api('/admin/t1-engagement/redemptions/'+id+'/status',{method:'POST',body:JSON.stringify({status})});await load({fresh:true});notice('Request updated');}catch(e){notice(e.message,true);}
   }
   on(byId('t1Add'),'click',()=>openEditor(null));

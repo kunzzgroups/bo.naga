@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+const bcTr = s => (window.MainI18n && typeof window.MainI18n.translate === 'function') ? window.MainI18n.translate(s) : s;
 /* Bonus Category Title — create / edit, on its own page (bonus-category-title-edit.html).
 
    Lifted out of promotion.html's shared modal: the form, the image picker and the save call are
@@ -105,7 +106,7 @@ function queryId(){
       const json = await req(endpoint('BONUS_CATEGORY_TITLE_LIST') + '?page=1&size=300&_=' + Date.now());
       const rows = Array.isArray(json.data) ? json.data : (json.data && json.data.data) || [];
       const cat = rows.filter(x => String(firstDefined(x, ['id', 'categoryTitleId', 'bonusCategoryTitleId'])) === editId)[0];
-      if(!cat) throw new Error('Bonus category #' + editId + ' was not found.');
+      if(!cat) throw new Error(bcTr('Bonus category') + ' #' + editId + ' ' + bcTr('was not found.'));
       if(idInput) idInput.value = firstDefined(cat, ['id', 'categoryTitleId', 'bonusCategoryTitleId']) || '';
       if(nameInput) nameInput.value = firstDefined(cat, ['name', 'title']) || '';
       if(sortInput) sortInput.value = firstDefined(cat, ['sortOrder', 'sort_order', 'displayOrder']) || 0;
@@ -113,7 +114,7 @@ function queryId(){
       clearPreview();
       if(src) showPreview(src);
       if(currentImage) currentImage.hidden = !src;
-      setTitle('Edit Bonus Category #' + editId);
+      setTitle(bcTr('Edit Bonus Category') + ' #' + editId);
       setStatus('', '');
     }catch(err){
       setStatus(err.message || 'Unable to load this category.', 'error');

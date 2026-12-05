@@ -7,6 +7,7 @@
   const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
   window.__boRefUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
   const state={members:[],downline:[],selected:null,rewardMember:null,defaultReward:{enabled:0,mode:'FIXED',value:0}};
+  const i18nTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   function endpoint(k){return API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS[k];}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function num(v){const n=Number(v||0);return Number.isFinite(n)?n:0;}
@@ -239,8 +240,8 @@
     renderMembers();
     const body=document.getElementById('refDownlineBody');
     const level=document.getElementById('refLevel')?.value||'1';
-    document.getElementById('refDownlineTitle').textContent='Downline of '+name;
-    document.getElementById('refSelectedMeta').textContent='Level '+level;
+    document.getElementById('refDownlineTitle').textContent=i18nTr('Downline of {name}').replace('{name}',()=>name);
+    document.getElementById('refSelectedMeta').textContent=i18nTr('Level')+' '+level;
     body.innerHTML='<tr><td colspan="4" class="ref-loading">Loading...</td></tr>';
     document.getElementById('refDownlineCards').innerHTML='<div class="ref-mobile-card"><h3>Loading...</h3></div>';
     try{
@@ -414,7 +415,7 @@
     if(label) label.textContent=mode==='PERCENTAGE'?'Percentage of Default Registration Reward (%)':'Fixed Reward Amount';
   }
   function renderEffectiveReward(enabled,mode,value,source){
-    const effective=!Number(enabled)?'Disabled':(mode==='PERCENTAGE'?`${Number(value||0)}% of the default registration reward`:`MYR ${money(value)} fixed per referral`);
+    const effective=!Number(enabled)?'Disabled':(mode==='PERCENTAGE'?i18nTr('{pct}% of the default registration reward').replace('{pct}',()=>Number(value||0)):i18nTr('MYR {amount} fixed per referral').replace('{amount}',()=>money(value)));
     const note=document.getElementById('refEffectiveRewardNote');
     if(note) note.innerHTML=`Current effective reward: <b>${esc(effective)}</b> <span>${source==='MEMBER'?'Personal setting':'Default setting'}</span>`;
   }
@@ -485,7 +486,7 @@
         const body={memberId:Number(state.rewardMember.id),enabled:Number(document.getElementById('refMemberRewardEnabled').value),mode:document.getElementById('refMemberRewardMode').value,value:Number(document.getElementById('refMemberRewardValue').value||0)};
         j=await api(endpoint('REFERRAL_MEMBER_CONFIG'),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(body)});
       }
-      const d=j.data||{};const extra=Number(d.creditedCount||0)>0?`\nCredited ${d.creditedCount} missing referral reward(s), total MYR ${money(d.creditedAmount)}.`:'';alert((j.message||'Member reward setting saved')+extra);closeMemberReward();await loadMembers();
+      const d=j.data||{};const extra=Number(d.creditedCount||0)>0?'\n'+i18nTr('Credited {count} missing referral reward(s), total MYR {amount}.').replace('{count}',()=>d.creditedCount).replace('{amount}',()=>money(d.creditedAmount)):'';alert((j.message||i18nTr('Member reward setting saved'))+extra);closeMemberReward();await loadMembers();
     }catch(e){alert(e.message);}finally{btn.disabled=false;}
   }
 

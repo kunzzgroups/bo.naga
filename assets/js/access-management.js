@@ -1,4 +1,5 @@
 (function(){
+  const i18nText=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   /* A swap re-runs this file against a fresh frame: the delegations in the lower half and the
      amber topbar observer were added again on each entry, so N entries meant N change/click/
      keydown copies (each one able to fire a permission sync or a role save twice). Release the
@@ -586,11 +587,11 @@
     let yes=false;
     if(window.BO_DIALOG && typeof BO_DIALOG.confirm==='function'){
       yes=await BO_DIALOG.confirm(
-        'Delete role "' + label + '"?\n\nThis permanently removes the role and its menu permission assignments. Accounts still using this role may need to be reassigned first.',
+        i18nText('Delete role "{name}"?').replace('{name}',()=>label) + '\n\n' + i18nText('This permanently removes the role and its menu permission assignments. Accounts still using this role may need to be reassigned first.'),
         {title:'Delete Role',confirmText:'Delete',type:'danger'}
       );
     }else{
-      yes=window.confirm('Delete role "' + label + '"?');
+      yes=window.confirm(i18nText('Delete role "{name}"?').replace('{name}',()=>label));
     }
     if(!yes) return;
 
@@ -599,7 +600,7 @@
     msg(status,'Deleting role...','');
     try{
       await api(BO_AUTH.roleDeleteUrl(role.id),{method:'POST',headers:{...BO_AUTH.authHeader()}});
-      msg(status,'Role "' + label + '" deleted.','success');
+      msg(status,i18nText('Role "{name}" deleted.').replace('{name}',()=>label),'success');
       const select=document.getElementById('menuPermissionRoleSelect');
       if(select) select.value='';
       await loadMenuPermissionWorkspace();
@@ -619,7 +620,7 @@
               status:0
             })
           });
-          msg(status,'Role "' + label + '" deleted.','success');
+          msg(status,i18nText('Role "{name}" deleted.').replace('{name}',()=>label),'success');
           const select=document.getElementById('menuPermissionRoleSelect');
           if(select) select.value='';
           await loadMenuPermissionWorkspace();
