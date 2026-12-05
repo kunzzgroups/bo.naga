@@ -10486,9 +10486,10 @@ html[data-bo-shell="main"] body.main-admin-security-page .report-topbar .mas-kpi
 /* Merchants / Providers toolbar, 1360-1799px. Their filter strip carries two selects (and Merchants a "+ Currency" button) next to the search, so
    pills + filters + sync/Export/Add in one row need ~1480px of controls: at 1534 the "+ Currency" button ended up underneath Export and "Synced just
    now" was cut off. The two-row layout used below 1360 applies up to 1799px for these two pages: pills and the action buttons share row one, the
-   whole filter strip takes row two. Admin Management (search only) keeps its single row from 1360. */
+   whole filter strip takes row two. Admin Management (search only) keeps its single row from 1360 - its Credit currency picker is also a
+   .mad-select (main-admin-detail.js ensureNativeCreditUnit), so .mre-currency-select is excluded or it would drop search onto row two. */
 @media (min-width:1360px) and (max-width:1799.98px){
-  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select){
+  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select:not(.mre-currency-select)){
     display:grid !important;
     grid-template-columns:minmax(0,1fr) auto !important;
     grid-template-areas:"pills actions" "filters filters" !important;
@@ -10496,9 +10497,9 @@ html[data-bo-shell="main"] body.main-admin-security-page .report-topbar .mas-kpi
     gap:10px 12px !important;
     flex-direction:row !important;
   }
-  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select) > .mad-pills{grid-area:pills !important;width:auto !important;justify-self:start !important;flex:none !important}
-  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select) > .mad-filters{grid-area:filters !important;width:100% !important;margin:0 !important}
-  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select) > .mad-chrome-actions{grid-area:actions !important;width:auto !important;justify-self:end !important;justify-content:flex-end !important;flex-wrap:nowrap !important}
+  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select:not(.mre-currency-select)) > .mad-pills{grid-area:pills !important;width:auto !important;justify-self:start !important;flex:none !important}
+  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select:not(.mre-currency-select)) > .mad-filters{grid-area:filters !important;width:100% !important;margin:0 !important}
+  html body.main-admin-detail-page.report-body:not(#mad-fw-1):not(#mad-fw-2) .mad-panel > .mad-filter-bar:has(> .mad-chrome-actions):has(.mad-filters .mad-select:not(.mre-currency-select)) > .mad-chrome-actions{grid-area:actions !important;width:auto !important;justify-self:end !important;justify-content:flex-end !important;flex-wrap:nowrap !important}
 }
 
 /* Tab row + actions on pages whose chrome still carries the actions (Settlement, Balance, Transactions, Win/Lose, Reports, Profit, Repayments...).

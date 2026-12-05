@@ -421,6 +421,58 @@
   window.BO_DIALOG={alert:(message,options)=>standardAlert(message,options),confirm:(message,options)=>openDialog(message,options,false,''),prompt:(message,value,options)=>openDialog(message,options,true,value)};
   window.alert=function(message){standardAlert(message);};
 
+  /* Date range triggers always show the whole range ("01 Nov 2026 - 30 Nov 2026", "2026年11月1日 - 2026年11月30日").
+     Their width comes from about twenty sheets, many with ID-level !important rules (220px on Merchant Profit,
+     240px on the security pages, 260px elsewhere), and the English label fit in those boxes by zero pixels: a
+     slightly wider system font or the Chinese label cut it to "01 Nov 2026 - 30 Nov 2...". So the box is grown
+     from what the label actually measures, with inline !important (the only thing that outranks those rules) on
+     the trigger and the wrappers that cap it. It only ever grows, and only by the missing pixels. Each trigger is
+     watched for text changes (picking a range, the translator) and size changes (shown after being hidden). */
+  const RANGE_TRIGGER='.ref-range-trigger';
+  const RANGE_BOXES='.ref-range-wrap,.ref-date-field';
+  const watchedRanges=new WeakSet();
+  let rangeTextObserver=null, rangeSizeObserver=null;
+  function fitRangeTrigger(trigger){
+    if(!trigger.isConnected || !trigger.offsetParent) return;
+    let deficit=0;
+    trigger.querySelectorAll('span').forEach(span=>{ if(span.textContent.trim()) deficit=Math.max(deficit,span.scrollWidth-span.clientWidth); });
+    deficit=Math.max(deficit,trigger.scrollWidth-trigger.clientWidth);
+    if(deficit<=0) return;
+    const chain=[trigger];
+    for(let p=trigger.parentElement;p && p.matches(RANGE_BOXES);p=p.parentElement) chain.push(p);
+    const widths=chain.map(el=>Math.ceil(el.getBoundingClientRect().width)+Math.ceil(deficit)+1);
+    chain.forEach((el,i)=>{
+      el.style.setProperty('min-width',widths[i]+'px','important');
+      el.style.setProperty('max-width','none','important');
+      el.style.setProperty('flex-shrink','0','important');
+    });
+  }
+  function fitRangeTriggers(scope){
+    if(!rangeTextObserver){
+      rangeTextObserver=new MutationObserver(records=>{
+        const hit=new Set();
+        records.forEach(r=>{ const t=(r.target.nodeType===1?r.target:r.target.parentElement)?.closest?.(RANGE_TRIGGER); if(t) hit.add(t); });
+        hit.forEach(fitRangeTrigger);
+      });
+      rangeSizeObserver=typeof ResizeObserver==='function' ? new ResizeObserver(entries=>entries.forEach(e=>{
+        // A trigger dropped by a SPA swap reports one last 0x0 entry: let it go.
+        if(!e.target.isConnected){ rangeSizeObserver.unobserve(e.target); return; }
+        fitRangeTrigger(e.target);
+      })) : null;
+    }
+    const list=[];
+    if(scope.matches?.(RANGE_TRIGGER)) list.push(scope);
+    scope.querySelectorAll?.(RANGE_TRIGGER).forEach(t=>list.push(t));
+    list.forEach(t=>{
+      if(!watchedRanges.has(t)){
+        watchedRanges.add(t);
+        rangeTextObserver.observe(t,{childList:true,characterData:true,subtree:true});
+        rangeSizeObserver?.observe(t);
+      }
+      fitRangeTrigger(t);
+    });
+  }
+
   function boot(){
     // The SPA replays registered DOMContentLoaded callbacks on a persistent document.
     // This runtime already observes body additions, so install its document-wide observer
@@ -430,6 +482,8 @@
     prepareFilters(document);
     scanButtons(document);
     normalizePagination(document);
+    fitRangeTriggers(document);
+    document.fonts?.ready?.then(()=>fitRangeTriggers(document));
 
     let queued=false;
     const pending=new Set();
@@ -489,6 +543,7 @@
         sizeDropdowns(node);
         scanButtons(node);
         normalizePagination(node);
+        fitRangeTriggers(node);
         const select=node.matches?.('select')?node:node.closest?.('select');
         if(select) sizeNativeSelect(select);
       });
