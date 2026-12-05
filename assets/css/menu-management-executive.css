@@ -1261,6 +1261,7 @@ body.menu-mgmt-page .nm-link-btn{
   cursor:pointer;
 }
 body.menu-mgmt-page .nm-link-btn:hover{text-decoration:underline}
+html[data-bo-theme="dark"] body.menu-mgmt-page .nm-link-btn{color:#F59E0B}
 body.menu-mgmt-page .nm-pane .form-control,
 body.menu-mgmt-page .nm-pane .form-select{
   height:42px;
