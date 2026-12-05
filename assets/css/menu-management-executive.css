@@ -1137,7 +1137,7 @@ body.menu-mgmt-page #newMenuModal.modal-clean:not(.show) *{
 }
 body.menu-mgmt-page .nm-mode-wrap{
   padding:0 0 10px;
-  margin-bottom:12px;
+  margin-bottom:10px;
   border-bottom:1px solid #EADCC8;
   flex:0 0 auto;
 }
@@ -1202,7 +1202,7 @@ body.menu-mgmt-page .nm-mode-tab.active{
 body.menu-mgmt-page .nm-mode-tab.active > .bi:first-child{color:#18191C}
 body.menu-mgmt-page .nm-mode-tab.active .nm-mode-dot{display:inline-block}
 body.menu-mgmt-page .nm-mode-hint{
-  margin:12px 0 0;
+  margin:8px 0 0;
   color:#57534E;
   font-size:12px;
   line-height:1.45;
@@ -1211,7 +1211,7 @@ body.menu-mgmt-page .nm-pane .admin-field{margin-bottom:10px}
 body.menu-mgmt-page .nm-pane .admin-field:last-child{margin-bottom:0}
 body.menu-mgmt-page .nm-pane label{
   display:block;
-  margin-bottom:8px;
+  margin-bottom:6px;
   color:#18191C;
   font-size:12.5px;
   font-weight:750;
@@ -1238,7 +1238,7 @@ body.menu-mgmt-page .nm-label-row{
   justify-content:flex-start;
   gap:8px;
   min-height:18px;
-  margin-bottom:8px;
+  margin-bottom:6px;
   padding-right:0;
 }
 body.menu-mgmt-page .nm-label-row:has(.nm-field-meta){padding-right:9.5em}
@@ -1288,7 +1288,7 @@ body.menu-mgmt-page .nm-pane #menuIcon{
 }
 body.menu-mgmt-page .nm-pane small{
   display:block;
-  margin-top:7px;
+  margin-top:5px;
   color:#57534E;
   font-size:12px;
   line-height:1.4;
@@ -1568,7 +1568,7 @@ body.menu-mgmt-page .nm-preview-meta code{
 body.menu-mgmt-page .nm-foot{
   display:flex;
   align-items:center;
-  justify-content:flex-end;
+  justify-content:space-between;
   gap:10px;
   padding:12px 22px 14px;
   border-top:1px solid #EADCC8;
@@ -1602,7 +1602,25 @@ body.menu-mgmt-page .nm-btn-primary{
   box-shadow:none!important;
 }
 body.menu-mgmt-page .nm-btn-primary:hover{background-color:#F59E0B!important;background-image:linear-gradient(0deg,#FCD34D 0%,#FBBF24 38%,#F59E0B 72%,#EA8608 100%)!important;border-color:#F59E0B!important;box-shadow:none!important}
-body.menu-mgmt-page .nm-pane .upload-status{margin-top:8px}
+/* Save/validation message sits in the footer, left of the buttons, so it never pushes the
+   form column into a scrollbar. Only the active pane's message is shown. */
+body.menu-mgmt-page .nm-foot-status{
+  flex:1 1 auto;
+  min-width:0;
+}
+body.menu-mgmt-page .nm-foot-status .upload-status{
+  min-height:0;
+  margin:0;
+  font-size:12.5px;
+  line-height:1.4;
+}
+body.menu-mgmt-page .nm-foot-status .upload-status.error{color:#B42318!important}
+body.menu-mgmt-page .nm-foot-status .upload-status.success{color:#067647!important}
+html[data-bo-theme="dark"] body.menu-mgmt-page .nm-foot-status .upload-status.error{color:#FDA29B!important}
+html[data-bo-theme="dark"] body.menu-mgmt-page .nm-foot-status .upload-status.success{color:#75E0A7!important}
+body.menu-mgmt-page .nm-foot-status .upload-status:empty,
+body.menu-mgmt-page .nm-panel:has(#nmGroupForm[hidden]) #groupFormStatus,
+body.menu-mgmt-page .nm-panel:has(#nmItemForm[hidden]) #menuFormStatus{display:none}
 @media(max-width:900px){
   body.menu-mgmt-page .nm-panel{height:min(92vh,calc(100vh - 24px))}
   body.menu-mgmt-page .nm-body{grid-template-columns:1fr;overflow:auto}
