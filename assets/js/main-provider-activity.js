@@ -23,7 +23,9 @@ function measureAutoPageSize(){
   if(!tableWrap) return PAGE;
   const head=tableWrap.querySelector('thead');
   const sample = tableWrap.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty))');
-  autoPageSizeProvisional = !sample;
+  /* Always verified once from the painted rows: the first measure can run before the panel
+     and fonts settle (a data row measured early under-fit 8 rows as 7). */
+  autoPageSizeProvisional = true;
   const rowHeight=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):48;
   const available=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   return Math.max(3, Math.min(200,Math.floor(available/rowHeight)||PAGE));

@@ -80,7 +80,9 @@ window.__boMasUnbind=function(){ window.__boMasUnbinds.forEach(function(fn){fn()
   function measureAutoPageSize(){
     if(!tableScroll) return 10;
     const sample = tableScroll.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty)) td');
-    autoPageSizeProvisional = !sample;
+    /* Always verified once from the painted rows: the first measure can run before the panel
+       and fonts settle (a data row measured early under-fit 8 rows as 7). */
+    autoPageSizeProvisional = true;
     const rowHeight = sample ? Math.max(36, Math.round(sample.closest('tr').getBoundingClientRect().height)) : 44;
     /* Floor only — never add a row that would overflow and clip under the scroller.
        Leftover seam (< one row height) is stretched evenly by evenFillRowHeights(). */
