@@ -71,6 +71,10 @@
     /* Agent portal (agent-portal.js) strings built around a name or an amount. */
     m=trim.match(/^Good (morning|afternoon|evening), (.+)!(\s*👋)?$/);
     if(m) return {morning:'早上好',afternoon:'下午好',evening:'晚上好'}[m[1]]+'，'+(m[2]==='Agent'?'代理':m[2])+'！'+(m[3]?'👋':'');
+    /* Agent header clock (renderAgentHeaderClock, rewritten every second):
+       "Asia/Kuala_Lumpur · 05 Dec 2026 20:38:43". Zone names follow timezone-setting.html's options. */
+    m=trim.match(/^([A-Za-z]+(?:\/[A-Za-z_+-]+)+|UTC)\s*·\s*(\d{1,2} [A-Z][a-z]{2} \d{4}) (\d{1,2}:\d{2}(?::\d{2})?)$/);
+    if(m && datesOnly(m[2])) return (ZONE_CN[m[1]]?ZONE_CN[m[1]]+'时间':m[1])+' · '+zhDates(m[2])+' '+m[3];
     m=trim.match(/^Showing (\d+) to (\d+) of (\d+) players$/); if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 名玩家';
     m=trim.match(/^Minimum settlement amount is MYR ([\d,.]+)\.$/); if(m) return '最低结算金额为 MYR '+m[1]+'。';
     m=trim.match(/^Requested amount cannot exceed your available Agent Commission of MYR ([\d,.]+)\.$/);
@@ -217,6 +221,7 @@
     [/^View (.+) transactions$/, '查看 $1 交易'],
     [/^View (.+) detail$/, '查看 $1 明细']
   ];
+  var ZONE_CN={'Asia/Kuala_Lumpur':'吉隆坡','Asia/Singapore':'新加坡','Asia/Manila':'马尼拉','Asia/Hong_Kong':'香港','Asia/Bangkok':'曼谷','Asia/Jakarta':'雅加达','Asia/Shanghai':'北京','UTC':'UTC'};
   var MONTH_NO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
   var MON='(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
   var DATE_TOKEN=new RegExp('\\b(\\d{1,2})\\s+'+MON+'(?:\\s+(\\d{4}))?\\b|\\b'+MON+'(?:\\s+(\\d{4}))?\\b','g');
