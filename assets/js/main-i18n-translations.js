@@ -5067,5 +5067,18 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "You Will Receive (RM)": "您将收到 (RM)",
   "Your Current IP": "您当前的 IP",
   "Your wallet is credited only after the receipt is reviewed.": "凭证审核通过后才会入账到您的钱包。",
-  "Zoom": "缩放"
+  "Zoom": "缩放",
+  "Add a page under a group with route URL and permission key.": "在分组下添加页面，并设置页面网址和权限键。",
+  "Rename or update this first-level sidebar category. Group Key stays locked so child menus keep their parent.": "重命名或更新此一级侧栏分类。分组键保持锁定，子菜单不会丢失上级。",
+  "Update this sidebar entry. Live preview shows hierarchy on the right.": "更新此侧栏条目。右侧实时预览显示层级结构。",
+  "Create Menu": "创建菜单",
+  "Save Menu": "保存菜单",
+  "Edit Menu": "编辑菜单",
+  "Please complete Menu Title, Permission Key and Page URL.": "请填写菜单标题、权限键和页面网址。",
+  "Please complete Group Title and Group Key.": "请填写分组标题和分组键。",
+  "Saving menu...": "正在保存菜单…",
+  "Saving menu group...": "正在保存菜单分组…",
+  "Menu saved successfully.": "菜单已保存。",
+  "Menu group saved successfully.": "菜单分组已保存。",
+  "Group created. Continue with the menu item.": "分组已创建，请继续填写菜单项。"
 });

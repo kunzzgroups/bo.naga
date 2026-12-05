@@ -14,7 +14,7 @@
 <link href="assets/css/table-pagination-horizontal.css?v=a6eeec5b" rel="stylesheet"/>
 <link href="assets/css/bo-ui-standard.css?v=bde1cbb8" rel="stylesheet">
 <link href="assets/css/bo-targeted-fixes.css?v=3147d00a" rel="stylesheet"/>
-<link href="assets/css/menu-management-executive.css?v=d205b34f" rel="stylesheet"/>
+<link href="assets/css/menu-management-executive.css?v=9e1d06f8" rel="stylesheet"/>
 <link href="assets/css/bo-account-chip.css?v=c8730135" rel="stylesheet" />
 <link href="assets/css/bo-charcoal-shell.css?v=83556de2" rel="stylesheet" />
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet" />
@@ -138,7 +138,6 @@
             <input type="hidden" id="groupStatus" value="1"/>
           </div>
         </div>
-        <div class="upload-status" id="groupFormStatus"></div>
       </form>
 
       <!-- Menu item mode -->
@@ -200,7 +199,6 @@
             <input type="hidden" id="menuShowInSidebar" value="1"/>
           </div>
         </div>
-        <div class="upload-status" id="menuFormStatus"></div>
       </form>
       </div>
     </div>
@@ -222,6 +220,12 @@
   </div>
 
   <div class="nm-foot">
+    <!-- Save/validation messages live in the footer so they never add height to the form
+         column (the modal is sized to fit both panes without scrolling). -->
+    <div class="nm-foot-status" aria-live="polite">
+      <div class="upload-status" id="groupFormStatus"></div>
+      <div class="upload-status" id="menuFormStatus"></div>
+    </div>
     <div class="nm-foot-actions">
       <button class="clean-btn nm-btn-ghost" type="button" data-close-nm>Cancel</button>
       <button class="clean-btn primary nm-btn-primary" type="button" id="nmSaveBtn"><i class="bi bi-check2"></i> <span id="nmSaveLabel">Create Group</span></button>
@@ -245,7 +249,7 @@
 <script src="assets/js/bo-ui-standard.js?v=0789809b"></script>
 <script src="assets/js/operation-global-notification.js?v=ed9bcecb"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=0bd2af47"></script>
+<script src="assets/js/main-i18n-translations.js?v=8a472af7"></script>
 <script src="assets/js/main-i18n.js?v=b37b1b92"></script>
 <script src="assets/js/bo-spa-manifest.js?v=2fc35bf2"></script><script src="assets/js/bo-spa.js?v=37eabf60"></script>
 </body></html>
