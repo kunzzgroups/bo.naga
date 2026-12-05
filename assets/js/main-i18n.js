@@ -15,6 +15,10 @@
     if(!trim) return value;
     var hit=d[trim];
     if(hit!=null) return raw.replace(trim,hit);
+    /* Labels wrapped across lines in the HTML ("Item Name\n      (Optional)") never matched a
+       key: collapse inner whitespace the way the dictionary keys were written. */
+    var flat=trim.replace(/\s+/g,' ');
+    if(flat!==trim){ hit=d[flat]; if(hit!=null) return raw.replace(trim,hit); trim=flat; }
     var m=trim.match(/^Showing\s+(\d+)\s+to\s+(\d+)\s+of\s+(\d+)\s+(?:results|entries)$/i);
     if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 条记录';
     m=trim.match(/^Showing\s+(\d+)\s+(?:results|entries)$/i);
@@ -150,8 +154,35 @@
       renderedAttrs.set(el,renderedRec);
     });
   }
+  /* Nothing to restore until the page has shown a translation once: an English-only session
+     skips every walk. That matters on BO pages, whose 1-second notification polling and table
+     redraws would otherwise cost a whole-body walk per mutation batch for no visible change. */
+  var everTranslated=false;
+  function idle(){ return lang()===DEFAULT_LANG && !everTranslated; }
+  /* The English text an element was authored with, even while it shows Chinese. Same text as
+     bo-ui-standard's visibleText() (icons, spinners and badges left out), so code that decides
+     something from a label - button kind there - keeps working in either language. */
+  function sourceText(el){
+    if(!el) return '';
+    var text='';
+    (function each(node){
+      for(var n=node.firstChild;n;n=n.nextSibling){
+        if(n.nodeType===3){
+          var r=renderedText.get(n);
+          text+=(r!==undefined && n.nodeValue===r && originalText.has(n)) ? originalText.get(n) : n.nodeValue;
+          continue;
+        }
+        if(n.nodeType!==1) continue;
+        if(n.matches && n.matches('i,svg,img,.spinner,.badge')) continue;
+        each(n);
+      }
+    })(el);
+    return String(text||el.value||'').replace(/\s+/g,' ').trim();
+  }
   function walk(root){
     if(!root || busy)return;
+    if(idle()){ document.documentElement.lang='en'; return; }
+    if(lang()!==DEFAULT_LANG) everTranslated=true;
     busy=true;
     /* Temporarily stop observing while we write translated text. Otherwise every
        translation write creates another observer batch; on pages whose controllers
@@ -173,8 +204,13 @@
   }
   function closeMenus(except){document.querySelectorAll('.main-language-menu.is-open').forEach(function(x){if(x!==except)x.classList.remove('is-open');});}
   function mount(){
-    if(document.getElementById('mainLanguageSwitcher'))return;
-    var actions=document.querySelector('.report-topbar .report-actions'); if(!actions)return;
+    /* A switcher that is in the page but was not built by this code is a clone (the BO
+       topbar is cloned on SPA swaps): it looks right but has no listeners, so rebuild it.
+       Expando properties are not copied by cloneNode, which is what makes this a reliable test. */
+    var existing=document.getElementById('mainLanguageSwitcher');
+    if(existing){ if(existing.__boI18nBound) return; existing.remove(); }
+    /* [data-main-i18n-mount] is a header-less host (login.html's corner slot next to the theme toggle). */
+    var actions=document.querySelector('.report-topbar .report-actions')||document.querySelector('[data-main-i18n-mount]'); if(!actions)return;
     var theme=actions.querySelector('#boThemeToggle,.bo-theme-btn');
     var wrap=document.createElement('div');wrap.id='mainLanguageSwitcher';wrap.className='main-language-switcher';wrap.setAttribute('data-main-i18n-skip','1');
     wrap.innerHTML='<button type="button" class="bo-theme-btn main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i></button><div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
@@ -191,6 +227,7 @@
     if(window.__boMainI18nOutsideClick) document.removeEventListener('click',window.__boMainI18nOutsideClick);
     window.__boMainI18nOutsideClick=function(){menu.classList.remove('is-open');btn.setAttribute('aria-expanded','false');};
     document.addEventListener('click',window.__boMainI18nOutsideClick); sync();
+    wrap.__boI18nBound=true;
   }
   var refreshTimer=null;
   function settleRefresh(){
@@ -207,6 +244,7 @@
     if(window.__boMainI18nObserver){try{window.__boMainI18nObserver.disconnect();}catch(e){}}
     observer=new MutationObserver(function(ms){
       if(busy){settleRefresh();return;}
+      if(idle()){mount();return;}
       ms.forEach(function(m){
         if(m.type==='characterData') textNode(m.target);
         m.addedNodes.forEach(function(n){if(n.nodeType===1||n.nodeType===3)walk(n);});
@@ -227,6 +265,6 @@
   /* translate(): the text this runtime would paint for an English source string. A script that
      re-asserts its own label (bo-account-chip.js watchRole) must accept this as "already right",
      or the two observers rewrite the node back and forth in one microtask chain and the tab hangs. */
-  window.MainI18n={setLanguage:function(v){if(!supported[v])return;try{localStorage.setItem(STORAGE_KEY,v);}catch(e){}walk(document.body);},getLanguage:lang,refresh:function(){walk(document.body);},translate:function(v){return lang()===DEFAULT_LANG?v:translated(v);}};
+  window.MainI18n={setLanguage:function(v){if(!supported[v])return;try{localStorage.setItem(STORAGE_KEY,v);}catch(e){}walk(document.body);},getLanguage:lang,refresh:function(){walk(document.body);},translate:function(v){return lang()===DEFAULT_LANG?v:translated(v);},sourceText:sourceText};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

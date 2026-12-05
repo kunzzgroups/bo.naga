@@ -67,7 +67,8 @@
 - 币种：BO 用 `currency-runtime.js`（会把页面文字 MYR/RM 改写），Main 用 `main-currency-runtime.js`。
 - 通知：`livechat-global-notification.js`（Firestore `conversations` 监听）、`operation-global-notification.js`（1 秒轮询钱包请求，仅一个 leader 标签页）；Firebase 只用于客服。
 - 日期范围：`bo-date-range.js`（BO，ID 配对写死）、`main-exec-date-range.js`（`MAIN_DATE_RANGE`）、另有 2 个分叉和约 18 个页面脚本自带预设；所有日期筛选默认打开“今天”。
-- Main 面板中文：`main-i18n.js` + `main-i18n-translations.js`（`localStorage.bo_main_language`）；BO 外壳没有 UI 多语言；CMS 内容翻译走 `dynamic-translation.js`（`data-translation-ref-type`）。
+- 界面中文（Main 面板 + 全部 107 个 BO 外壳页 + `login.html`）：`main-i18n.js` + `main-i18n-translations.js`（`localStorage.bo_main_language`，三处共用一个语言设置）。按**文本节点/placeholder/title/aria-label 精确匹配**（先 trim，再折叠内部空白）替换，字典里 BO 部分在文件末尾的 `Object.assign` 段。
+  陷阱：任何“文字不对就写回英文”的 MutationObserver 都会和它互相改写、整页卡死（`bo-account-chip.js` 的角色名就踩过）→ 比较时要认可译文：`MainI18n.translate(英文)` 等于当前文字就算对（`bo-account-chip.js` 的 `roleIsShown`），或用 `MainI18n.sourceText(el)` 取英文原文比较；main-i18n 另有每元素 50 次/任务的防死循环兜底；按按钮文字判断类型的代码同理（`bo-ui-standard.js` 已改）。Agent 门户没有接入。CMS 内容翻译走 `dynamic-translation.js`（`data-translation-ref-type`）。
 - `bo-ui-standard.js` 会重定义 `window.alert` / `BO_DIALOG`，并按文字给按钮自动加 `.bo-ui-button*` 类（样式要同时命名两个类）。
 
 ## 5. 业务约定（改数字相关逻辑前看）

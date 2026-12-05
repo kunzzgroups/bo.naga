@@ -50,6 +50,14 @@
     })(el);
     return String(text||el.value||'').replace(/\s+/g,' ').trim();
   }
+  /* Button KIND is decided from the English source text. With the Chinese UI on, main-i18n.js
+     has already rewritten "Save" to "保存" by the time a late-rendered button is scanned, and a
+     Chinese label matches none of the save|delete|search patterns below. Width measuring keeps
+     using visibleText(), because that is what is actually painted. */
+  function sourceText(el){
+    try{ if(window.MainI18n && typeof window.MainI18n.sourceText==='function') return window.MainI18n.sourceText(el); }catch(e){}
+    return visibleText(el);
+  }
 
   /* Cheap fingerprint of the text a control is sized from. The observer at the bottom hears
      EVERY insertion a page makes, so the same select is reached again and again while a page
@@ -70,7 +78,7 @@
   }
 
   function buttonKind(button){
-    const key=(visibleText(button)+' '+(button.id||'')+' '+(button.className||'')).toLowerCase();
+    const key=(sourceText(button)+' '+(button.id||'')+' '+(button.className||'')).toLowerCase();
     if(/\b(reset|clear|today)\b|resetbtn|resetbutton|clearfilters/.test(key)) return 'reset';
     if(/\b(search|apply|filter)\b|searchbtn|searchbutton|applyfilters/.test(key)) return 'search';
     return 'other';
@@ -294,7 +302,7 @@
       return;
     }
     if(el.dataset.boUiButton==='1') return;
-    const text=visibleText(el);
+    const text=sourceText(el);
     const hasGraphic=!!el.querySelector('i,svg,img');
     const iconOnly=!text && (hasGraphic||el.getAttribute('aria-label')||el.getAttribute('title'));
     if(iconOnly){el.classList.add('bo-ui-icon-button');}
