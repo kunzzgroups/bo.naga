@@ -35,6 +35,34 @@ html body.sidebar-mini .main-language-switcher.is-sidebar > #boThemeToggle{width
 html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar > #boThemeToggle{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.10)!important;color:#fbbf24!important}
 html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:rgba(255,255,255,.08)!important;border-color:rgba(245,158,11,.40)!important}
 
+/* Tablet and up: language + theme read as ONE box (two halves, a short divider between them). Phones keep
+   the two separate boxes above. The divider is a background layer on the theme half (not a pseudo element:
+   the theme sheets already use #boThemeToggle's pseudos), so every background here is restated with it.
+   Hovering either half lights the whole outline; only the hovered half gets the lighter fill.
+   Collapsed rail (body.sidebar-mini): the halves stack, so the corners and the divider turn 90 degrees. */
+@media (min-width:768px){
+  html body .report-sidebar .main-language-switcher.is-sidebar > .main-language-btn{border-right-width:0!important;border-top-right-radius:0!important;border-bottom-right-radius:0!important}
+  /* The row's 8px gap is cancelled with a negative margin: a gap declaration on this shell selector belongs in
+     bo-shell.css, which Main and Agent pages do not load. */
+  html body .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle{margin:0 0 0 -8px!important;border-left-width:0!important;border-top-left-radius:0!important;border-bottom-left-radius:0!important;
+    background:linear-gradient(rgba(92,74,48,.16),rgba(92,74,48,.16)) left center/1px 22px no-repeat,rgba(255,255,255,.45)!important}
+  html body .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:linear-gradient(rgba(92,74,48,.16),rgba(92,74,48,.16)) left center/1px 22px no-repeat,rgba(255,255,255,.8)!important}
+  html body .report-sidebar .main-language-switcher.is-sidebar:has(> .main-language-btn:hover, > .main-language-btn[aria-expanded="true"], > #boThemeToggle:hover) > .main-language-btn,
+  html body .report-sidebar .main-language-switcher.is-sidebar:has(> .main-language-btn:hover, > .main-language-btn[aria-expanded="true"], > #boThemeToggle:hover) > #boThemeToggle{border-color:rgba(217,119,6,.35)!important}
+
+  html body.sidebar-mini .report-sidebar .main-language-switcher.is-sidebar > .main-language-btn{border-right-width:1px!important;border-bottom-width:0!important;border-radius:10px 10px 0 0!important}
+  html body.sidebar-mini .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle{margin:-8px 0 0!important;border-left-width:1px!important;border-top-width:0!important;border-radius:0 0 10px 10px!important;
+    background:linear-gradient(rgba(92,74,48,.16),rgba(92,74,48,.16)) center top/22px 1px no-repeat,rgba(255,255,255,.45)!important}
+  html body.sidebar-mini .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:linear-gradient(rgba(92,74,48,.16),rgba(92,74,48,.16)) center top/22px 1px no-repeat,rgba(255,255,255,.8)!important}
+
+  html[data-bo-theme="dark"] body .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle{background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) left center/1px 22px no-repeat,rgba(255,255,255,.04)!important}
+  html[data-bo-theme="dark"] body .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) left center/1px 22px no-repeat,rgba(255,255,255,.08)!important}
+  html[data-bo-theme="dark"] body.sidebar-mini .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle{background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) center top/22px 1px no-repeat,rgba(255,255,255,.04)!important}
+  html[data-bo-theme="dark"] body.sidebar-mini .report-sidebar .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:linear-gradient(rgba(255,255,255,.12),rgba(255,255,255,.12)) center top/22px 1px no-repeat,rgba(255,255,255,.08)!important}
+  html[data-bo-theme="dark"] body .report-sidebar .main-language-switcher.is-sidebar:has(> .main-language-btn:hover, > .main-language-btn[aria-expanded="true"], > #boThemeToggle:hover) > .main-language-btn,
+  html[data-bo-theme="dark"] body .report-sidebar .main-language-switcher.is-sidebar:has(> .main-language-btn:hover, > .main-language-btn[aria-expanded="true"], > #boThemeToggle:hover) > #boThemeToggle{border-color:rgba(245,158,11,.40)!important}
+}
+
 /* "Show [10] entries": the two labels are bare text nodes in a flex row. English words never
    break, but Chinese breaks between any two characters, so a tight footer stacked 显示 / 条记录
    one character per line (agent reports). Keep the whole control on one line, in every shell. */
