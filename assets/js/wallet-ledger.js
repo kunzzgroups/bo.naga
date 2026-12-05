@@ -606,17 +606,17 @@
         <td>${dtCell(r.postedAt || r.posted_at || r.completedAt || r.approvedAt)}</td>
         <td>${esc(r.username || '-')}</td>
         <td>${esc(r.providerCode || '-')}</td>
-        <td><span class="status-pill ledger-type-chip">${esc(r.ledgerType || '-')}</span></td>
+        <td><span class="status-pill ledger-type-chip" data-i18n-code>${esc(r.ledgerType || '-')}</span></td>
         <td class="ledger-amt ${amtClass(amt)}">${money(amt)}</td>
         <td class="ledger-amt">${money(r.beforeBalance)}</td>
         <td class="ledger-amt">${money(r.afterBalance)}</td>
         <td class="detail-cell" title="${esc(r.gameCode || '-')}"><div class="detail-clamp">${esc(r.gameCode || '-')}</div></td>
         <td>${esc(r.createdBy || r.adjustedBy || '-')}</td>
         <td>${esc(r.approvedBy || r.reviewedBy || '-')}</td>
-        <td class="detail-cell" title="${esc(r.reasonCode || r.reason || '-')}"><div class="detail-clamp">${esc(r.reasonCode || r.reason || '-')}</div></td>
+        <td class="detail-cell" title="${esc(r.reasonCode || r.reason || '-')}"><div class="detail-clamp" data-i18n-code>${esc(r.reasonCode || r.reason || '-')}</div></td>
         <td class="detail-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div></td>
         <td class="detail-cell" title="${esc(r.remark || '-')}"><div class="detail-clamp">${esc(r.remark || '-')}</div></td>
-        <td><span class="status-pill ${statusCls}">${esc(status)}</span></td>
+        <td><span class="status-pill ${statusCls}" data-i18n-code>${esc(status)}</span></td>
       </tr>`;
     }).join('');
     totalPages = Number(pagination && pagination.totalPages) || 1;

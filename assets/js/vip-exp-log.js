@@ -263,8 +263,8 @@
     const mobile=x.mobile?`<small>${esc(x.mobile)}</small>`:'';
     return `<tr>
       <td><span class="vip-log-datetime" title="${dt.title}"><span class="vip-log-date">${dt.day}</span><span class="vip-log-time">${dt.time}</span></span></td>
-      <td class="vip-log-member"><b>${esc(x.username||('ID '+x.memberId))}</b>${mobile}</td>
-      <td><span class="vip-source-pill">${esc(x.sourceType||'—')}</span></td>
+      <td class="vip-log-member"><b>${x.username?esc(x.username):`<span>ID</span> ${esc(x.memberId)}`}</b>${mobile}</td>
+      <td><span class="vip-source-pill" data-i18n-code>${esc(x.sourceType||'—')}</span></td>
       <td class="${pos?'vip-exp-positive':'vip-exp-negative'}">${pos?'+':''}${change.toLocaleString()}</td>
       <td class="vip-log-num">${Number(x.balanceBefore||0).toLocaleString()}</td>
       <td class="vip-log-num">${Number(x.balanceAfter||0).toLocaleString()}</td>

@@ -189,7 +189,7 @@
     if(!s||s==='-')return emptyCell();
     /* Deposit Approval status-pill recipe: bare = amber, .active = in, .off = out. */
     const kind=/OUT/i.test(s)?'off':/IN/i.test(s)?'active':'';
-    return `<span class="status-pill ${kind}">${esc(s)}</span>`;
+    return `<span class="status-pill ${kind}" data-i18n-code>${esc(s)}</span>`;
   }
   function moneyCell(v,{signed=false}={}){
     if(v==null||v===''||v==='-')return emptyCell();
@@ -201,6 +201,8 @@
     if(key==='createdAt'||key==='postedAt')return dtCell(v);
     if(key==='remark')return remarkCell(v);
     if(key==='ledgerType')return typeCell(v);
+    /* Backend codes: main-i18n renders a code it does not know word by word in zh-CN. */
+    if(key==='walletBucket'||key==='reasonCode'){const t=textCell(v);return t.indexOf('tr-empty')>=0?t:`<span data-i18n-code>${t}</span>`;}
     if(key==='amount')return moneyCell(v,{signed:true});
     if(key==='beforeBalance'||key==='afterBalance')return moneyCell(v);
     if(key==='id'||key==='memberId'){

@@ -71,6 +71,14 @@
     /* Agent portal (agent-portal.js) strings built around a name or an amount. */
     m=trim.match(/^Good (morning|afternoon|evening), (.+)!(\s*👋)?$/);
     if(m) return {morning:'早上好',afternoon:'下午好',evening:'晚上好'}[m[1]]+'，'+(m[2]==='Agent'?'代理':m[2])+'！'+(m[3]?'👋':'');
+    /* Log tables. VIP tier keys and the backend's upgrade remark ("LEVEL-platinum",
+       "VIP tier upgrade reward to Platinum"); tier names outside TIER_CN stay as they are. */
+    m=trim.match(/^LEVEL-([A-Za-z0-9_]+)$/); if(m) return '等级：'+(TIER_CN[m[1].toLowerCase()]||m[1]);
+    m=trim.match(/^VIP tier upgrade reward to (.+)$/); if(m) return 'VIP 升级奖励：'+(TIER_CN[m[1].toLowerCase()]||m[1]);
+    m=trim.match(/^Today (\d{1,2}:\d{2}(?::\d{2})?)$/); if(m) return '今天 '+m[1];
+    m=trim.match(/^Yesterday (\d{1,2}:\d{2}(?::\d{2})?)$/); if(m) return '昨天 '+m[1];
+    m=trim.match(/^([\d,]+) Records?$/); if(m) return m[1]+' 条记录';
+    m=trim.match(/^(\d+) selected$/); if(m) return '已选 '+m[1]+' 项';
     /* Agent header clock (renderAgentHeaderClock, rewritten every second):
        "Asia/Kuala_Lumpur · 05 Dec 2026 20:38:43". Zone names follow timezone-setting.html's options. */
     m=trim.match(/^([A-Za-z]+(?:\/[A-Za-z_+-]+)+|UTC)\s*·\s*(\d{1,2} [A-Z][a-z]{2} \d{4}) (\d{1,2}:\d{2}(?::\d{2})?)$/);
@@ -221,6 +229,7 @@
     [/^View (.+) transactions$/, '查看 $1 交易'],
     [/^View (.+) detail$/, '查看 $1 明细']
   ];
+  var TIER_CN={bronze:'青铜',silver:'白银',gold:'黄金',platinum:'铂金',diamond:'钻石',normal:'普通',vip:'VIP'};
   var ZONE_CN={'Asia/Kuala_Lumpur':'吉隆坡','Asia/Singapore':'新加坡','Asia/Manila':'马尼拉','Asia/Hong_Kong':'香港','Asia/Bangkok':'曼谷','Asia/Jakarta':'雅加达','Asia/Shanghai':'北京','UTC':'UTC'};
   var MONTH_NO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
   var MON='(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
@@ -275,10 +284,30 @@
     removed:'已移除',added:'已添加',enabled:'已启用',disabled:'已停用',activated:'已启用',
     deactivated:'已停用',approved:'已批准',rejected:'已拒绝',settled:'已结算',paid:'已付款',
     recorded:'已记录',adjusted:'已调整',reversed:'已冲正',carried:'已结转',synced:'已同步',
-    imported:'已导入',exported:'已导出',reset:'已重置',changed:'已更改',failed:'失败'
+    imported:'已导入',exported:'已导出',reset:'已重置',changed:'已更改',failed:'失败',
+    /* Log tables (VIP reward / EXP, wallet ledger, operation logs, provider API calls, rebate). */
+    upgrade:'升级',bonus:'红利',daily:'每日',weekly:'每周',monthly:'每月',birthday:'生日',step:'阶梯',
+    rebate:'返水',first:'首次',deposit:'存款',login:'登录',valid:'有效',bet:'投注',registration:'注册',
+    register:'注册',manual:'手动',promotion:'优惠',promo:'优惠',admin:'管理员',withdraw:'提款',
+    withdrawal:'提款',bulk:'批量',referral:'推荐',reward:'奖励',transfer:'转账',topup:'充值',
+    credit:'入账',correction:'更正',player:'玩家',list:'列表',get:'获取',pull:'拉取',log:'日志',
+    approve:'批准',reject:'拒绝',adjust:'调整',member:'会员',user:'用户',rule:'规则',display:'显示',
+    security:'安全',setting:'设置',settings:'设置',view:'查看',frontend:'前台',category:'分类',
+    approval:'审批',operation:'操作',only:'仅',higher:'较高',vip:'VIP',extra:'额外',unknown:'未知',
+    fishing:'捕鱼',lottery:'彩票',arcade:'街机',egame:'电子游戏',result:'结果',launch:'启动',
+    maintenance:'保级',level:'等级',to:'至',win:'赢',lose:'输',refund:'退款',rollback:'回滚',
+    cancel:'取消',claim:'领取',locked:'已锁定',calculated:'已计算',available:'可用',credited:'已入账',
+    cancelled:'已取消',canceled:'已取消',completed:'已完成',pending:'待处理',done:'已完成',
+    settle:'结算',skipped:'已跳过',forfeited:'已没收',success:'成功',casino:'娱乐场'
   };
   function codeWords(text){
-    var trim=String(text).trim(); if(!/^[A-Z][A-Z0-9_ ]*$/.test(trim)) return text;
+    var trim=String(text).trim();
+    /* A code some pages print in Title Case ("Update Admin", Main security) is taken only when
+       every word is known, so a short English phrase is never half translated. */
+    if(!/^[A-Z][A-Z0-9_ ]*$/.test(trim)){
+      if(!/^[A-Z][a-z0-9]*( [A-Z][a-z0-9]*){0,4}$/.test(trim)) return text;
+      if(!trim.split(' ').every(function(w){ return CODE_WORDS[w.toLowerCase()]!=null; })) return text;
+    }
     var out='', hit=false;
     trim.split(/[\s_]+/).forEach(function(w){
       var zh=CODE_WORDS[w.toLowerCase()];
@@ -286,6 +315,13 @@
       else out+=(out?' ':'')+w+' ';
     });
     return hit ? String(text).replace(trim,out.trim()) : text;
+  }
+  /* The rounded dropdown (reports.js) draws its button and menu items next to the <select>, inside
+     .rounded-select-wrap, so a select marked [data-i18n-code] marks its drawn copy too. */
+  function inCodeZone(p){
+    if(p.closest('[data-i18n-code]')) return true;
+    var w=p.closest('.rounded-select-wrap');
+    return !!(w && w.querySelector(':scope > select[data-i18n-code]'));
   }
   function textNode(n){
     var p=n.parentElement;if(skip(p))return;
@@ -303,7 +339,7 @@
       if(lastRendered!==undefined && current!==lastRendered) originalText.set(n,current);
     }
     var base=originalText.get(n), next=lang()===DEFAULT_LANG?base:translated(base);
-    if(next===base && lang()!==DEFAULT_LANG && p.closest('[data-i18n-code]')) next=codeWords(base);
+    if(next===base && lang()!==DEFAULT_LANG && inCodeZone(p)) next=codeWords(base);
     if(current!==next){
       if(overLimit(p)){originalText.set(n,current);yieldedText.add(n);renderedText.set(n,current);return;}
       n.nodeValue=next;
