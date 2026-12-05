@@ -567,13 +567,19 @@
     if(!runtime||!isViewerMain(BO_AUTH.user()||{}))return;
     await runtime.load();
     if(!runtime.state.nativeAccounting)return;
-    const panel=document.querySelector('.mad-filter-bar');
-    if(!panel||panel.querySelector('[data-native-credit-unit]'))return;
-    const label=document.createElement('label');label.dataset.nativeCreditUnit='1';label.className='mad-filter-field';
-    label.append(document.createTextNode('Credit currency '));
-    const select=document.createElement('select');select.className='form-select form-select-sm mre-currency-select';
+    /* Inside the search group (.mad-filters), not appended to .mad-filter-bar: that bar is a 3-track
+       grid (pills · filters · actions), so a 4th child dropped to its own row, and with
+       .mad-filter-field{display:contents} its label text and select became two grid cells - the select
+       stretched across the whole 1fr track and its open list covered the first table row. */
+    const bar=document.querySelector('.mad-filter-bar');
+    if(!bar||bar.querySelector('[data-native-credit-unit]'))return;
+    const host=bar.querySelector('.mad-filters')||bar;
+    const label=document.createElement('label');label.dataset.nativeCreditUnit='1';label.className='mad-filter-field mad-credit-unit';
+    const text=document.createElement('span');text.className='mad-credit-unit-label';text.textContent='Credit currency';
+    const select=document.createElement('select');select.className='mad-select mre-currency-select';
+    select.setAttribute('aria-label','Credit currency');
     for(const r of runtime.state.rates.filter(r=>Number(r.status??1)===1)){const o=document.createElement('option');o.value=r.currencyCode;o.textContent=r.currencyCode;select.append(o);}
-    select.value=runtime.code();label.append(select);panel.append(label);
+    select.value=runtime.code();label.append(text,select);host.append(label);
   }
   async function loadAdmins(){
     if(!tbody) return;
