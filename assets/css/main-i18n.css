@@ -4,7 +4,8 @@
    main-i18n.js mount(). Main and Agent pages do not link bo-shell.css, so the row is styled here,
    on the switcher's own classes only (no shell selector, so check-shell-drift stays clean).
    The theme sheets paint sidebar buttons with !important, hence the same here. */
-html body .main-language-switcher.is-sidebar{display:block;position:relative;flex:0 0 auto;padding:0 10px 8px;margin:0}
+html body .main-language-switcher.is-sidebar{display:flex;align-items:stretch;gap:8px;position:relative;flex:0 0 auto;padding:0 10px 8px;margin:0}
+html body .main-language-switcher.is-sidebar > .main-language-btn{flex:1 1 auto;min-width:0}
 html body .main-language-switcher.is-sidebar .main-language-btn{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%!important;height:40px!important;min-height:0!important;margin:0!important;padding:0 12px!important;border:1px solid rgba(92,74,48,.14)!important;border-radius:10px!important;background:rgba(255,255,255,.45)!important;box-shadow:none!important;color:#6b360c!important;font:700 13px/1 Inter,ui-sans-serif,"Segoe UI",system-ui,sans-serif!important;letter-spacing:normal!important;text-align:left;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
 html body .main-language-switcher.is-sidebar .main-language-btn > .bi-translate{flex:0 0 auto;font-size:16px;line-height:1;color:#b45309}
 html body .main-language-switcher.is-sidebar .main-language-current{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -15,6 +16,7 @@ html body .main-language-switcher.is-sidebar .main-language-btn[aria-expanded="t
 html body .main-language-switcher.is-sidebar .main-language-btn:focus-visible{outline:2px solid rgba(217,119,6,.55);outline-offset:2px}
 html body .main-language-switcher.is-sidebar .main-language-menu{min-width:0;z-index:10060} /* fixed; position set by main-i18n.js place() */
 /* Collapsed rail (72px, body.sidebar-mini): icon only; the menu opens as a fixed popover beside it. */
+html body.sidebar-mini .main-language-switcher.is-sidebar{flex-direction:column}
 html body.sidebar-mini .main-language-switcher.is-sidebar .main-language-btn{justify-content:center;padding:0!important}
 html body.sidebar-mini .main-language-switcher.is-sidebar .main-language-current,
 html body.sidebar-mini .main-language-switcher.is-sidebar .main-language-caret{display:none}
@@ -23,6 +25,15 @@ html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar .main-languag
 html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar .main-language-btn > .bi-translate{color:#fbbf24}
 html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar .main-language-btn:hover,
 html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar .main-language-btn[aria-expanded="true"]{background:rgba(255,255,255,.08)!important;border-color:rgba(245,158,11,.40)!important}
+/* The dark-mode switch, moved into this row by main-i18n.js adoptTheme(): same box as the language
+   button. ID-level selectors because the topbar theme sheets paint .bo-theme-btn with !important. */
+html body .main-language-switcher.is-sidebar > #boThemeToggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;border:1px solid rgba(92,74,48,.14)!important;border-radius:10px!important;background:rgba(255,255,255,.45)!important;box-shadow:none!important;color:#b45309!important;font-size:16px!important;line-height:1!important;cursor:pointer;transform:none!important;transition:background-color .15s ease,border-color .15s ease}
+html body .main-language-switcher.is-sidebar > #boThemeToggle [data-theme-icon][hidden]{display:none!important}
+html body .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:rgba(255,255,255,.8)!important;border-color:rgba(217,119,6,.35)!important}
+html body .main-language-switcher.is-sidebar > #boThemeToggle:focus-visible{outline:2px solid rgba(217,119,6,.55);outline-offset:2px}
+html body.sidebar-mini .main-language-switcher.is-sidebar > #boThemeToggle{width:100%!important;flex:0 0 40px!important}
+html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar > #boThemeToggle{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.10)!important;color:#fbbf24!important}
+html[data-bo-theme="dark"] body .main-language-switcher.is-sidebar > #boThemeToggle:hover{background:rgba(255,255,255,.08)!important;border-color:rgba(245,158,11,.40)!important}
 
 /* "Show [10] entries": the two labels are bare text nodes in a flex row. English words never
    break, but Chinese breaks between any two characters, so a tight footer stacked 显示 / 条记录
