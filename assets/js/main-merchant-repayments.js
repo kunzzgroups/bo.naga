@@ -181,7 +181,7 @@
           </label>
         </td>
         <td>${esc(x.month || '—')}</td>
-        <td><div class="mprd-merchant">${esc(x.counterpartyName || 'Merchant')}<small>${esc(x.counterpartyType || 'Merchant')}</small></div></td>
+        <td><div class="mprd-merchant">${esc(x.counterpartyName || 'Merchant')}<small>Merchant</small></div></td>
         <td><span class="mprd-status ${st === 'Open' ? 'is-open' : ''}">${esc(st)}</span></td>
         <td class="num">${money(x.totalDue)}</td>
         <td class="num">${money(x.paidAmount)}</td>

@@ -1,4 +1,7 @@
 (function(){
+  /* Menu type pill: 'Page' means a page menu item. The Main zh-CN dictionary maps 'Page' to the
+     pagination word, so this label is chosen here and skipped by the runtime. */
+  function pageTypeLabel(){ try{ return window.MainI18n && window.MainI18n.getLanguage()==='zh-CN' ? '页面' : 'Page'; }catch(e){ return 'Page'; } }
   /* A swap re-runs this file; the router replays the DOMContentLoaded block below, so the two
      delegated listeners inside it (row edit/delete/expand and the keyboard expand) were added
      again on each entry. Release the previous run's bindings first. */
@@ -239,7 +242,7 @@
     const parentCell=isChild
       ? `<span class="menu-parent-chip">${esc(parentTitle||groupName(m.parentKey))}</span>`
       : `<span class="menu-parent-chip top">Top-level</span>`;
-    const typePill=isChild?'':'<span class="menu-type-pill item">Page</span>';
+    const typePill=isChild?'':'<span class="menu-type-pill item" data-main-i18n-skip>'+pageTypeLabel()+'</span>';
     return `<tr class="menu-row-item${isChild?' menu-row-child':''}" data-parent-key="${esc(m.parentKey||'')}">
       <td>${menuNameCell({
         icon:m.icon||'bi-circle',
@@ -316,7 +319,7 @@
     roots.forEach(node=>{
       if(node.kind==='item'){
         const m=node.menu;
-        cards.push(`<article class="member-mobile-card menu-mobile-card"><div class="member-card-head"><div class="menu-name-cell"><i class="bi ${esc(m.icon||'bi-circle')}"></i><div><strong>${esc(m.title)}</strong><small>${esc(m.menuKey)}</small></div><span class="menu-type-pill item">Page</span></div>${statusPill(m.status)}</div><div class="member-card-grid"><div><span>Page URL</span><b>${esc(m.url)}</b></div><div><span>Parent</span><b>Top-level</b></div><div><span>Sort</span><b>${readSort(m.sortOrder,0)}</b></div></div><div class="d-flex gap-2"><button class="clean-btn flex-grow-1" data-edit-menu="${esc(m.id)}"><i class="bi bi-pencil-square"></i> Edit</button><button class="clean-btn danger" data-delete-menu="${esc(m.id)}"><i class="bi bi-trash3"></i></button></div></article>`);
+        cards.push(`<article class="member-mobile-card menu-mobile-card"><div class="member-card-head"><div class="menu-name-cell"><i class="bi ${esc(m.icon||'bi-circle')}"></i><div><strong>${esc(m.title)}</strong><small>${esc(m.menuKey)}</small></div><span class="menu-type-pill item" data-main-i18n-skip>${pageTypeLabel()}</span></div>${statusPill(m.status)}</div><div class="member-card-grid"><div><span>Page URL</span><b>${esc(m.url)}</b></div><div><span>Parent</span><b>Top-level</b></div><div><span>Sort</span><b>${readSort(m.sortOrder,0)}</b></div></div><div class="d-flex gap-2"><button class="clean-btn flex-grow-1" data-edit-menu="${esc(m.id)}"><i class="bi bi-pencil-square"></i> Edit</button><button class="clean-btn danger" data-delete-menu="${esc(m.id)}"><i class="bi bi-trash3"></i></button></div></article>`);
         return;
       }
       const collapsed=isGroupCollapsed(node.groupKey);

@@ -67,6 +67,8 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
   const PAGE_SIZE = 10;
   let pageSize = PAGE_SIZE;
   let autoPageSize = null;
+  /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
+  let autoPageSizeProvisional = false;
 
   function isAutoPageSize(value){
     const v = String(value == null ? '-' : value).trim();
@@ -76,7 +78,8 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
   function measureAutoPageSize(){
     if(!tableScroll) return PAGE_SIZE;
     const head = tableWrap && tableWrap.querySelector('.mas-table-head');
-    const sample = tableScroll.querySelector('tbody tr:not(.mad-empty) td');
+    const sample = tableScroll.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty)) td');
+    autoPageSizeProvisional = !sample;
     const rowHeight = sample ? Math.max(36, Math.round(sample.closest('tr').getBoundingClientRect().height)) : 44;
     const available = tableWrap
       ? Math.max(0, Math.floor(tableWrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0))
@@ -114,6 +117,13 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
     const natural = rows.reduce((sum, tr) => sum + Math.ceil(tr.getBoundingClientRect().height), 0);
     const rowH = Math.max(36, Math.round(natural / rows.length) || 44);
     /* Painted rows overflow the box (measurement drift / borders) — drop one and re-render. */
+    if(autoPageSizeProvisional && autoPageSize != null){
+      /* The first fit had no data row to sample; the fit depends only on the panel and row height, so
+         this lands on the same number on the next pass and cannot loop (the flag is cleared first). */
+      autoPageSizeProvisional = false;
+      const fit = Math.max(3, Math.min(200, Math.floor(avail / (natural / rows.length)) || autoPageSize));
+      if(fit !== autoPageSize){ autoPageSize = fit; renderTable(); return; }
+    }
     if(natural > avail + 1 && autoPageSize != null && autoPageSize > 3){
       autoPageSize = Math.max(3, autoPageSize - 1);
       renderTable();
@@ -382,15 +392,19 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
     return changes;
   }
 
+  /* Audit subtitles are one joined text node, so the runtime cannot translate their pieces;
+     the fixed words and known field labels are chosen here. */
+  function zhOn(){ try{ return !!(window.MainI18n && window.MainI18n.getLanguage()==='zh-CN'); }catch(e){ return false; } }
+  function uiLabel(label){ return zhOn() ? window.MainI18n.translate(label) : label; }
   function formatChangeBits(changes, limit){
     const max = limit || 3;
     const bits = changes.slice(0, max).map(c => {
-      const label = displayKey(c.key);
+      const label = uiLabel(displayKey(c.key));
       if(c.kind === 'add') return label + ': ' + shortVal(c.to);
-      if(c.kind === 'remove') return label + ' removed';
+      if(c.kind === 'remove') return label + (zhOn() ? ' 已移除' : ' removed');
       return label + ': ' + shortVal(c.from, 20) + ' → ' + shortVal(c.to, 20);
     });
-    if(changes.length > max) bits.push('+' + (changes.length - max) + ' more');
+    if(changes.length > max) bits.push(zhOn() ? '另有 ' + (changes.length - max) + ' 项' : '+' + (changes.length - max) + ' more');
     return bits.join(' · ');
   }
 
@@ -440,7 +454,7 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
       if(bits.length){
         const verb = actionVerb(row.action);
         if(/^(Created|Deleted|Suspended|Activated)/.test(verb)) return verb + ' · ' + bits.join(' · ');
-        if(verb === 'Updated') return 'Set ' + bits.join(' · ');
+        if(verb === 'Updated') return (zhOn() ? '设置 ' : 'Set ') + bits.join(' · ');
         return bits.join(' · ');
       }
     }

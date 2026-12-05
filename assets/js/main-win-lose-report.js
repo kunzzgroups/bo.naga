@@ -30,7 +30,7 @@
     const wrap = document.querySelector('.wl-scroll-table');
     if(!wrap) return 10;
     const head = wrap.querySelector('thead');
-    const sample = wrap.querySelector('tbody tr:not(.mad-empty):not(.wl-total)');
+    const sample = wrap.querySelector('tbody tr:not(.mad-empty):not(.wl-total):not(:has(> td.mad-empty))');
     const rowHeight = sample ? Math.max(36, Math.round(sample.getBoundingClientRect().height)) : 52;
     /* The totals <tfoot> is sticky inside the scroller and part of what the panel shows: leave its height out of the room for rows (it was not, so the
        last fitted row sat under it and the scroller grew a vertical bar in the `-` mode). */

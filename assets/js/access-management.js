@@ -900,7 +900,7 @@
     if(already){
       const roleEl = link.querySelector('[data-admin-role]');
       const nextRole = viewerRoleLabel();
-      if(roleEl && roleEl.textContent !== nextRole) roleEl.textContent = nextRole;
+      if(roleEl && roleEl.textContent !== nextRole && !(window.MainI18n && roleEl.textContent === window.MainI18n.translate(nextRole))) roleEl.textContent = nextRole;
       return;
     }
 

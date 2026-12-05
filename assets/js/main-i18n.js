@@ -6,7 +6,9 @@
   var originalText=new WeakMap(), originalAttrs=new WeakMap();
   var renderedText=new WeakMap(), renderedAttrs=new WeakMap();
   var busy=false, observer=null;
-  var OBSERVER_OPTIONS={childList:true,subtree:true,characterData:true};
+  /* attributes: scripts re-set title/data-tip on timers (topbar profile, action icons) without any
+     childList change, so attribute writes are watched too. */
+  var OBSERVER_OPTIONS={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','data-tip']};
   function lang(){ try{return localStorage.getItem(STORAGE_KEY)||DEFAULT_LANG;}catch(e){return DEFAULT_LANG;} }
   function dict(){return (window.MAIN_I18N_TRANSLATIONS||{})[lang()]||{};}
   function translated(value){
@@ -19,9 +21,9 @@
        key: collapse inner whitespace the way the dictionary keys were written. */
     var flat=trim.replace(/\s+/g,' ');
     if(flat!==trim){ hit=d[flat]; if(hit!=null) return raw.replace(trim,hit); trim=flat; }
-    var m=trim.match(/^Showing\s+(\d+)\s+to\s+(\d+)\s+of\s+(\d+)\s+(?:results|entries)$/i);
+    var m=trim.match(/^Showing\s+([\d,]+)\s+to\s+([\d,]+)\s+of\s+([\d,]+)\s+(?:results|entries)$/i);
     if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 条记录';
-    m=trim.match(/^Showing\s+(\d+)\s+(?:results|entries)$/i);
+    m=trim.match(/^Showing\s+([\d,]+)\s+(?:results|entries)$/i);
     if(m) return '显示 '+m[1]+' 条记录';
     m=trim.match(/^(\d+)\s*\/\s*page$/i); if(m) return m[1]+' / 页';
     m=trim.match(/^Page\s+(\d+)\s+of\s+(\d+)$/i); if(m) return '第 '+m[1]+' 页，共 '+m[2]+' 页';
@@ -32,13 +34,13 @@
     m=trim.match(/^Synced\s+(\d+)\s+(?:hrs?|hours?)\s+ago$/i); if(m) return m[1]+' 小时前已同步';
     m=trim.match(/^(Active|Enabled|Suspended|Pending|Approved|Rejected|All)\s*\((\d+)\)$/i);
     if(m){var labels={active:'启用',enabled:'启用',suspended:'已暂停',pending:'待处理',approved:'已批准',rejected:'已拒绝',all:'全部'};return labels[m[1].toLowerCase()]+' ('+m[2]+')';}
-    m=trim.match(/^Showing\s+(\d+)\s+to\s+(\d+)\s+of\s+(\d+)\s+(administrators|merchants|providers)$/i);
+    m=trim.match(/^Showing\s+([\d,]+)\s+to\s+([\d,]+)\s+of\s+([\d,]+)\s+(administrators|merchants|providers)$/i);
     if(m){var nouns={administrators:'个管理员',merchants:'个商户',providers:'个供应商'};return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' '+nouns[m[4].toLowerCase()];}
-    m=trim.match(/^Showing\s+(\d+)\s+to\s+(\d+)\s+of\s+(\d+)\s+records$/i);
+    m=trim.match(/^Showing\s+([\d,]+)\s+to\s+([\d,]+)\s+of\s+([\d,]+)\s+records$/i);
     if(m) return '显示 '+m[1]+' 至 '+m[2]+'，共 '+m[3]+' 条记录';
     m=trim.match(/^All\s+(.+)$/i);
     if(m && d[m[1]]) return '所有'+d[m[1]];
-    m=trim.match(/^Showing\s+(\d+)\s+of\s+(\d+)\s+(?:records|entries|results)$/i);
+    m=trim.match(/^Showing\s+([\d,]+)\s+of\s+([\d,]+)\s+(?:records|entries|results)$/i);
     if(m) return '显示 '+m[1]+' 条，共 '+m[2]+' 条记录';
     m=trim.match(/^([↑↓→])\s*(\S+)\s+vs\s+last\s+(\d+)\s+days?$/i);
     if(m) return m[1]+' '+m[2]+' 较前 '+m[3]+' 天';
@@ -57,8 +59,15 @@
     if(m) return '（第 '+m[1]+'–'+m[2]+' 天持平）';
     m=trim.match(/^Turnover & 消耗分数 · (\d+) providers? · ready for Excel$/);
     if(m) return '流水与消耗分数 · '+m[1]+' 个供应商 · 可导出 Excel';
-    m=trim.match(/^(.+?)\s+-\s+Select end date$/);
-    if(m && datesOnly(m[1])) return zhDates(m[1])+' - 请选择结束日期';
+    m=trim.match(/^(.+?)\s+([-–])\s+Select end date$/);
+    if(m && (datesOnly(m[1])||/^\d{2}\/\d{2}\/\d{4}$/.test(m[1]))) return zhDates(m[1])+' '+m[2]+' 请选择结束日期';
+    for(var i=0;i<PATTERNS.length;i++){
+      m=trim.match(PATTERNS[i][0]);
+      if(!m) continue;
+      var out=PATTERNS[i][1];
+      if(typeof out==='function'){ out=out(m,d); if(out==null) continue; return out; }
+      return trim.replace(PATTERNS[i][0],out);
+    }
     /* Dates the pages print in English ("05 Dec 2026", "05 Dec 2026 – 05 Dec 2026", "Dec 2026",
        "(05 Dec–07 Dec)", a bare "Dec" in a month grid). Only a string that is nothing but dates
        and punctuation is rewritten, so a sentence that happens to contain a date is left to the
@@ -66,6 +75,141 @@
     if(datesOnly(trim)) return zhDates(trim);
     return value;
   }
+  /* Sentence patterns: [regex, replacement]. A string replacement uses $1..; a function gets
+     (match, dict) and returns null to fall through. Patterns whose captured part is itself a UI
+     word look it up in the dictionary and only fire when it is known, so a name or other data in
+     that position is never half-translated. First match wins; keep the specific ones first. */
+  function known(d,s){
+    if(d[s]!=null) return d[s];
+    /* metric keys ("turnover") and audit entity codes ("ADMIN USER") reach the UI raw. */
+    var title=String(s).toLowerCase().replace(/_/g,' ').replace(/(^|\s)\w/g,function(c){return c.toUpperCase();});
+    return d[title]!=null ? d[title] : null;
+  }
+  var PATTERNS=[
+    /* Audit target "ADMIN USER: #30" (entity code + id). */
+    [/^([A-Z][A-Z _]+): #(\d+)$/, function(m,d){ var t=known(d,m[1]); return t==null?null:t+'：#'+m[2]; }],    /* DB menu titles with a number prefix: "2. Bussiness", "1.2 Win/Lose Report". */
+    [/^(\d+\.(?:\d+\.?)*)\s+(.+)$/, function(m,d){ var t=known(d,m[2]); return t==null?null:m[1]+' '+t; }],
+    [/^Account settings - (.+), (.+)$/, function(m,d){ return '账户设置 - '+m[1]+'，'+(known(d,m[2])||m[2]); }],
+    [/^Clear player data for (.+)$/, '清除 $1 的玩家数据'],
+    [/^View detail: (.+)$/, '查看详情：$1'],
+    /* Rail/card titles "name - role" and similar "X - <known word>". */
+    [/^(.+) - (.+)$/, function(m,d){ var t=known(d,m[2]); return t==null?null:m[1]+' - '+t; }],
+    [/^(.+) \(Owner\)$/, '$1（所有者）'],
+    [/^(.+) \(current\)$/, function(m,d){ return (known(d,m[1])||m[1])+'（当前）'; }],
+    [/^(.+) Detail$/, function(m,d){ var t=known(d,m[1]); return t==null?null:t+'详情'; }],
+    [/^(.+) Settlement$/, function(m,d){ var t=known(d,m[1]); return t==null?null:t+'结算'; }],
+    [/^(Created|Deleted|Suspended|Activated) · (.+)$/, function(m,d){ return (known(d,m[1])||m[1])+' · '+m[2]; }],
+    [/^(.+) · ([\d,]+) merchants?$/, function(m,d){ return (known(d,m[1])||m[1])+' · '+m[2]+' 个商户'; }],
+    [/^Tier 1 Enterprise · ([\d,]+) providers?$/, '一级企业 · $1 个供应商'],
+    [/^Tier 2 Premium · ([\d,]+) providers?$/, '二级高级 · $1 个供应商'],
+    [/^Tier 3 Standard · ([\d,]+) providers?$/, '三级标准 · $1 个供应商'],
+    [/^White Label VIP · ([\d,]+) providers?$/, '白标 VIP · $1 个供应商'],
+    [/^(.+) · ([\d,]+) providers?$/, function(m,d){ var t=known(d,m[1]); return t==null?null:t+' · '+m[2]+' 个供应商'; }],
+    [/^Synced (\d+)s ago$/, '$1 秒前已同步'],
+    [/^Synced (\d+)m ago$/, '$1 分钟前已同步'],
+    [/^Synced (\d+)h ago$/, '$1 小时前已同步'],
+    [/^Set a new password for (.+)\.$/, '为 $1 设置新密码。'],
+    [/^Delete (\d+) administrator accounts\?$/, '确定删除 $1 个管理员账户吗？'],
+    [/^(\d+) administrators deleted successfully$/, '已成功删除 $1 个管理员'],
+    [/^Menu #(\d+)$/, '菜单 #$1'],
+    [/^Role #(\d+)$/, '角色 #$1'],
+    [/^\+(\d+) more$/, '另有 $1 项'],
+    [/^\((\d+) active admins\)$/, '（$1 个活跃管理员）'],
+    [/^(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?|—) by (.+)$/, '$1 · 由 $2 创建'],
+    [/^(\d+) \/ (\d+) Selected$/, '已选择 $1 / $2'],
+    [/^Configured with (\d+) permissions? assigned\.$/, '已配置 $1 项权限。'],
+    [/^Showing ([\d,]+) to ([\d,]+) of ([\d,]+) filtered records \(([\d,]+) total\)$/, '显示 $1 至 $2，共 $3 条筛选记录（总计 $4 条）'],
+    [/^Showing all ([\d,]+) merchants$/, '显示全部 $1 个商户'],
+    [/^SHA-256 (\S+) · computed in your browser from this payload$/, 'SHA-256 $1 · 由浏览器根据此数据在本地计算'],
+    [/^Delete merchant "(.+)"\? This cannot be undone\.$/, '删除商户“$1”？此操作无法撤销。'],
+    [/^Delete (\d+) merchants\? This cannot be undone\.$/, '删除 $1 个商户？此操作无法撤销。'],
+    [/^Failed to delete #(\d+)$/, '删除 #$1 失败'],
+    [/^(\d+) merchants deleted successfully$/, '已成功删除 $1 个商户'],
+    [/^Reclaim amount cannot exceed Provider Credit \((.+)\)\.$/, '收回金额不能超过供应商信用额度（$1）。'],
+    [/^([A-Z0-9]+) discarded\.$/, '已移除 $1。'],
+    [/^([A-Z0-9]+) is already in Added\. Move it to Available for the dropdown\.$/, '$1 已在“已添加”中。请将其移至“可用”以加入下拉菜单。'],
+    [/^([A-Z0-9]+) moved to Added\. Move to Available, then Apply for the dropdown\.$/, '$1 已移至“已添加”。请再移至“可用”，然后点击应用以加入下拉菜单。'],
+    [/^([A-Z0-9]+) added to Added\. Move to Available, then Apply for the dropdown\.$/, '$1 已加入“已添加”。请再移至“可用”，然后点击应用以加入下拉菜单。'],
+    [/^Currency is not configured on the server: (.+)\. Then retry\.$/, '服务器上尚未配置以下币种：$1。请配置后重试。'],
+    [/^Discard ([A-Z0-9]+)$/, '移除 $1'],
+    [/^Base (-?\d+(?:\.\d+)?)% · (TO|GGR)$/, '基准 $1% · $2'],
+    [/^Provider base (-?\d+(?:\.\d+)?)% · Turnover$/, '供应商基准 $1% · 流水'],
+    [/^Provider base (-?\d+(?:\.\d+)?)% · House Win \/ GGR$/, '供应商基准 $1% · 平台赢利 / GGR'],
+    [/^Merchant: (.+) \(#(\d+)\)$/, '商户：$1（#$2）'],
+    [/^Type (CLEAR MERCHANT \d+)$/, '请输入 $1'],
+    [/^(.+) \(#(\d+)\) \| Database: (.+?) \| Rows to clear: (\d+) \| Reset blocked\. Resolve all conditions before retrying\.$/, '$1（#$2）| 数据库：$3 | 待清除行数：$4 | 重置已被阻止，请先解决所有条件再重试。'],
+    [/^(.+) \(#(\d+)\) \| Database: (.+?) \| Rows to clear: (\d+)$/, '$1（#$2）| 数据库：$3 | 待清除行数：$4'],
+    [/^Reset rejected \(HTTP (\d+)\)\.$/, '重置被拒绝（HTTP $1）。'],
+    [/^Clearing only (.+) \(#(\d+)\) in one sandbox transaction…$/, '正在以单个沙盒事务仅清除 $1（#$2）…'],
+    [/^Reset completed for (.+) \(#(\d+)\)\. (\d+) rows cleared\. Other Merchant data retained\.$/, '$1（#$2）重置完成，已清除 $3 行，其他商户数据均已保留。'],
+    [/^Reset not confirmed: ([\s\S]+) Verify database state before previewing again\. No automatic retry\.$/, function(m,d){ var inner=m[1].trim(); return '重置未确认：'+(known(d,inner)||inner)+' 请先核实数据库状态再重新预览，系统不会自动重试。'; }],
+    [/^Assigned: (\d+) \/ (\d+) Menus$/, '已分配：$1 / $2 个菜单'],
+    [/^(\d+) changes? pending verification$/, '$1 项更改待确认'],
+    [/^Delete role "(.+)"$/, '删除角色“$1”'],
+    [/^Delete role "([\s\S]+?)"\?\n\nThis permanently removes the role and its menu permission assignments\. Accounts still using this role may need to be reassigned first\.$/, '删除角色“$1”？\n\n此操作将永久删除该角色及其菜单权限分配。仍在使用该角色的账户可能需要先重新分配。'],
+    [/^Role "(.+)" deleted\.$/, '角色“$1”已删除。'],
+    [/^Day (\d+) of every month$/, '每月 $1 日'],
+    [/^Draft cached locally · (\d+) min ago$/, '草稿已本地缓存 · $1 分钟前'],
+    [/^([+\-−]?\d+(?:\.\d+)?%) vs prev$/, '较上期 $1'],
+    [/^(\d+) Entr(?:y|ies)$/, '$1 条记录'],
+    [/^([\d,]+) [Mm]erchants?$/, '$1 个商户'],
+    [/^(\d+) Brands?$/, '$1 个品牌'],
+    [/^(\d+) Active$/, '$1 个启用'],
+    [/^(\d+) Groups? · (\d+) Menus?$/, '$1 个分组 · $2 个菜单'],
+    [/^(\d+) Menus?$/, '$1 个菜单'],
+    [/^(\d+) rows? ready · total ([A-Z]{3}) (-?[\d,]+\.\d{2})\.$/, '已就绪 $1 行 · 合计 $2 $3。'],
+    [/^(.+) \(([^()]*)\): amount exceeds balance (-?[\d,]+\.\d{2})$/, '$1（$2）：金额超过余额 $3'],
+    [/^(.+): [Mm]issing settlement id$/, '$1：缺少结算 ID'],
+    [/^(.+): Request failed$/, '$1：请求失败'],
+    [/^Recording (\d+) repayments?\.\.\.$/, '正在记录 $1 笔还款...'],
+    [/^Recorded ([A-Z]{3}) (-?[\d,]+\.\d{2}) across (\d+) rows?\.$/, '已记录 $1 $2，共 $3 行。'],
+    [/^Void the remaining balance for (.+) \(([^()]*)\)\? This writes the balance off as free\/waived\.$/, function(m,d){ return '作废 '+(known(d,m[1])||m[1])+'（'+m[2]+'）的剩余余额？该余额将作豁免核销。'; }],
+    [/^Void the remaining balance on (\d+) selected repayment records\?$/, '作废所选 $1 条还款记录的剩余余额？'],
+    [/^Voiding (\d+) balances?\.\.\.$/, '正在作废 $1 笔余额...'],
+    [/^(\d+) outstanding balances voided\.$/, '已作废 $1 笔未结余额。'],
+    [/^Merchant #(\S+)$/, '商户 #$1'],
+    [/^Merchant \(([^)]*)\)$/, '商户（$1）'],
+    [/^([+\-−]?[\d,]+(?:\.\d+)?)% of turnover$/, '占流水 $1%'],
+    [/^([+\-−]?[\d,]+(?:\.\d+)?) turnover$/, '流水 $1'],
+    [/^(-?[\d,]+(?:\.\d+)?%) of valid bet$/, '占有效投注 $1'],
+    [/^(-?[\d,]+(?:\.\d+)?%) of bet$/, '占投注 $1'],
+    [/^([\d,]+) bets?$/, '$1 笔投注'],
+    [/^Turnover & settlement · ([\d,]+) providers? · ready for Excel$/, '流水与结算 · $1 个供应商 · 可导出 Excel'],
+    [/^Turnover & settlement · ([\d,]+) merchants? · ready for Excel$/, '流水与结算 · $1 个商户 · 可导出 Excel'],
+    [/^Collection received · (.+?) · Ref (.+)$/, '已收款 · $1 · 参考号 $2'],
+    [/^Collection received · (.+)$/, '已收款 · $1'],
+    [/^Payment made · (.+?) · Ref (.+)$/, '已付款 · $1 · 参考号 $2'],
+    [/^Payment made · (.+)$/, '已付款 · $1'],
+    [/^Outstanding balance:\s*([A-Z]{2,5})\s+(.+)$/, '未结余额：$1 $2'],
+    [/^Editing (.+)\.$/, '正在编辑 $1。'],
+    [/^To Collect ([A-Z]{3}) (.+)$/, '待收 $1 $2'],
+    [/^To Pay ([A-Z]{3}) (.+)$/, '待付 $1 $2'],
+    [/^Provider ([A-Z0-9_\-]+)$/, '供应商 $1'],
+    [/^Reference: (.+)$/, '参考号：$1'],
+    [/^Boss\/Main account · all brands · (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, 'Boss/主账户 · 所有品牌 · $1 至 $2'],
+    [/^Boss\/Main account · (.+) · (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/, 'Boss/主账户 · $1 · $2 至 $3'],
+    [/^Delete menu "([\s\S]+?)"\?\n\nThis permanently removes the menu record and its role\/menu permission assignments\.$/, '删除菜单“$1”？\n\n此操作将永久删除该菜单记录及其角色/菜单权限分配。'],
+    [/^Delete group "([\s\S]+?)"\?\n\n(\d+) menu items? currently use this group\. They will become Top-level after delete \(or may need re-assignment\)\.$/, '删除分组“$1”？\n\n当前有 $2 个菜单项使用此分组。删除后它们将变为顶级菜单（可能需要重新分配）。'],
+    [/^Delete group "(.+)"\?$/, '删除分组“$1”？'],
+    [/^Commission #(\d+)$/, '佣金 #$1'],
+    [/^Withdrawal request #(\d+)$/, '提现申请 #$1'],
+    [/^Declined withdrawal #(\d+)$/, '已拒绝提现 #$1'],
+    [/^Withdrawal payment #(\d+)$/, '提现付款 #$1'],
+    [/^Commission correction #(\d+)$/, '佣金更正 #$1'],
+    [/^MERCHANT · ([A-Z]{3})$/, '商户 · $1'],
+    [/^(.+ — .+) \(AGENT\)$/, '$1（代理）'],
+    [/^(.+ — .+) \(MERCHANT · ([A-Z]{3})\)$/, '$1（商户 · $2）'],
+    [/^(.+ — .+) \(MERCHANT\)$/, '$1（商户）'],
+    [/^Edit generation (\d+) rate$/, '编辑第 $1 代比例'],
+    [/^Remove generation (\d+) rate$/, '移除第 $1 代比例'],
+    [/^Generation (\d+) set to ([\d.]+)%\. Press Save commission rates to apply it\.$/, '第 $1 代已设为 $2%。请点击“保存佣金比例”以生效。'],
+    [/^Merchant source: Boss \(all active brands\) · (\d+) of (\d+) available$/, '商户来源：Boss（所有启用品牌）· 可用 $1 / $2'],
+    [/^Merchant source: Current brand only · (\d+) of (\d+) available$/, '商户来源：仅当前品牌 · 可用 $1 / $2'],
+    [/^Merchant discovery check unavailable: (.+)$/, '商户来源检测不可用：$1'],
+    [/^Request failed: (\d+)$/, '请求失败：$1'],
+    [/^View (.+) transactions$/, '查看 $1 交易'],
+    [/^View (.+) detail$/, '查看 $1 明细']
+  ];
   var MONTH_NO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
   var MON='(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
   var DATE_TOKEN=new RegExp('\\b(\\d{1,2})\\s+'+MON+'(?:\\s+(\\d{4}))?\\b|\\b'+MON+'(?:\\s+(\\d{4}))?\\b','g');
@@ -125,7 +269,8 @@
     }
     renderedText.set(n,next);
   }
-  var attrs=['placeholder','title','aria-label'];
+  /* data-tip: hover tooltips drawn by CSS content:attr(data-tip) on the Main action icons. */
+  var attrs=['placeholder','title','aria-label','data-tip'];
   function element(el){
     /* A textarea's text is what the user typed and stays untouched (textNode skips it), but its
        own placeholder/title is UI copy - so the textarea itself is not a reason to skip here. */
@@ -179,6 +324,21 @@
     })(el);
     return String(text||el.value||'').replace(/\s+/g,' ').trim();
   }
+  /* <title> lives in <head>, outside the observed body. Keep the page's own (English) title and
+     paint the translation: whole title first, else each " · " / " | " / " - " segment. A title the
+     page sets later (document.title=...) differs from our last render and becomes the new source. */
+  var titleSource=null, titleRendered=null;
+  function pageTitle(){
+    var cur=document.title;
+    if(titleSource===null || cur!==titleRendered) titleSource=cur;
+    var next=titleSource;
+    if(lang()!==DEFAULT_LANG && titleSource){
+      next=translated(titleSource);
+      if(next===titleSource) next=titleSource.split(/(\s+[·|\-–]\s+)/).map(function(p,i){return i%2?p:translated(p);}).join('');
+    }
+    if(cur!==next) document.title=next;
+    titleRendered=next;
+  }
   function walk(root){
     if(!root || busy)return;
     if(idle()){ document.documentElement.lang='en'; return; }
@@ -197,6 +357,7 @@
         while((n=w.nextNode())) n.nodeType===3?textNode(n):element(n);
       }
       document.documentElement.lang=lang()==='zh-CN'?'zh-CN':'en';
+      pageTitle();
     } finally {
       busy=false;
       if(reconnect && document.body) observer.observe(document.body,OBSERVER_OPTIONS);
@@ -219,7 +380,7 @@
     wrap.innerHTML='<button type="button" class="bo-theme-btn main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i></button><div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
     if(theme && theme.nextSibling) actions.insertBefore(wrap,theme.nextSibling); else if(theme) actions.appendChild(wrap); else actions.insertBefore(wrap,actions.firstChild);
     var btn=wrap.querySelector('.main-language-btn'), menu=wrap.querySelector('.main-language-menu');
-    function sync(){menu.querySelectorAll('[data-lang]').forEach(function(x){x.classList.toggle('active',x.dataset.lang===lang());});}
+    function sync(){menu.querySelectorAll('[data-lang]').forEach(function(x){x.classList.toggle('active',x.dataset.lang===lang());});var t=lang()==='zh-CN'?'切换语言':'Change language';btn.title=t;btn.setAttribute('aria-label',t);}
     btn.addEventListener('click',function(e){e.stopPropagation();var open=!menu.classList.contains('is-open');closeMenus(menu);menu.classList.toggle('is-open',open);btn.setAttribute('aria-expanded',open?'true':'false');});
     menu.addEventListener('click',function(e){var x=e.target.closest('[data-lang]');if(!x)return;try{localStorage.setItem(STORAGE_KEY,x.dataset.lang);}catch(err){} sync();menu.classList.remove('is-open');btn.setAttribute('aria-expanded','false');walk(document.body);});
     /* One slot, not one listener per entry: the router replaces the header on every swap, so
@@ -250,6 +411,7 @@
       if(idle()){mount();return;}
       ms.forEach(function(m){
         if(m.type==='characterData') textNode(m.target);
+        else if(m.type==='attributes') element(m.target);
         m.addedNodes.forEach(function(n){if(n.nodeType===1||n.nodeType===3)walk(n);});
       });
       mount();

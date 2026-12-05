@@ -40,6 +40,8 @@
   const pageSizeEl = document.getElementById('madEntriesPageSize');
   let pageSize = 10;
   let autoPageSize = null;
+  /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
+  let autoPageSizeProvisional = false;
   const pageNoEl = document.getElementById('madPager');
   const infoEl = document.getElementById('madTableInfo');
   const syncLabel = document.getElementById('madSyncLabel');
@@ -67,7 +69,8 @@
     const wrap = document.querySelector('.mad-table-wrap');
     if(!wrap) return 10;
     const head = wrap.querySelector('thead');
-    const sample = wrap.querySelector('tbody tr:not(.mad-empty) td');
+    const sample = wrap.querySelector('tbody tr:not(.mad-empty):not(:has(> td.mad-empty)) td');
+    autoPageSizeProvisional = !sample;
     const rowHeight = sample ? Math.max(36, Math.round(sample.closest('tr').getBoundingClientRect().height)) : 44;
     const available = Math.max(0, Math.floor(wrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
     /* Floor only — never add a row that would overflow and clip. Leftover seam
@@ -106,6 +109,13 @@
     const avail = Math.max(0, Math.floor(wrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
     const natural = rows.reduce((sum, tr) => sum + Math.ceil(tr.getBoundingClientRect().height), 0);
     const rowH = Math.max(36, Math.round(natural / rows.length) || 44);
+    if(autoPageSizeProvisional && autoPageSize != null){
+      /* The first fit had no data row to sample; the fit depends only on the panel and row height, so
+         this lands on the same number on the next pass and cannot loop (the flag is cleared first). */
+      autoPageSizeProvisional = false;
+      const fit = Math.max(3, Math.min(200, Math.floor(avail / (natural / rows.length)) || autoPageSize));
+      if(fit !== autoPageSize){ autoPageSize = fit; renderAdmins(); return; }
+    }
     if(natural > avail + 1 && autoPageSize != null && autoPageSize > 3){
       autoPageSize = Math.max(3, autoPageSize - 1);
       renderAdmins();
@@ -1134,7 +1144,7 @@
     if(already){
       const roleEl = link.querySelector('[data-admin-role]');
       const nextRole = viewerRoleLabel();
-      if(roleEl && roleEl.textContent !== nextRole) roleEl.textContent = nextRole;
+      if(roleEl && roleEl.textContent !== nextRole && !(window.MainI18n && roleEl.textContent === window.MainI18n.translate(nextRole))) roleEl.textContent = nextRole;
       return;
     }
 

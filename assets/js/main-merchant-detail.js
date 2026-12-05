@@ -51,14 +51,24 @@
  const PAGE=10;
  let pageSize=10;
  let autoPageSize=null;
+ /* True while autoPageSize was measured without a real row to sample (the body still held the
+    "Loading merchants..." placeholder). evenFillRowHeights() then re-fits it ONCE from the rows it
+    actually painted. Without this, the placeholder (one 116px cell) was taken as the row height and
+    a panel that holds 8 rows got 4 - on every SPA entry, and cached until a resize. */
+ let autoPageSizeProvisional=false;
  function isAutoPageSize(value){
   const v=String(value==null?'-':value).trim();
   return v===''||v==='-'||/^auto$/i.test(v);
  }
+ /* A data row, never a placeholder: the loading/empty row marks its CELL `.mad-empty`, not the row. */
+ function sampleDataRow(){
+  return tableWrap?[...tableWrap.querySelectorAll('tbody tr.mad-row')].find(tr=>tr.getBoundingClientRect().height>0)||null:null;
+ }
  function measureAutoPageSize(){
   if(!tableWrap) return PAGE;
   const head=tableWrap.querySelector('thead');
-  const sample=tableWrap.querySelector('tbody tr:not(.mad-empty)');
+  const sample=sampleDataRow();
+  autoPageSizeProvisional=!sample;
   const rowHeight=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):44;
   const available=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   /* Floor only — never add a row that would overflow and clip. Leftover seam
@@ -92,6 +102,14 @@
   const avail=Math.max(0,Math.floor(tableWrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0));
   const natural=rows.reduce((sum,tr)=>sum+Math.ceil(tr.getBoundingClientRect().height),0);
   const rowH=Math.max(36,Math.round(natural/rows.length)||44);
+  if(autoPageSizeProvisional&&autoPageSize!=null){
+   /* One re-fit from the painted rows' average height. The fit depends only on the panel height
+      and the row height, not on how many rows were painted, so the second pass lands on the same
+      number and this cannot loop (the flag is cleared first). */
+   autoPageSizeProvisional=false;
+   const fit=Math.max(3,Math.min(200,Math.floor(avail/(natural/rows.length))||PAGE));
+   if(fit!==autoPageSize){autoPageSize=fit;render();return;}
+  }
   if(natural>avail+1&&autoPageSize!=null&&autoPageSize > 3){
    autoPageSize=Math.max(3, autoPageSize - 1);
    render();
