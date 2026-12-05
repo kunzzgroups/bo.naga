@@ -533,6 +533,11 @@ html[data-bo-theme="dark"] .auth-submit.btn:hover{
 .auth-theme-slot[data-main-i18n-mount] ~ .auth-heading{
   padding-inline:88px;
 }
+/* agent-login.html: the language button alone (that page has no theme toggle), so one button's
+   worth of clearance - the spacing it had before. */
+.auth-theme-slot.auth-lang-only ~ .auth-heading{
+  padding-inline:44px;
+}
 .auth-theme-slot .bo-theme-btn{
   width:36px;height:36px;border-radius:8px;background:transparent;
   border:1px solid rgba(24,25,28,.18);color:#3F3F46;

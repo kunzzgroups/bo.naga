@@ -210,7 +210,10 @@
     var existing=document.getElementById('mainLanguageSwitcher');
     if(existing){ if(existing.__boI18nBound) return; existing.remove(); }
     /* [data-main-i18n-mount] is a header-less host (login.html's corner slot next to the theme toggle). */
-    var actions=document.querySelector('.report-topbar .report-actions')||document.querySelector('[data-main-i18n-mount]'); if(!actions)return;
+    /* Last resort: the .report-actions block that holds the theme toggle, wherever the page put it
+       (the Agent portal's .agent-modern-head, legacy-layout BO pages). */
+    var themeBtn=document.getElementById('boThemeToggle');
+    var actions=document.querySelector('.report-topbar .report-actions')||document.querySelector('[data-main-i18n-mount]')||(themeBtn&&themeBtn.closest('.report-actions')); if(!actions)return;
     var theme=actions.querySelector('#boThemeToggle,.bo-theme-btn');
     var wrap=document.createElement('div');wrap.id='mainLanguageSwitcher';wrap.className='main-language-switcher';wrap.setAttribute('data-main-i18n-skip','1');
     wrap.innerHTML='<button type="button" class="bo-theme-btn main-language-btn" aria-haspopup="true" aria-expanded="false" title="Change language" aria-label="Change language"><i class="bi bi-translate" aria-hidden="true"></i></button><div class="main-language-menu" role="menu"><button type="button" data-lang="en" role="menuitem">English</button><button type="button" data-lang="zh-CN" role="menuitem">简体中文</button></div>';
