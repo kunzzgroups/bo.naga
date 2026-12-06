@@ -42,7 +42,7 @@
 
 <link href="assets/css/bo-module-tabs.css?v=91a172d1" rel="stylesheet"/>
 <link href="assets/css/bo-shell.css?v=bb34750f" rel="stylesheet" />
-<link href="assets/css/bo-global-quicknav.css?v=0d429385" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/layout-section-fit.css?v=7d99330b" rel="stylesheet"></head>
+<link href="assets/css/bo-global-quicknav.css?v=0d429385" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/layout-section-fit.css?v=7d99330b" rel="stylesheet"><link href="assets/css/t31-visual-customize.css?v=50e58580" rel="stylesheet" /></head>
   <body class="report-body bo-charcoal bo-account-chip layout-section-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -72,6 +72,7 @@
               <aside class="layout-section-menu" id="layoutSectionMenu">
                 <button class="layout-section-item active" type="button" data-section="home">CSS Styling</button>
                 <button class="layout-section-item" type="button" data-section="t1-react-global">T1 React: Global CSS (isolated)</button>
+                <button class="layout-section-item" type="button" data-section="t31-react-settings">T31 React: Content / Images / Visibility</button>
                 <button class="layout-section-item" type="button" data-section="frontend-header">Frontend Header</button>
                 <button class="layout-section-item" type="button" data-section="frontend-sidebar">Frontend Sidebar</button>
                 <button class="layout-section-item" type="button" data-section="home-referral-panel">Home: Referrer Panel</button>
@@ -117,6 +118,48 @@
                   </div>
                 </div>
 
+                <div id="t31ReactSettingsHelp" class="mb-3" hidden>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div><h5 class="mb-1">T31 Visual Customize <span class="badge text-bg-secondary">V4 UI</span></h5><p class="small text-muted mb-0">Brand 28 only · Changes are drafts until Save Section.</p></div>
+                    <a href="https://t31.titanx7.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> Open T31</a>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="T31 editing view">
+                    <button type="button" class="btn btn-sm btn-primary" data-t31-view="images" aria-pressed="true"><i class="bi bi-image"></i> Images / 图片</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-t31-view="texts" aria-pressed="false"><i class="bi bi-translate"></i> Text / 文案</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-t31-view="sections" aria-pressed="false"><i class="bi bi-toggles"></i> Modules / 模块</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-t31-view="advanced" aria-pressed="false"><i class="bi bi-code-slash"></i> Advanced JSON</button>
+                  </div>
+                  <div class="border rounded p-2 mb-3 small" id="t31DraftSummary" role="status" aria-live="polite">Load T31 settings to begin.</div>
+                  <div id="t31PageToolbar" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                    <label for="t31PageFilter" class="small fw-bold">Page / 页面</label><select id="t31PageFilter" class="form-select" aria-label="Filter by page" style="max-width:320px"><option value="all">All pages / 全部</option></select>
+                    <a id="t31PagePreview" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener noreferrer" hidden>Preview page <i class="bi bi-box-arrow-up-right"></i></a>
+                  </div>
+                  <div id="t31MediaManager" class="border rounded p-3" aria-label="T31 visual image manager">
+                    <h5>Visual Image Manager / 图片管理</h5>
+                    <p class="text-muted small">Left: last saved configuration. Right: new draft image (empty when unchanged). Upload &amp; replace or Use URL, then Save Section. PNG / JPG / WEBP / GIF, max 8 MB. Original assets remain available under Compare original / Restore default.</p>
+                    <div class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" id="t31MediaSearch" aria-label="Search images" type="search" placeholder="Search page / position / 搜索图片" style="max-width:300px"><select id="t31MediaGroup" class="form-select" style="max-width:240px" aria-label="Image status"><option value="main">Indexed positions / 已索引</option><option value="all">All reference keys / 全部素材</option><option value="changed">Customized / 自定义</option><option value="pending">Pending changes / 待保存</option><option value="updated">Updated this save / 本次已更新</option></select><button type="button" id="t31MediaReload" class="btn btn-outline-secondary btn-sm">Refresh from JSON</button></div>
+                    <div id="t31MediaStatus" role="status" aria-live="polite" class="small mb-2"></div>
+                    <div id="t31MediaCards" class="t31-card-grid"></div>
+                    <div class="d-flex gap-2 align-items-center mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" id="t31MediaPrev">Previous</button><span id="t31MediaPage" class="small"></span><button type="button" class="btn btn-outline-secondary btn-sm" id="t31MediaNext">Next</button></div>
+                  </div>
+                  <div id="t31TextManager" class="border rounded p-3" aria-label="T31 visual text manager" hidden>
+                    <h5>Visual Text Manager / 双语文案管理</h5>
+                    <p class="text-muted small">Search page, key or text. Apply each edited language to draft before switching pages; Save Section publishes. Shared keys affect all indexed consumers. Dynamic balances, rewards and API data are not edited here.</p>
+                    <div class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" id="t31TextSearch" aria-label="Search text" type="search" placeholder="Search page / key / text" style="max-width:360px"><select id="t31TextFilter" class="form-select" style="max-width:240px" aria-label="Text status"><option value="all">All text keys</option><option value="changed">Customized / 自定义</option><option value="pending">Pending changes / 待保存</option></select><button type="button" id="t31TextReload" class="btn btn-outline-secondary btn-sm">Refresh from JSON</button></div>
+                    <div id="t31TextStatus" role="status" aria-live="polite" class="small mb-2"></div>
+                    <div id="t31TextCards" class="t31-card-grid"></div>
+                    <div class="d-flex gap-2 align-items-center mt-3"><button type="button" class="btn btn-outline-secondary btn-sm" id="t31TextPrev">Previous</button><span id="t31TextPage" class="small"></span><button type="button" class="btn btn-outline-secondary btn-sm" id="t31TextNext">Next</button></div>
+                  </div>
+                  <div id="t31ModuleManager" class="border rounded p-3" aria-label="T31 module visibility" hidden>
+                    <h5>Module Visibility / 模块显示</h5><p class="small text-muted">Controls existing presentation sections only; does not change API data or business permissions. Default preserves the original responsive behavior. Select a mode, then Save Section.</p>
+                    <div id="t31ModuleCards" class="t31-card-grid"></div>
+                  </div>
+                  <div id="t31AdvancedHelp" class="border rounded p-3" hidden>
+                    <h5>Advanced JSON / 高级配置</h5><p class="small text-muted">Texts: zh/en language keys; images: indexed asset paths or icon:name; sections: show / hide / desktop / mobile; links: clean internal routes. HTML and JavaScript are not executed. Empty objects restore defaults. For CSS use T1 React: Global CSS (isolated). Slider, logo, provider/game images and CMS business content remain in their existing BO menus.</p>
+                    <a href="assets/t31-react-settings-reference.json" target="_blank" rel="noopener" download class="btn btn-sm btn-outline-secondary">Download key reference</a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="t31SettingsExample">Load example (does not save)</button>
+                  </div>
+                </div>
                 <div class="layout-code-grid" id="layoutCodeGrid">
                   <div class="layout-code-pane" data-code-pane="html">
                     <label for="sectionHtmlEditor">HTML</label>
@@ -166,7 +209,7 @@
 <script src="assets/js/currency-runtime.js?v=b63c89fb"></script>
     <script src="assets/js/auth.js?v=be21ba42"></script>
     <script src="assets/js/reports.js?v=493c7124"></script>
-    <script src="assets/js/site-customize.js?v=2cad1ea6" data-bo-spa-rerun></script>
+    <script src="assets/js/site-customize.js?v=d6fc0f38" data-bo-spa-rerun></script>
 
 <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>

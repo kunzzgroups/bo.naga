@@ -1,0 +1,18 @@
+/* Scoped to the existing T31 Layout Section. Uses the current BO theme and controls. */
+#t31ReactSettingsHelp { container-type:inline-size; min-width:0; flex:0 0 auto; }
+#t31ReactSettingsHelp [hidden] { display:none!important; }
+#t31ReactSettingsHelp .t31-card-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:stretch; }
+@container (min-width:680px) { #t31ReactSettingsHelp .t31-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (min-width:1020px) { #t31ReactSettingsHelp .t31-card-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (min-width:1500px) { #t31ReactSettingsHelp .t31-card-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+#t31ReactSettingsHelp .t31-editor-card { min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere; gap:6px; }
+#t31ReactSettingsHelp .t31-preview-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#t31ReactSettingsHelp .t31-image-preview { min-width:0; text-align:center; }
+#t31ReactSettingsHelp .t31-image-preview img { display:block; width:100%; height:116px; object-fit:contain; border-radius:4px; background:#181b22; }
+#t31ReactSettingsHelp .t31-preview-empty { min-height:116px; display:flex; align-items:center; justify-content:center; padding:6px; }
+#t31ReactSettingsHelp .t31-editor-card input,#t31ReactSettingsHelp .t31-editor-card textarea,#t31ReactSettingsHelp .t31-editor-card select { width:100%; min-width:0; max-width:100%; }
+#t31ReactSettingsHelp .t31-editor-card details summary { cursor:pointer; }
+#t31ReactSettingsHelp .t31-editor-card .t31-actions { margin-top:auto; }
+#t31ReactSettingsHelp .t31-reference-path { font-size:.75rem; overflow-wrap:anywhere; }
+#t31ReactSettingsHelp .t31-editor-card > strong:first-child { min-height:2.6em; line-height:1.3; }
+#t31ReactSettingsHelp .t31-image-preview > div:first-child { min-height:2.5em; line-height:1.25; }
