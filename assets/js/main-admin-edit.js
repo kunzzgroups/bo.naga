@@ -237,11 +237,12 @@
       }else if(flags.mainAdmin){
         // Keep Edit Admin consistent with Create Admin: every active platform/global role
         // except ROOT and Merchant Brand Owner roles.
-        rows = rows.filter(r => { const type=String(r.roleType||'').toUpperCase(); return type!=='ROOT'&&type!=='BRAND_OWNER'&&Number(r.status==null?1:r.status)===1; });
+        rows = rows.filter(r => { const type=String(r.roleType||'').toUpperCase(); return r.brandId==null&&['MAIN','CUSTOM'].includes(type)&&Number(r.status)===1; });
       }else{
         rows = rows.filter(r => !['MASTER', 'ROOT', 'MAIN'].includes(String(r.roleType || 'CUSTOM').toUpperCase()));
         if(brandId) rows = rows.filter(r => Number(r.brandId) === Number(brandId));
       }
+      rows = rows.filter(r => Number(r.status) === 1);
       roleRows = rows;
       if(roleSelect){
         const keep = rows.some(r => String(r.id) === String(roleSelect.value));
@@ -438,7 +439,7 @@
         displayName: document.getElementById('madEditDisplayName').value.trim(),
         status: Number(statusSelect.value || 1),
         roleId: Number(roleSelect.value),
-        brandId: brandSelect && brandSelect.value ? Number(brandSelect.value) : null,
+        brandId: actorFlags().mainAdmin || (actorFlags().rootAdmin && roleRows.find(r=>String(r.id)===String(roleSelect.value))?.brandId == null) ? null : (brandSelect && brandSelect.value ? Number(brandSelect.value) : null),
         password: pass,
         remark: remarkParts.join(' · ').slice(0, 200)
       };

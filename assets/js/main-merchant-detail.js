@@ -25,6 +25,7 @@
  let editingFeatureAccess={socialPluginEnabled:0,leaderboardEnabled:1,vipEnabled:1};
  let platformProviders=[];
  let currencyOptions=[];
+ let nativeAccounting=null;
  const selectedCodes=new Set();
  const overrideByCode=new Map();
  const enabledCurrencies=new Set(['MYR']);
@@ -791,6 +792,12 @@
   if(primary) enabledCurrencies.add(primary);
  }
  function enabledCurrencyPayload(){
+  if(nativeAccounting===null) throw new Error("Currency configuration unavailable. Reload before saving.");
+  if(nativeAccounting){
+   const primary=primaryCurrency();
+   if(!primary || primary!==normalizeCurrencyCode(editing?.currency)) throw new Error("Native accounting currency is immutable; create a separate merchant for another currency");
+   return [primary];
+  }
   syncEnabledWithPrimary();
   return [...enabledCurrencies].filter(Boolean);
  }
@@ -1022,6 +1029,8 @@
  async function loadCurrencies(){
   try{
    const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader(),cache:'no-store'});
+   if(typeof d.nativeAccounting!=='boolean') throw new Error('Currency accounting mode unavailable');
+   nativeAccounting=d.nativeAccounting;
    window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
    const localOnly=currencyOptions.filter(x=>x&&x._local);
    currencyOptions=Array.isArray(d.rates)?d.rates.slice():[];

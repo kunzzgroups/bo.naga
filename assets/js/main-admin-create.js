@@ -224,13 +224,13 @@
       if(flags.rootAdmin){
         rows = brandId
           ? rows.filter(r => Number(r.brandId) === Number(brandId) && !['MASTER', 'ROOT', 'MAIN'].includes(String(r.roleType || '').toUpperCase()))
-          : rows.filter(r => r.brandId == null && String(r.roleType || '').toUpperCase() !== 'ROOT');
+          : rows.filter(r => r.brandId == null && ['MASTER','MAIN','CUSTOM'].includes(String(r.roleType || '').toUpperCase()));
       }else if(flags.mainAdmin){
         // MAIN/Boss can assign every active platform/global role except ROOT.
         // Merchant Brand Owner accounts are managed from the Merchant-specific flow.
         rows = rows.filter(r => {
           const type = String(r.roleType || '').toUpperCase();
-          return type !== 'ROOT' && type !== 'BRAND_OWNER' && Number(r.status == null ? 1 : r.status) === 1;
+          return r.brandId == null && ['MAIN','CUSTOM'].includes(type) && Number(r.status) === 1;
         });
       }else{
         rows = rows.filter(r => !['MASTER', 'ROOT', 'MAIN'].includes(String(r.roleType || 'CUSTOM').toUpperCase()));
@@ -238,6 +238,7 @@
           rows = rows.filter(r => Number(r.brandId) === Number(brandId));
         }
       }
+      rows = rows.filter(r => Number(r.status) === 1);
       roleRows = rows;
       if(roleSelect){
         const keep = rows.some(r => String(r.id) === String(roleSelect.value));
@@ -377,10 +378,10 @@
       const roleRow = roleRows.find(r => String(r.id) === String(roleSelect.value));
       const roleType = String((roleRow && roleRow.roleType) || '').toUpperCase();
       let brandId = flags.mainAdmin ? null : resolveCreateBrandId(roleRow);
-      if(!flags.mainAdmin && roleType !== 'MASTER' && roleType !== 'ROOT' && roleType !== 'MAIN' && !brandId){
+      if(!flags.mainAdmin && roleType !== 'MASTER' && roleType !== 'ROOT' && roleType !== 'MAIN' && !(flags.rootAdmin && roleRow?.brandId == null && roleType === 'CUSTOM') && !brandId){
         throw new Error('Please select the branding for this administrator.');
       }
-      if(flags.mainAdmin || roleType === 'MASTER' || roleType === 'ROOT' || roleType === 'MAIN') brandId = null;
+      if(flags.mainAdmin || (flags.rootAdmin && roleRow?.brandId == null && roleType === 'CUSTOM') || roleType === 'MASTER' || roleType === 'ROOT' || roleType === 'MAIN') brandId = null;
       if(brandSelect && brandId != null) brandSelect.value = String(brandId);
 
       const email = (document.getElementById('madNewEmail') || {}).value || '';

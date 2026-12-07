@@ -7,6 +7,7 @@
 
  let platformProviders=[];
  let currencyOptions=[];
+ let nativeAccounting=null;
  const selectedCodes=new Set();
  const overrideByCode=new Map();
  const enabledCurrencies=new Set(['MYR']);
@@ -70,6 +71,13 @@
   if(primary) enabledCurrencies.add(primary);
  }
  function enabledCurrencyPayload(){
+  const primary=primaryCurrency();
+  if(nativeAccounting===null) throw new Error("Currency configuration unavailable. Reload the page before creating a merchant.");
+  if(!primary) throw new Error("Select a primary currency.");
+  if(nativeAccounting){
+   if(!currencyOptions.some(r=>!r._local && Number(r.status)===1 && normalizeCurrencyCode(r.currencyCode)===primary)) throw new Error("Select an active configured currency.");
+   return [primary];
+  }
   syncEnabledWithPrimary();
   return [...enabledCurrencies].filter(Boolean);
  }
@@ -237,6 +245,8 @@
  }
  async function loadCurrencies(){
   try{const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
+    if(typeof d.nativeAccounting!=='boolean') throw new Error('Currency accounting mode unavailable');
+    nativeAccounting=d.nativeAccounting;
     const localOnly=currencyOptions.filter(x=>x&&x._local);
     currencyOptions=Array.isArray(d.rates)?d.rates.slice():[];
     localOnly.forEach(row=>{
@@ -249,12 +259,20 @@
       enabledCurrencies.clear();
       enabledCurrencies.add(base);
     }
+    if(nativeAccounting){
+      enabledCurrencies.clear();
+      currencyOptions.filter(r=>!r._local&&Number(r.status)===1).forEach(r=>enabledCurrencies.add(normalizeCurrencyCode(r.currencyCode)));
+      const add=$('merchantCurrencyAdd');
+      if(add){add.disabled=true;add.title='Configure currencies in Currency Management';}
+      renderCurrencyOptions();
+      return;
+    }
     mergeSharedCurrencyCatalog();
     const shared=sharedCurrencyCodes();
     if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}
     renderCurrencyOptions();
   }
-  catch(e){currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
+  catch(e){nativeAccounting=null;currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
  }
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';
@@ -674,7 +692,7 @@
     primaryDomain:$('merchantDomain').value.trim(),
     domainAliases:$('merchantAliases').value.trim(),
     frontendRoot:$('merchantRoot').value.trim(),
-    currency:$('merchantCurrency').value.trim()||'MYR',
+    currency:primaryCurrency(),
     enabledCurrencies:enabledCurrencyPayload(),
     creditMode:$('merchantCreditMode').value,
     lowCreditThreshold:$('merchantThreshold').value||0,
