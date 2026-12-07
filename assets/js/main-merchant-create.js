@@ -1,6 +1,12 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id), status=$('merchantCreateStatus');
+ const form=$('merchantBrandForm');
+ if(!form||!status||form.dataset.provisionBound==='1')return;
+ form.dataset.provisionBound='1';
+ const deploymentView=new URLSearchParams(location.search).get('deployment');
+ const viewOnly=deploymentView!==null;
+ const currentPage=()=>form.isConnected&&document.getElementById('merchantBrandForm')===form;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function api(path,opt={}){const r=await fetch(API_CONFIG.BASE_URL+path,{cache:'no-store',...opt});const j=await r.json().catch(()=>({}));if(!r.ok||j.status==='error'){const error=new Error(j.message||('Request failed (HTTP '+r.status+')'));error.data=j.data;throw error;}return j.data;}
  const hdr=()=>({'Content-Type':'application/json',...BO_AUTH.authHeader()});
@@ -246,7 +252,7 @@
   syncProviderCurrencyFilter(true);
  }
  async function loadCurrencies(){
-  try{const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
+  try{const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});if(!currentPage())return;window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
     if(typeof d.nativeAccounting!=='boolean') throw new Error('Currency accounting mode unavailable');
     nativeAccounting=d.nativeAccounting;
     const localOnly=currencyOptions.filter(x=>x&&x._local);
@@ -274,7 +280,7 @@
     if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}
     renderCurrencyOptions();
   }
-  catch(e){nativeAccounting=null;currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
+  catch(e){if(!currentPage())return;nativeAccounting=null;currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
  }
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';
@@ -455,6 +461,7 @@
   const out=$('merchantProviderCatalogList');
   try{
     const data=await api('/admin/merchants/provider-pricing-catalog',{headers:BO_AUTH.authHeader()});
+    if(!currentPage())return;
     const list=Array.isArray(data)?data:(data?.content||data?.list||data?.rows);
     if(!Array.isArray(list)||list.some(p=>!Array.isArray(p.activeCurrencies)))throw new Error("Provider currency catalog unavailable. Reload before saving.");
     platformProviders=(list||[])
@@ -545,7 +552,7 @@
  });
 
  document.addEventListener('keydown', e=>{
-  if(e.key!=='Escape') return;
+  if(!currentPage()||e.key!=='Escape') return;
   const modal=$('merchantCurrencyModal');
   if(modal?.classList.contains('show')) closeCurrencyModal();
  });
@@ -571,8 +578,9 @@
  });
 
  document.addEventListener('click', e=>{
+  if(!currentPage())return;
   const toggle=e.target.closest&&e.target.closest('[data-toggle-password]');
-  if(!toggle) return;
+  if(!toggle||!form.contains(toggle)) return;
   const id=toggle.getAttribute('data-toggle-password');
   const input=$(id);
   if(!input) return;
@@ -624,10 +632,7 @@
   renderSelected();
  });
 
- syncCurrencyUnits();
- loadCurrencies();
- loadPlatformProviders();
- loadMasterRoles();
+ if(!viewOnly){syncCurrencyUnits();loadCurrencies();loadPlatformProviders();loadMasterRoles();}
 
  async function loadMasterRoles(){
   const sel=$('merchantMasterRole');
@@ -669,21 +674,41 @@
  }
 
  let cloneSources=[], activeJobId=null, submitting=false, pollToken=0;
- const form=$('merchantBrandForm');
- const submitButton=form?.querySelector('button[type="submit"]');
- const dnsButton=$('merchantVerifyDns'), findButton=$('merchantFindJob'), retryButton=$('merchantRetryDeploy');
- function setBusy(value){submitting=value;if(submitButton)submitButton.disabled=value||activeJobId!=null;if(dnsButton)dnsButton.disabled=value;if(findButton)findButton.disabled=value;if(retryButton)retryButton.disabled=value;}
+ let latestJob=null, retryPending=null, returnAfterSuccess=!viewOnly, redirectTimer=null, uncertain=false;
+ const submitButton=$('merchantCreateSubmit');
+ const dnsButton=$('merchantVerifyDns'), findButton=$('merchantFindJob'), retryButton=$('merchantRetryDeploy'), refreshButton=$('merchantRefreshDeploy'), done=$('merchantDeploymentDone');
+ const panel=$('merchantDeploymentPanel'), domainInput=$('merchantDomain');
+ function canRetry(job){
+  if(!job)return false;
+  if(['FAILED','QUEUED'].includes(job.state))return true;
+  const updated=Date.parse(job.updated_at||'');
+  return job.state==='RUNNING'&&Number.isFinite(updated)&&Date.now()-updated>=15*60*1000;
+ }
+ function updateControls(){
+  if(submitButton){submitButton.disabled=submitting||activeJobId!==null||viewOnly||uncertain;submitButton.hidden=viewOnly||activeJobId!==null;}
+  if(domainInput)domainInput.readOnly=activeJobId!==null||viewOnly||uncertain||submitting;
+  if(dnsButton)dnsButton.disabled=submitting||activeJobId!==null||uncertain;
+  if(findButton)findButton.disabled=submitting;
+  if(retryButton){retryButton.hidden=!canRetry(latestJob)||retryPending!==null;retryButton.disabled=submitting||retryPending!==null||retryButton.hidden;}
+  if(refreshButton){refreshButton.hidden=activeJobId===null&&!viewOnly;refreshButton.disabled=submitting;}
+  if(done){done.hidden=activeJobId===null&&!viewOnly;done.href=activeJobId&&latestJob?.state==='COMPLETE'?'main-merchant-detail.html?created='+encodeURIComponent(activeJobId):'main-merchant-detail.html';}
+ }
+ function setBusy(value){submitting=value;updateControls();}
  function logPanel(stage,lines){
-  const panel=$('merchantDeploymentPanel');if(panel)panel.hidden=false;
+  if(!currentPage())return;
+  if(panel)panel.hidden=false;
   if($('merchantDeploymentStage'))$('merchantDeploymentStage').textContent=stage;
   const log=$('merchantDeploymentLog');if(log){log.textContent=lines||'';log.scrollTop=log.scrollHeight;}
  }
+ function revealPanel(){if(currentPage())panel?.scrollIntoView({block:'start',behavior:'smooth'});}
+ function returnToList(id){if(!currentPage())return;const href=new URL('main-merchant-detail.html',location.href);if(id)href.searchParams.set('created',id);location.replace(href.href);}
+ function scheduleReturn(){if(redirectTimer!==null)return;const id=activeJobId;redirectTimer=setTimeout(()=>{if(currentPage()&&activeJobId===id&&latestJob?.state==='COMPLETE')returnToList(id);},3000);}
  function domainValue(){return String($('merchantDomain')?.value||'').trim().toLowerCase();}
  function syncAliases(){const h=domainValue();if($('merchantAliases'))$('merchantAliases').value=h?'www.'+h+',bo.'+h:'';}
  $('merchantDomain')?.addEventListener('input',syncAliases);syncAliases();
  function renderCloneSources(){const select=$('merchantCloneSource');if(!select)return;const selected=select.value;const rows=cloneSources.filter(r=>Number(r.status)===1&&String(r.currency||'').toUpperCase()===primaryCurrency());select.innerHTML='<option value="">None — New Branding</option>'+rows.map(r=>`<option value="${esc(r.id)}">${esc(r.code)} — ${esc(r.name)} (${esc(r.currency)})</option>`).join('');if(rows.some(r=>String(r.id)===selected))select.value=selected;if(window.BOSelectSync?.one)BOSelectSync.one(select);}
- async function loadCloneSources(){try{const rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader()});cloneSources=Array.isArray(rows)?rows:[];renderCloneSources();}catch(e){const select=$('merchantCloneSource');if(select){select.innerHTML='<option value="">None — New Branding (clone list unavailable)</option>';}}}
- $('merchantCurrency')?.addEventListener('change',renderCloneSources);loadCloneSources();
+ async function loadCloneSources(){try{const rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader()});if(!currentPage())return;cloneSources=Array.isArray(rows)?rows:[];renderCloneSources();}catch(e){if(!currentPage())return;const select=$('merchantCloneSource');if(select){select.innerHTML='<option value="">None — New Branding (clone list unavailable)</option>';}}}
+ $('merchantCurrency')?.addEventListener('change',renderCloneSources);if(!viewOnly)loadCloneSources();
  function renderDns(data){if(!data||!Array.isArray(data.checks))return;
   const lines=data.checks.map(c=>{
    const prefix=c.pass?'[PASS]':'[FAIL]';const ttl=c.negativeCacheTtl==null?'':' | NXDOMAIN TTL '+c.negativeCacheTtl+'s | SOA '+(c.soaSerial||'—');
@@ -692,23 +717,65 @@
   for(const c of data.authoritativeChecks||[]){lines.push(`${c.pass?'[PASS]':'[FAIL]'} AUTHORITATIVE ${c.host} ${c.type||''} @${c.resolver||''} ${c.reason||''}${c.pass?'':'\n'+(c.output||'')}`);}
   logPanel(`DNS verification ${data.passed}/${data.total} — ${data.pass?'PASS':'BLOCKED'}`,lines.join('\n')+(data.pass?'':'\nMERCHANT_CREATION_BLOCKED — no database changes.'));
  }
- async function verifyDns(){if(submitting)return;setBusy(true);try{syncAliases();setStatus('Checking DNS...');const data=await api('/admin/merchants/provision/verify',{method:'POST',headers:hdr(),body:JSON.stringify({primaryDomain:domainValue(),domainAliases:$('merchantAliases').value})});renderDns(data);setStatus(data.pass?'DNS verification passed.':'DNS verification failed. Merchant creation blocked.',data.pass?'success':'error');}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}}
+ async function verifyDns(){if(submitting||activeJobId!==null||uncertain)return;setBusy(true);try{syncAliases();setStatus('Checking DNS...');const data=await api('/admin/merchants/provision/verify',{method:'POST',headers:hdr(),body:JSON.stringify({primaryDomain:domainValue(),domainAliases:$('merchantAliases').value})});if(!currentPage())return;renderDns(data);revealPanel();setStatus(data.pass?'DNS verification passed.':'DNS verification failed. Merchant creation blocked.',data.pass?'success':'error');}catch(e){if(currentPage())setStatus(e.message,'error');}finally{setBusy(false);}}
  dnsButton?.addEventListener('click',verifyDns);
- function showJob(job){if(!job)return;activeJobId=String(job.brand_id);const state=String(job.state||'');logPanel(`Merchant #${activeJobId} — ${state} / ${job.stage||''} — Attempt ${job.attempt||0}`,(job.clone_summary?'[INFO] Branding summary: '+job.clone_summary+'\n':'')+(job.log||''));
-  if(retryButton)retryButton.hidden=state==='COMPLETE';const done=$('merchantDeploymentDone');if(done)done.hidden=state!=='COMPLETE';if(submitButton)submitButton.disabled=true;
-  if(state==='COMPLETE'){BO_BRAND?.invalidate?.();setStatus('Merchant created and HTTPS deployment verified.','success');return false;}
+ function showJob(job){
+  if(!currentPage())return false;
+  const id=String(job?.brand_id??'');
+  if(!/^[1-9]\d*$/.test(id)||!['QUEUED','RUNNING','FAILED','COMPLETE'].includes(String(job?.state)))throw new Error('Invalid deployment status response. Use Refresh Status.');
+  if(activeJobId!==null&&id!==activeJobId)throw new Error('Deployment job identity mismatch.');
+  activeJobId=id;latestJob=job;uncertain=false;
+  if(job.domain&&domainInput){domainInput.value=job.domain;syncAliases();}
+  const state=String(job.state),attempt=Number(job.attempt||0);
+  // launch() schedules asynchronously; its first response can still be FAILED from the previous attempt.
+  if(retryPending!==null&&attempt>retryPending.attempt)retryPending=null;
+  const awaiting=retryPending!==null&&state!=='COMPLETE';
+  if(state==='COMPLETE')retryPending=null;
+  logPanel(`Merchant #${id} — ${state} / ${job.stage||''} — Attempt ${attempt}${awaiting?' — Retry requested':''}`,(job.clone_summary?'[INFO] Branding summary: '+job.clone_summary+'\n':'')+(job.log||''));
+  updateControls();
+  if(state==='COMPLETE'){
+   try{window.BO_BRAND?.invalidate?.();}catch(e){console.warn('Brand cache refresh failed',e);}
+   setStatus(returnAfterSuccess?'Merchant created and HTTPS deployment verified. Returning to Merchants in 3 seconds…':'Merchant created and HTTPS deployment verified.','success');
+   if(returnAfterSuccess)scheduleReturn();return false;
+  }
+  if(awaiting){
+   if(Date.now()-retryPending.started>=60000){retryPending=null;updateControls();setStatus('Retry acknowledgement not confirmed. Refresh Status before retrying.','error');return false;}
+   setStatus('Retry requested. Checking for the next deployment attempt…');return true;
+  }
   if(state==='FAILED'){setStatus('Merchant initialized; deployment failed. Review the log and retry the same Merchant.','error');return false;}
   setStatus('Merchant initialized; deployment '+state.toLowerCase()+'.');return true;
  }
- async function pollJob(id){const token=++pollToken;while(token===pollToken&&form?.isConnected&&activeJobId===String(id)){
-   try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(id),{headers:BO_AUTH.authHeader()});if(token!==pollToken||!showJob(job))return;}catch(e){setStatus('Unable to read deployment status: '+e.message+'. Use Find Deployment to reconnect.','error');return;}
-   await new Promise(resolve=>setTimeout(resolve,2000));
-  }}
- async function findJob(){if(submitting)return;setBusy(true);try{const result=await api('/admin/merchants/provision/job?domain='+encodeURIComponent(domainValue()),{headers:BO_AUTH.authHeader()});if(!result.found){setStatus('No existing deployment job for this domain.');return;}if(showJob(result.job))pollJob(activeJobId);}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}}
+ async function pollJob(id){const token=++pollToken;let errors=0;while(token===pollToken&&currentPage()&&activeJobId===String(id)){
+  try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(id),{headers:BO_AUTH.authHeader()});if(token!==pollToken||!currentPage())return;errors=0;if(!showJob(job))return;}
+  catch(e){if(token!==pollToken||!currentPage())return;if(++errors>=3){retryPending=null;updateControls();setStatus('Unable to read deployment status: '+e.message+'. Use Refresh Status to reconnect.','error');return;}setStatus('Deployment status temporarily unavailable. Reconnecting…');}
+  await new Promise(resolve=>setTimeout(resolve,2000));
+ }}
+ async function refreshJob(){if(submitting||!activeJobId)return;++pollToken;setBusy(true);try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(activeJobId),{headers:BO_AUTH.authHeader()});if(!currentPage())return;if(showJob(job))pollJob(activeJobId);}catch(e){if(currentPage())setStatus(e.message,'error');}finally{setBusy(false);}}
+ async function findJob(){if(submitting)return;if(activeJobId!==null)return refreshJob();if(!domainValue())return setStatus('Enter the Primary Domain first.','error');setBusy(true);try{const result=await api('/admin/merchants/provision/job?domain='+encodeURIComponent(domainValue()),{headers:BO_AUTH.authHeader()});if(!currentPage())return;if(result?.found===false){uncertain=false;setStatus('No existing deployment job for this domain.');return;}if(result?.found!==true||!result.job)throw new Error('Invalid deployment lookup response.');returnAfterSuccess=result.job.state!=='COMPLETE';if(showJob(result.job))pollJob(activeJobId);revealPanel();}catch(e){if(currentPage())setStatus(e.message,'error');}finally{setBusy(false);}}
  findButton?.addEventListener('click',findJob);
- retryButton?.addEventListener('click',async()=>{if(submitting||!activeJobId)return;setBusy(true);try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(activeJobId)+'/retry',{method:'POST',headers:hdr()});if(showJob(job))pollJob(activeJobId);}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}});
+ refreshButton?.addEventListener('click',()=>viewOnly&&!latestJob?openDeployment():refreshJob());
+ retryButton?.addEventListener('click',async()=>{
+  if(submitting||!activeJobId||retryPending!==null||!canRetry(latestJob))return;
+  ++pollToken;retryPending={attempt:Number(latestJob.attempt||0),started:Date.now()};returnAfterSuccess=true;setBusy(true);
+  try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(activeJobId)+'/retry',{method:'POST',headers:hdr()});if(!currentPage())return;if(showJob(job))pollJob(activeJobId);}
+  catch(e){if(currentPage()){setStatus('Retry request not confirmed: '+e.message+'. Checking the current job…','error');pollJob(activeJobId);}}
+  finally{setBusy(false);}
+ });
+ async function openDeployment(){
+  if(submitting)return;
+  if(!/^[1-9]\d*$/.test(deploymentView||'')){setStatus('Invalid merchant deployment ID.','error');return;}
+  activeJobId=deploymentView;setBusy(true);try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(deploymentView),{headers:BO_AUTH.authHeader()});if(!currentPage())return;if(showJob(job))pollJob(activeJobId);}
+  catch(e){if(currentPage()){logPanel('Merchant #'+deploymentView+' — Deployment details unavailable','');setStatus(e.message,'error');}}
+  finally{setBusy(false);}
+ }
+ if(viewOnly){
+  const title=document.querySelector('.report-topbar h1');if(title)title.textContent='Merchant Deployment';
+  for(const section of form.querySelectorAll(':scope > .mac-section'))if(section!==panel)section.hidden=true;
+  logPanel('Loading merchant deployment…','');updateControls();openDeployment();
+ }
  form?.addEventListener('submit',async e=>{
-  e.preventDefault();if(submitting||activeJobId!=null)return;setBusy(true);
+  e.preventDefault();if(!currentPage()||viewOnly||submitting||activeJobId!=null||uncertain)return;setBusy(true);
+  let requestSent=false;
   try{
    if(!pricingReady)throw new Error('Provider currency catalog unavailable. Reload before saving.');
    syncAliases();if(!$('merchantCode').value.trim()||!$('merchantName').value.trim()||!domainValue())throw new Error('Merchant code, name and domain are required.');
@@ -720,11 +787,14 @@
    const providerPricing={providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:[],providers:selectedProviderPayload()};
    const cloneSource=$('merchantCloneSource')?.value;
    setStatus('Verifying DNS and initializing merchant in one transaction...');
+   requestSent=true;returnAfterSuccess=true;
    const out=await api('/admin/merchants/provision',{method:'POST',headers:hdr(),body:JSON.stringify({brand,providerPricing,masterAccount:master,initialCredit,cloneFromBrandId:cloneSource?Number(cloneSource):null})});
-   if(!out?.brandId||!out.job)throw new Error('Invalid provisioning response. Use Find Deployment before retrying.');
+   if(!currentPage())return;
+   if(!out?.brandId||!out.job||String(out.brandId)!==String(out.job.brand_id))throw new Error('Invalid provisioning response. Use Find Deployment before retrying.');
    $('merchantMasterPassword').value='';$('merchantMasterPasswordConfirm').value='';
-   if(showJob(out.job))pollJob(out.brandId);if(out.deploymentWarning)setStatus(out.deploymentWarning+' — use Resume / Retry Deployment.','error');
-  }catch(x){if(x.data?.checks)renderDns(x.data);setStatus(x.message+' — use Find Deployment before retrying if the result is uncertain.','error');}
+   if(showJob(out.job))pollJob(out.brandId);revealPanel();if(out.deploymentWarning&&out.job.state!=='COMPLETE')setStatus(out.deploymentWarning+' — use Resume / Retry Deployment.','error');
+  }catch(x){if(!currentPage())return;if(x.data?.checks){renderDns(x.data);revealPanel();}if(requestSent&&!x.data?.checks&&activeJobId===null){uncertain=true;setStatus(x.message+' — use Find Deployment before retrying.','error');}else setStatus(x.message,'error');}
   finally{setBusy(false);}
  });
+ updateControls();
 })();

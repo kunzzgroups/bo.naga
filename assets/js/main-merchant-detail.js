@@ -8,6 +8,8 @@
  window.__boMmdUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
  const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=v=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
  const body=$('madTableBody'),search=$('madSearchInput'),roleFilter=$('madRoleFilter'),currencyFilter=$('madCurrencyFilter'),editWorkspace=$('madEditWorkspace'),listWorkspace=$('madListWorkspace'),form=$('madEditForm');
+ if(!body||!listWorkspace||!editWorkspace||!form||!$('madCountAll'))return;
+ const listCurrent=()=>body.isConnected&&document.getElementById('madTableBody')===body;
  const tableWrap=document.querySelector('.mad-table-wrap');
  const pageSizeEl=$('madEntriesPageSize');
  const pageTitle=document.querySelector('.report-topbar h1');
@@ -96,7 +98,7 @@
  }
  /* Show `-`: stretch leftover seam across painted rows when gap < one full row height. */
  function evenFillRowHeights(){
-  if(!body||!tableWrap) return;
+  if(!listCurrent()||!tableWrap) return;
   resetEvenFill();
   if(!pageSizeEl||!isAutoPageSize(pageSizeEl.value)) return;
   const table=body.closest('table');
@@ -411,13 +413,35 @@
   });
   if(!listFilterCurrencies.size) listFilterCurrencies.add('MYR');
  }
+ const deploymentCache=new Map(), deploymentPending=new Set();let deploymentQueue=[],deploymentWorkers=0;
+ function canViewDeployment(){const u=window.BO_AUTH?.user?.()||{},rt=String(u.roleType||u.role||'').toUpperCase();return u.rootAdmin===true||Number(u.rootAdmin)===1||rt==='ROOT'||(u.brandId==null&&['MAIN','MASTER'].includes(rt));}
+ function deploymentHref(id){return 'main-merchant-create.html?deployment='+encodeURIComponent(String(id));}
+ function deploymentLabel(id){const value=deploymentCache.get(String(id));return value==='NO_JOB'?'No deployment record':value?'Deployment: '+value:'Deployment Details';}
+ function deploymentLink(b){if(!canViewDeployment())return '';const id=String(b.id);return `<a class="small text-muted d-inline-flex align-items-center gap-1" href="${esc(deploymentHref(id))}" data-merchant-deployment="${esc(id)}" title="View deployment log and retry"><i class="bi bi-terminal" aria-hidden="true"></i><span>${esc(deploymentLabel(id))}</span></a>`;}
+ function queueDeploymentStatuses(visible){
+  if(!canViewDeployment())return;
+  deploymentQueue=visible.slice(0,20).map(b=>String(b.id)).filter(id=>!deploymentCache.has(id)&&!deploymentPending.has(id));
+  async function consume(){
+   deploymentWorkers++;
+   try{while(deploymentQueue.length&&listCurrent()){
+    const id=deploymentQueue.shift();if(deploymentPending.has(id)||deploymentCache.has(id))continue;deploymentPending.add(id);
+    try{const j=await api('/admin/merchants/provision/'+encodeURIComponent(id),{headers:BO_AUTH.authHeader(),cache:'no-store'});if(String(j?.brand_id)===id&&['QUEUED','RUNNING','FAILED','COMPLETE'].includes(j.state))deploymentCache.set(id,j.state);else deploymentCache.set(id,'');}
+    catch(e){deploymentCache.set(id,e.message==='Provisioning job not found'?'NO_JOB':'');}
+    finally{deploymentPending.delete(id);}
+    if(!listCurrent())return;
+    for(const a of body.querySelectorAll('[data-merchant-deployment]'))if(a.dataset.merchantDeployment===id)a.querySelector('span').textContent=deploymentLabel(id);
+   }}finally{deploymentWorkers--;}
+  }
+  while(deploymentQueue.length&&deploymentWorkers<3)consume();
+ }
  function render(){
+  if(!listCurrent())return;
   const all=rows.length,act=rows.filter(active).length;
   $('madCountAll').textContent=all;
   $('madCountActive').textContent=act;
   $('madCountSuspended').textContent=all-act;
   pageSize=resolvePageSize();
-  const pages=Math.max(1,Math.ceil(filtered.length/pageSize)),st=(page-1)*pageSize,s=filtered.slice(st,st+pageSize);
+  const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.max(1,Math.min(page,pages));const st=(page-1)*pageSize,s=filtered.slice(st,st+pageSize);
   const showSelectCol=status==='suspended'||status==='all';
   body.innerHTML=s.length?s.map(b=>{
    const canDelete=!active(b);
@@ -434,7 +458,7 @@
    const resetPassBtn=`<button class="mad-merchant-icon-btn mad-merchant-key-btn" data-reset-pass="${esc(b.id)}" type="button" data-tip="Reset password" aria-label="Reset password"><i class="bi bi-key" aria-hidden="true"></i></button>`;
    return `<tr class="mad-row${canDelete?' is-suspended-row':''}">`+
      `<td data-label="Merchant"><div class="mad-user">${selectHtml}<span class="mad-avatar">${esc(avatarInitials(b))}</span><div class="mad-user-copy"><b data-report-merchant-provider="${esc(String(b.id))}">${esc(b.code||'-')}</b><div class="mad-user-meta">#${esc(b.id)}</div></div></div></td>`+
-     `<td data-label="Company"><b>${esc(b.name||'-')}</b><small class="d-block text-muted">${esc(b.primaryDomain||'-')}</small></td>`+
+     `<td data-label="Company"><b>${esc(b.name||'-')}</b><small class="d-block text-muted">${esc(b.primaryDomain||'-')}</small>${deploymentLink(b)}</td>`+
      `<td data-label="Role"><span class="mad-role ${roleTone(rn)}">${esc(rn)}</span></td>`+
      `<td data-label="Currency">${esc(b.currency||'MYR')}</td>`+
      `<td data-label="Credit Balance"><span class="mad-money">${money(b.creditBalance)}</span></td>`+
@@ -451,6 +475,7 @@
   $('madTableInfo').textContent=filtered.length?`Showing ${st+1} to ${st+s.length} of ${filtered.length} merchants`:'Showing 0 to 0 of 0 merchants';
   $('madPager').innerHTML=pageButtons(page, pages);
   syncSelectionUi();
+  queueDeploymentStatuses(s);
  }
  async function deleteMerchantsByIds(ids){
   const list=[...new Set((ids||[]).map(String).filter(Boolean))];
@@ -750,7 +775,7 @@
    if(btn) btn.disabled=false;
   }
  }
- async function load(){try{rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader(),cache:'no-store'})||[];syncFilterOptions();apply();$('madSyncLabel').innerHTML='<i class="bi bi-arrow-repeat"></i> Synced just now'}catch(e){rows=[];body.innerHTML=`<tr><td colspan="11" class="mad-empty text-danger">${esc(e.message)}</td></tr>`;syncSelectionUi();return false;}return true;}
+ async function load(){try{const incoming=await api('/admin/merchants',{headers:BO_AUTH.authHeader(),cache:'no-store'});if(!listCurrent())return false;rows=incoming||[];deploymentCache.clear();syncFilterOptions();const u=new URL(location.href),created=u.searchParams.get('created');if(created){const row=rows.find(b=>String(b.id)===created);if(row&&search){search.value=row.code||row.primaryDomain||'';if(roleFilter)roleFilter.value='';if(currencyFilter)currencyFilter.value='';}u.searchParams.delete('created');history.replaceState(history.state,'',u.href);}apply();const sync=$('madSyncLabel');if(sync)sync.innerHTML='<i class="bi bi-arrow-repeat"></i> Synced just now'}catch(e){if(!listCurrent())return false;rows=[];body.innerHTML=`<tr><td colspan="11" class="mad-empty text-danger">${esc(e.message)}</td></tr>`;syncSelectionUi();return false;}return true;}
 
  function primaryCurrency(){
   return String($('madEditCurrency')?.value||'').trim().toUpperCase();
@@ -1034,6 +1059,7 @@
  async function loadCurrencies(){
   try{
    const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader(),cache:'no-store'});
+   if(!listCurrent())return;
    if(typeof d.nativeAccounting!=='boolean') throw new Error('Currency accounting mode unavailable');
    nativeAccounting=d.nativeAccounting;
    window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
@@ -1051,6 +1077,7 @@
    renderCurrencyOptions();
    syncFilterOptions();
   }catch(e){
+   if(!listCurrent())return;
    if(!enabledCurrencies.size) enabledCurrencies.add('MYR');
    renderCurrencyOptions();
   }
@@ -1248,7 +1275,7 @@
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
   editingFeatureAccess=Object.assign({},payload,d||{});
  }
- async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;detail=d;editing=b;await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m?.exists===false?null:(m||null);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=editingMaster?.username||b.masterUsername||'';$('madViewMaster').readOnly=!!editingMaster?.id;$('madViewMaster').placeholder=editingMaster?.id?'':'Enter username to create master account';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
+ async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m?.exists===false?null:(m||null);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=editingMaster?.username||b.masterUsername||'';$('madViewMaster').readOnly=!!editingMaster?.id;$('madViewMaster').placeholder=editingMaster?.id?'':'Enter username to create master account';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
  function close(){if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;editing=null;pricingReady=false;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
  // tenant isolation still comes from admin_user.brand_id), so this mirrors the create form's
@@ -1326,7 +1353,7 @@
   render();
  });
  listen(window,'resize',()=>{
-  if(!pageSizeEl||!isAutoPageSize(pageSizeEl.value)) return;
+  if(!listCurrent()||!pageSizeEl||!isAutoPageSize(pageSizeEl.value)) return;
   autoPageSize=null;
   render();
  });
