@@ -556,7 +556,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }
   }
 
-  function providerOptions(){ if(!walletProviderCode) return; const opts = rows.map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; const open=!!apiDebugToolsModal?.classList.contains('show'); const previous=open?walletProviderCode.value:''; if(!debugProfileRunning){walletProviderCode.innerHTML = opts; if(open&&Array.from(walletProviderCode.options).some(o=>o.value===previous))walletProviderCode.value=previous;if(open)refreshDebugCurrencies();} const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
+  function providerOptions(){ if(!walletProviderCode) return; const opts = [...rows].sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{sensitivity:'base',numeric:true})||Number(a.id)-Number(b.id)).map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; const open=!!apiDebugToolsModal?.classList.contains('show'); const previous=open?walletProviderCode.value:''; if(!debugProfileRunning){walletProviderCode.innerHTML = opts; if(open&&Array.from(walletProviderCode.options).some(o=>o.value===previous))walletProviderCode.value=previous;if(open)refreshDebugCurrencies();} const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
   function maskCredential(value){
     const text = String(value || '');
     if(!text) return '-';

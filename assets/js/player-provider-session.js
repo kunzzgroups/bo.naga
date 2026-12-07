@@ -285,7 +285,7 @@
     if (raw){
       p.set('keyword', raw);
       if (/^\d+$/.test(raw)) p.set('memberId', raw);
-      else if (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(raw)) p.set('providerCode', raw);
+      else if (/^[A-Za-z0-9][A-Za-z0-9_-]{0,49}$/.test(raw)) p.set('providerCode', raw);
       else p.set('gameId', raw);
     }
     lastResolved = resolvedSize();
@@ -297,7 +297,7 @@
     return '<tr>'
       + '<td>' + esc(x.id) + '</td>'
       + '<td class="ps-member"><b>' + esc(memberName(x)) + '</b><small>ID ' + esc(x.memberId || '-') + '</small></td>'
-      + '<td>' + esc(x.providerCode || '-') + '</td>'
+      + '<td>' + esc(x.providerDisplayCode || x.providerCode || '-') + '</td>'
       + '<td>' + esc(x.gameName || x.gameCode || x.gameId || '-') + '</td>'
       + '<td>' + esc(x.launchType || '-') + '</td>'
       + '<td class="ps-money">' + money(x.transferAmount) + '</td>'

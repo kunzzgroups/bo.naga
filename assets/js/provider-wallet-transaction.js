@@ -428,7 +428,7 @@
   function readTotalPages(data){ return Number(data.totalPages || data.pages || 1) || 1; }
   function readTotalElements(data){ return Number(data.totalElements || data.total || data.count || readList(data).length) || 0; }
 
-  const TX_TYPE_RE = /^(LAUNCH|CREATE_PLAYER|BALANCE|DEPOSIT|WITHDRAW|GAME_LIST|TRANSFER|GET_BALANCE|LOGIN|REGISTER|PULL_LOG)(_[A-Z0-9]+)*$/i;
+  const TX_TYPE_RE = /^(LAUNCH|CREATE_PLAYER|BALANCE|DEPOSIT|WITHDRAW|GAME_LIST|TRANSFER|GET_BALANCE|LOGIN|REGISTER|PULL_LOG|CHECK_TRANSACTION|LOGOUT|FLAG_LOG|GET_RESULT)(_[A-Z0-9]+)*$/i;
 
   function applyKeyword(p, raw){
     const kw = String(raw || '').trim();
@@ -437,7 +437,7 @@
       p.set('memberId', kw);
       return;
     }
-    if (TX_TYPE_RE.test(kw) || kw.includes('_')) {
+    if (TX_TYPE_RE.test(kw)) {
       p.set('txType', kw.toUpperCase());
       return;
     }
@@ -579,7 +579,7 @@
     const summary = lastRows[i] || {};
     const modalEl = $('txPayloadModal');
     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    setPayloadMeta(summary.id, summary.providerCode || summary.provider_code, summary.txType || summary.tx_type);
+    setPayloadMeta(summary.id, summary.providerDisplayCode || summary.providerCode || summary.provider_code, summary.txType || summary.tx_type);
     fillPayloadBox('txApiUrl', summary.apiUrl || summary.url || '', { loading: true, loadingText: 'Loading…' });
     fillPayloadBox('txRequestPayload', null, { loading: true, loadingText: 'Loading payload…' });
     fillPayloadBox('txResponsePayload', null, { loading: true, loadingText: 'Loading payload…' });
@@ -593,7 +593,7 @@
     modal.show();
     try {
       const x = await get(endpoint('PROVIDER_WALLET_TRANSACTION_LIST').replace(/\/list$/, '') + '/' + encodeURIComponent(summary.id));
-      setPayloadMeta(x.id, x.providerCode || x.provider_code, x.txType || x.tx_type);
+      setPayloadMeta(x.id, x.providerDisplayCode || summary.providerDisplayCode || x.providerCode || x.provider_code, x.txType || x.tx_type);
       fillPayloadBox('txApiUrl', x.apiUrl || x.api_url || x.url || '');
       fillPayloadBox('txRequestPayload', x.requestPayload || x.request_payload || '');
       const parts = splitProviderResponse(x.responsePayload ?? x.response_payload);
@@ -629,7 +629,7 @@
     return `
         <tr>
           <td>${esc(x.id)}</td>
-          <td><b>${esc(x.providerCode || x.provider_code || '-')}</b></td>
+          <td><b>${esc(x.providerDisplayCode || x.providerCode || x.provider_code || '-')}</b></td>
           <td data-i18n-code>${esc(x.txType || x.tx_type || '-')}</td>
           <td>${money(x.amount)}</td>
           <td>${statusBadge(x.status)}</td>
