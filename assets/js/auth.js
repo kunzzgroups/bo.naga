@@ -550,6 +550,12 @@
   }
 
   window.BO_AUTH = {
+    isMainPortalAccount: function(user){
+      if(!user) return false;
+      if(typeof user.mainPortalAccount === 'boolean') return user.mainPortalAccount;
+      // Legacy MAIN sessions only; CUSTOM requires the server's explicit decision.
+      return String(user.roleType || '').toUpperCase() === 'MAIN';
+    },
     tokenKey: 'bo_admin_token',
     userKey: 'bo_admin_user',
     token: function(){ return localStorage.getItem(this.tokenKey) || ''; },
@@ -616,7 +622,7 @@
       // ROOT-configured menu sort order is authoritative for every role, including MAIN/Boss.
       // Do not impose a frontend MAIN landing-page allowlist/order.
       const roleType = String((user && user.roleType) || '').toUpperCase();
-      const isMain = roleType === 'MAIN' || (user && user.mainAdmin === true) || Number(user && user.mainAdmin) === 1;
+      const isMain = this.isMainPortalAccount(user);
       return menus.length ? menus[0].url : (isMain ? 'main-profile.html' : 'profile.html');
     },
     /* True when the account's menus carry any Member-module entry - the BO Member group's tabs
@@ -645,7 +651,7 @@
       try{
         const host = String(location.hostname || '').toLowerCase();
         const roleType = String((user && user.roleType) || '').toUpperCase();
-        const isMain = roleType === 'MAIN' || (user && user.mainAdmin === true) || Number(user && user.mainAdmin) === 1;
+        const isMain = this.isMainPortalAccount(user);
         const mainPortal = host === 'main.titanx7.com' || host === 'www.main.titanx7.com';
         const boPortal = host === 'bo.titanx7.com';
         if((mainPortal && !isMain) || (boPortal && isMain)){
@@ -661,7 +667,7 @@
       // BO accounts use profile.html only. Keep the same account/profile APIs underneath,
       // but never expose the other portal's settings page.
       const accountRoleType = String((user && user.roleType) || '').toUpperCase();
-      const isMainAccount = accountRoleType === 'MAIN' || (user && user.mainAdmin === true) || Number(user && user.mainAdmin) === 1;
+      const isMainAccount = this.isMainPortalAccount(user);
       const requestedAccountPage = currentFile();
       if(isMainAccount && requestedAccountPage === 'profile.html'){
         window.location.replace('main-profile.html' + (location.hash || ''));
@@ -2009,7 +2015,7 @@
       const role = roleLabel(user);
       const counters = String(user.roleType||'').toUpperCase()==='MAIN' ? '' : this.headerCountersHtml();
       /* Locked topbar chrome (system.md / Fig.2): meta left · person avatar right · no gear */
-      const accountSettingsUrl = String(user.roleType||'').toUpperCase()==='MAIN' || user.mainAdmin===true || Number(user.mainAdmin)===1 ? 'main-profile.html' : 'profile.html';
+      const accountSettingsUrl = this.isMainPortalAccount(user) ? 'main-profile.html' : 'profile.html';
       return counters + '<a class="bo-account-link" href="' + accountSettingsUrl + '" title="Account settings" aria-label="Open account settings">' +
         '<span class="bo-account-meta">' +
           '<span class="bo-account-name" data-admin-name>' + esc(name) + '</span>' +

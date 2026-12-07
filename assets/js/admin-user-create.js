@@ -63,6 +63,13 @@
         rows = brandId
           ? rows.filter(function (r) { return Number(r.brandId) === Number(brandId) && ['MASTER', 'ROOT'].indexOf(String(r.roleType || '').toUpperCase()) === -1; })
           : rows.filter(function (r) { return r.brandId == null && String(r.roleType || '').toUpperCase() === 'MASTER'; });
+      } else if(user.brandId != null && !user.masterAdmin) {
+        rows = rows.filter(function(r){
+          var type=String(r.roleType||'CUSTOM').toUpperCase();
+          if(Number(r.status)!==1)return false;
+          if(type==='BRAND_OWNER')return String(user.roleType||'').toUpperCase()==='BRAND_OWNER'&&Number(r.id)===Number(user.roleId)&&(r.brandId==null||Number(r.brandId)===Number(user.brandId));
+          return type==='CUSTOM'&&Number(r.brandId)===Number(user.brandId);
+        });
       } else {
         rows = rows.filter(function (r) { return ['MASTER', 'ROOT'].indexOf(String(r.roleType || 'CUSTOM').toUpperCase()) === -1; });
       }

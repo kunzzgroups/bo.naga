@@ -6,6 +6,7 @@
   const searchInput = document.getElementById('mpvSearchInput');
   const typeFilter = document.getElementById('mpvTypeFilter');
   const envFilter = document.getElementById('mpvEnvFilter');
+  const currencyFilter = document.getElementById('mpvCurrencyFilter');
   const resetBtn = document.getElementById('mpvResetBtn');
   const exportBtn = document.getElementById('mpvExportBtn');
   const pageNoEl = document.getElementById('mpvPager');
@@ -20,6 +21,7 @@
   let allRows = [];
   let filtered = [];
   let syncedAt = Date.now();
+  let loadError = false;
   let pageSize = PAGE;
   let autoPageSize = null;
   /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
@@ -179,11 +181,44 @@
     syncLabel.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i> ' + text;
   }
 
-  function updateCounts(){
-    const total = allRows.length;
-    const active = allRows.filter(r => r.status === 'active').length;
-    const maintenance = allRows.filter(r => r.status === 'maintenance').length;
-    const suspended = allRows.filter(r => r.status === 'suspended').length;
+  function currencyCode(value){
+    const code = String(value ?? '').trim().toUpperCase();
+    return /^[A-Z]{3}$/.test(code) ? code : '';
+  }
+
+  function activeCurrencyCodes(value){
+    return [...new Set((Array.isArray(value) ? value : []).map(currencyCode).filter(Boolean))].sort();
+  }
+
+  function matchesCurrency(row, code){
+    if(!code) return true;
+    // Active means executable currency support, not merely the catalog/settlement label.
+    // For inactive catalog rows, retain filtering by configured currency for maintenance review.
+    return row.status === 'active' ? row.activeCurrencies.includes(code) : row.configuredCurrency === code;
+  }
+
+  function syncCurrencyOptions(){
+    if(!currencyFilter) return;
+    const current = currencyFilter.value;
+    const codes = new Set(['MYR', 'SGD']);
+    allRows.forEach(row => {
+      const base = row.configuredCurrency;
+      if(base) codes.add(base);
+      row.activeCurrencies.forEach(code => codes.add(code));
+    });
+    // Keep the existing first option (including any translation applied by main-i18n).
+    while(currencyFilter.options.length > 1) currencyFilter.remove(1);
+    [...codes].sort().forEach(code => currencyFilter.add(new Option(code, code)));
+    currencyFilter.value = codes.has(current) ? current : '';
+    currencyFilter.dispatchEvent(new Event('bo:select-sync', {bubbles:true}));
+    sizeProviderFilterSelects();
+  }
+
+  function updateCounts(rows){
+    const total = rows.length;
+    const active = rows.filter(r => r.status === 'active').length;
+    const maintenance = rows.filter(r => r.status === 'maintenance').length;
+    const suspended = rows.filter(r => r.status === 'suspended').length;
     const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
     set('mpvCountAll', total);
     set('mpvCountActive', active);
@@ -193,10 +228,14 @@
   }
 
   function applyFilters(){
+    if(loadError) return;
     const q = (searchInput && searchInput.value || '').trim().toLowerCase();
     const type = typeFilter && typeFilter.value || '';
     const env = envFilter && envFilter.value || '';
-    filtered = allRows.filter(row => {
+    const currency = currencyCode(currencyFilter && currencyFilter.value);
+    const currencyRows = allRows.filter(row => matchesCurrency(row, currency));
+    updateCounts(currencyRows);
+    filtered = currencyRows.filter(row => {
       if(statusPill !== 'all' && row.status !== statusPill) return false;
       if(type && row.type !== type) return false;
       if(env && row.env !== env) return false;
@@ -211,7 +250,7 @@
   }
 
   function render(){
-    if(!tbody) return;
+    if(!tbody || loadError) return;
     pageSize = resolvePageSize();
     const total = filtered.length;
     const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
@@ -239,7 +278,7 @@
           '<div class="mpv-name-copy"><b>' + esc(row.name) +
           (row.verified ? ' <i class="bi bi-patch-check-fill mpv-verified" title="Verified"></i>' : '') +
           '</b>' + (row.desc ? '<small>' + esc(row.desc) + '</small>' : '') + '</div></div></td>' +
-        '<td>' + esc(row.currency || '—') + '</td>' +
+        '<td>' + esc(row.currency || '—') + (row.activeCurrencies.length && (row.activeCurrencies.length !== 1 || row.activeCurrencies[0] !== currencyCode(row.currency)) ? '<small class="mpv-active-currencies">Active: ' + esc(row.activeCurrencies.join(' / ')) + '</small>' : '') + '</td>' +
         '<td>' + esc(rate) + '</td>' +
         '<td>' + esc(row.settlement || '—') + '</td>' +
         '<td><span class="mpv-status is-' + esc(row.status) + '"><i></i>' + esc(statusLabel(row.status)) + '</span></td>' +
@@ -272,10 +311,13 @@
   });
   typeFilter && typeFilter.addEventListener('change', applyFilters);
   envFilter && envFilter.addEventListener('change', applyFilters);
+  currencyFilter && currencyFilter.addEventListener('change', applyFilters);
   resetBtn && resetBtn.addEventListener('click', () => {
     if(searchInput) searchInput.value = '';
     if(typeFilter) typeFilter.value = '';
     if(envFilter) envFilter.value = '';
+    if(currencyFilter) currencyFilter.value = '';
+    [typeFilter, envFilter, currencyFilter].filter(Boolean).forEach(select => select.dispatchEvent(new Event('bo:select-sync', {bubbles:true})));
     statusPill = 'active';
     document.querySelectorAll('[data-mpv-status]').forEach(b => {
       b.classList.toggle('is-active', b.getAttribute('data-mpv-status') === 'active');
@@ -311,6 +353,7 @@
 
   // export only
   exportBtn && exportBtn.addEventListener('click', () => {
+    if(loadError) return;
     const csv = [['Provider', 'Currency', 'Provider Rate', 'Settlement', 'Status', 'Outstanding']]
       .concat(filtered.map(r => {
         const rate = r.providerRate != null && r.providerRate !== ''
@@ -351,7 +394,7 @@
     if(!code || !name || allRows.some(r => String(r.id || '').toUpperCase() === code)) return;
     const category = String(data.category || '');
     const percent = Number(data.percent);
-    const currency = String(data.currency || 'MYR');
+    const currency = currencyCode(data.currency);
     const remark = String(data.remark || '');
     const rateLabel = Number.isInteger(percent) ? String(percent) : String(percent).replace(/\.?0+$/, '');
     allRows.unshift({
@@ -361,6 +404,9 @@
       mark: markColor(code),
       desc: remark || (CATEGORY_LABELS[category] || category),
       currency,
+      configuredCurrency: currency,
+      // A local created-row hint is not authoritative evidence of an active currency.
+      activeCurrencies: [],
       providerRate: rateLabel,
       settlement: 'Monthly',
       status: 'active',
@@ -413,6 +459,7 @@
   function sizeProviderFilterSelects(){
     sizeFilterSelect(typeFilter);
     sizeFilterSelect(envFilter);
+    sizeFilterSelect(currencyFilter);
   }
 
   if(window.BO_SEG_BOUNCE){
@@ -452,11 +499,12 @@
       // tab paid the sum of all API latencies. Run them concurrently and keep the same
       // fallback behavior for the optional report/settlement summaries.
       const [directoryRaw, providerReport, settlementSummary]=await Promise.all([
-        api('/admin/main/provider-directory'),
+        api('/admin/main/provider-directory?includeCurrencySupport=true'),
         api('/admin/main/reports/provider-settlement?from='+encodeURIComponent(from)+'&to='+encodeURIComponent(to)).catch(()=>({providers:[]})),
         api('/admin/main/settlements/provider-summary').catch(()=>({providers:[]}))
       ]);
       const providersData=listOf(directoryRaw);
+      if(providersData.some(x => !Array.isArray(x.activeCurrencies))) throw Error('Provider currency data unavailable. Update the API and reload.');
       const reportByProvider=new Map(listOf(providerReport&&providerReport.providers||[]).map(x=>[providerKey(x),x]));
       // Provider overview is a summary of the real settlement ledger, not a second
       // independent balance. Include open balances from every settlement month so an
@@ -480,15 +528,16 @@
           else settlement='Settled';
         }
         const rate=x.providerRate??x.rate??x.settlementRate??x.settlementCostPercent??x.costPercent??x.defaultChargePercent??report.upstreamCostPercent??'';
-        return {id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||((c=>CATEGORY_LABELS[String(c||'').toUpperCase()]||c)(x.category||x.providerType))||'',currency:cur,providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
+        return {id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||((c=>CATEGORY_LABELS[String(c||'').toUpperCase()]||c)(x.category||x.providerType))||'',currency:cur,configuredCurrency:currencyCode(x.currency??x.defaultCurrency??x.settlementCurrency),activeCurrencies:activeCurrencyCodes(x.activeCurrencies),providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
       });
-      consumeCreatedProvider(); syncedAt=Date.now(); updateCounts(); applyFilters(); updateSyncLabel();
-    }catch(e){ allRows=[]; filtered=[]; updateCounts(); if(tbody)tbody.innerHTML='<tr><td colspan="7" class="mad-empty text-danger">'+esc(e.message)+'</td></tr>'; if(infoEl)infoEl.textContent='Unable to load providers'; }
+      consumeCreatedProvider(); syncedAt=Date.now(); syncCurrencyOptions(); applyFilters(); updateSyncLabel();
+    }catch(e){ loadError=true; allRows=[]; filtered=[]; updateCounts([]); if(tbody)tbody.innerHTML='<tr><td colspan="7" class="mad-empty text-danger">'+esc(e.message)+'</td></tr>'; if(infoEl)infoEl.textContent='Unable to load providers'; return false; }
+    return true;
   }
 
   BO_AUTH.requireLogin();
-  loadProviders().then(() => requestAnimationFrame(() => {
-    if(pageSizeEl && isAutoPageSize(pageSizeEl.value)){
+  loadProviders().then(loaded => requestAnimationFrame(() => {
+    if(loaded && pageSizeEl && isAutoPageSize(pageSizeEl.value)){
       autoPageSize = null;
       currentPage = 1;
       render();

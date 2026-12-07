@@ -31,7 +31,7 @@
         const loginUser = json.data || {};
         const host = String(window.location.hostname || '').toLowerCase();
         const roleType = String(loginUser.roleType || '').toUpperCase();
-        const isMain = roleType === 'MAIN' || loginUser.mainAdmin === true || Number(loginUser.mainAdmin) === 1;
+        const isMain = BO_AUTH.isMainPortalAccount(loginUser);
         const mainPortal = host === 'main.titanx7.com' || host === 'www.main.titanx7.com';
         const boPortal = host === 'bo.titanx7.com';
         if ((mainPortal && !isMain) || (boPortal && isMain)) {

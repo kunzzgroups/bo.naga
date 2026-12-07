@@ -369,3 +369,16 @@ html[data-bo-theme="dark"] body.main-admin-detail-page.main-provider-family-page
    Same warm ink the provider family pages use for their icon buttons. Dark keeps its own light-grey ink. */
 html:not([data-bo-theme="dark"]) body.main-admin-detail-page .mpv-actions .mad-icon-btn{color:#57534E !important}
 html:not([data-bo-theme="dark"]) body.main-admin-detail-page .mpv-actions .mad-icon-btn:hover{color:#18191C !important}
+
+/* Currency filter: allow this page's toolbar controls to wrap rather than overlap. */
+html body.main-admin-detail-page.main-provider-detail-page .mad-panel > .mad-filter-bar > .mad-filters{
+  flex-wrap:wrap!important;
+  row-gap:8px!important;
+}
+html body.main-admin-detail-page.main-provider-detail-page .mpv-active-currencies{
+  display:block;
+  font-size:11px;
+  font-weight:500;
+  color:var(--bo-muted);
+  white-space:normal;
+}

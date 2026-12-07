@@ -473,6 +473,7 @@
       if(save) save.disabled=!roleId;
     }
     syncDeleteRoleButton();
+    syncRenameRoleButton();
   }
   function setGroupOpen(group,open){
     if(!group) return;
@@ -571,6 +572,36 @@
       : 'System roles cannot be deleted';
   }
 
+  function canRenameMerchantRole(role){return isMerchantRolesPage&&!!role&&!tenantAdmin&&(rootAdmin||masterAdmin||mainAdmin)&&role.brandId==null&&String(role.roleType||'').toUpperCase()==='BRAND_OWNER';}
+  function syncRenameRoleButton(){
+    const btn=document.getElementById('menuPermissionRenameRoleBtn');if(!btn)return;
+    const id=document.getElementById('menuPermissionRoleId')?.value||'';
+    const role=roleCache.find(r=>String(r.id)===id);
+    btn.hidden=!role;btn.disabled=!canRenameMerchantRole(role);
+  }
+  let renamingRole=false;
+  async function renameSelectedMerchantRole(){
+    if(renamingRole)return;
+    const id=document.getElementById('menuPermissionRoleId')?.value||'';
+    const role=roleCache.find(r=>String(r.id)===id);
+    if(!canRenameMerchantRole(role))return;
+    renamingRole=true;
+    const status=document.getElementById('menuPermissionStatus');
+    try{
+      const oldName=roleOptionLabel(role);
+      const input=window.BO_DIALOG?.prompt?await BO_DIALOG.prompt('Enter a new name for this permission group.',oldName,{title:'Edit Role Name',inputLabel:'Role name',confirmText:'Save'}):window.prompt('Edit Role Name',oldName);
+      if(input==null)return;
+      const name=String(input).trim();if(name===oldName)return;
+      if(!name||name.length>80)throw new Error('Role name must contain 1–80 characters.');
+      const result=await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ROLE_DELETE+'/'+encodeURIComponent(id)+'/rename',{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json'},body:JSON.stringify({name})});
+      if(!result.data||String(result.data.id)!==id)throw new Error('Role rename response is invalid.');
+      Object.assign(role,result.data);
+      // Keep unsaved menu edits and the active role intact, including if the user switched while saving.
+      updateMenuPermissionChrome();
+      msg(status,'Role name updated successfully.','success');
+    }catch(e){msg(status,e.message,'error');}
+    finally{renamingRole=false;syncRenameRoleButton();}
+  }
   async function deleteSelectedRole(){
     const status=document.getElementById('menuPermissionStatus');
     const roleId=document.getElementById('menuPermissionRoleId')?.value||'';
@@ -852,6 +883,7 @@
   listen(document,'click',e=>{
     if(e.target.closest('#openRoleModalBtn'))openCreate();
     const edit=e.target.closest('[data-edit-role]');if(edit)openEdit(edit.dataset.editRole);
+    if(e.target.closest('#menuPermissionRenameRoleBtn')){e.preventDefault();renameSelectedMerchantRole();return;}
     if(e.target.closest('#menuPermissionDeleteRoleBtn')){
       e.preventDefault();
       deleteSelectedRole();

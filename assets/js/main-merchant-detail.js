@@ -24,6 +24,9 @@
  let rows=[],filtered=[],page=1,status='active',editing=null,editingMaster=null,detail=null;
  let editingFeatureAccess={socialPluginEnabled:0,leaderboardEnabled:1,vipEnabled:1};
  let platformProviders=[];
+ let pricingReady=false;
+ let initialPricingSnapshot="";
+ const initialSelectedCodes=new Set();
  let currencyOptions=[];
  let nativeAccounting=null;
  const selectedCodes=new Set();
@@ -275,7 +278,7 @@
  }
  function roleName(b){
   const nested=b.masterAccount||b.master||null;
-  return b.masterRoleName || b.roleName || nested?.roleName || nested?.role || b.masterRole || b.role || b.masterRoleType || b.roleType || nested?.roleType || 'Brand Owner';
+  return b.masterRoleName || b.roleName || nested?.roleName || nested?.role || b.masterRole || b.role || b.masterRoleType || b.roleType || nested?.roleType || 'No role assigned';
  }
  function roleTone(name){
   const n=String(name||'').toLowerCase();
@@ -747,7 +750,7 @@
    if(btn) btn.disabled=false;
   }
  }
- async function load(){try{rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader()})||[];syncFilterOptions();apply();$('madSyncLabel').innerHTML='<i class="bi bi-arrow-repeat"></i> Synced just now'}catch(e){body.innerHTML=`<tr><td colspan="11" class="mad-empty text-danger">${esc(e.message)}</td></tr>`;syncSelectionUi();}}
+ async function load(){try{rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader(),cache:'no-store'})||[];syncFilterOptions();apply();$('madSyncLabel').innerHTML='<i class="bi bi-arrow-repeat"></i> Synced just now'}catch(e){rows=[];body.innerHTML=`<tr><td colspan="11" class="mad-empty text-danger">${esc(e.message)}</td></tr>`;syncSelectionUi();return false;}return true;}
 
  function primaryCurrency(){
   return String($('madEditCurrency')?.value||'').trim().toUpperCase();
@@ -1023,8 +1026,10 @@
   const preferred=ordered.includes(current)?current:ordered[0];
   sel.innerHTML=ordered.map(code=>'<option value="'+esc(code)+'"'+(code===preferred?' selected':'')+'>'+esc(code)+'</option>').join('');
   if(preferred) sel.value=preferred;
+  if(nativeAccounting===true&&editing){sel.disabled=true;sel.title="Native accounting: existing merchant currency cannot be changed. Use Provider currency to browse.";}else{sel.disabled=false;sel.removeAttribute("title");}
   syncCurrencyUnits();
   if(window.BOSelectSync?.one) window.BOSelectSync.one(sel);
+  syncProviderCurrencyFilter(true);
  }
  async function loadCurrencies(){
   try{
@@ -1074,19 +1079,26 @@
  function appliedMarkupValue(){ const raw=markupRaw(); return (raw===''||raw==='0')?'':raw; }
  function applyMarkupToSelected(){
   const synced=appliedMarkupValue();
-  selectedCodes.forEach(code=>{
+  selectableProviders().filter(p=>selectedCodes.has(providerCode(p))).map(providerCode).forEach(code=>{
    if(synced==='') overrideByCode.delete(code);
    else overrideByCode.set(code, synced);
   });
  }
+ function providerSupports(p,c){return Array.isArray(p.activeCurrencies)&&p.activeCurrencies.includes(c);}
+ function providerFilterCurrency(){return String($('madProviderCurrencyFilter')?.value||primaryCurrency()).toUpperCase();}
+ function syncProviderCurrencyFilter(reset=false){
+  const sel=$('madProviderCurrencyFilter');if(!sel)return;
+  const primary=primaryCurrency();const keep=reset?'':sel.value;
+  const units=[...new Set(['MYR','SGD',primary,...platformProviders.flatMap(p=>p.activeCurrencies||[])])].filter(Boolean).sort();
+  sel.innerHTML='<option value="">Primary currency ('+esc(primary||'—')+')</option>'+units.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+  sel.value=units.includes(keep)?keep:'';
+  if(window.BOSelectSync?.one) window.BOSelectSync.one(sel);
+  renderCatalog();renderSelected();
+ }
+ function selectableProviders(){return platformProviders.filter(p=>providerSupports(p,primaryCurrency()));}
  function filteredProviders(){
-  const q=providerSearch.trim().toLowerCase();
-  if(!q) return platformProviders.slice();
-  return platformProviders.filter(p=>{
-   const code=providerCode(p).toLowerCase();
-   const name=String(p.name||'').toLowerCase();
-   return code.includes(q) || name.includes(q);
-  });
+  const q=providerSearch.trim().toLowerCase(), c=providerFilterCurrency();
+  return platformProviders.filter(p=>providerSupports(p,c)&&(!q||providerCode(p).toLowerCase().includes(q)||String(p.name||'').toLowerCase().includes(q)));
  }
  function syncOverrideInputsFromDom(){
   document.querySelectorAll('#madProviderSelectedBody [data-provider-override]').forEach(inp=>{
@@ -1101,7 +1113,7 @@
   const catalogCount=$('madProviderCatalogCount');
   const selectedCount=$('madProviderSelectedCount');
   if(catalogCount) catalogCount.textContent=String(filteredProviders().length);
-  if(selectedCount) selectedCount.textContent=String(selectedCodes.size);
+  if(selectedCount) selectedCount.textContent=String(selectableProviders().filter(p=>selectedCodes.has(providerCode(p))).length);
  }
  function renderCatalog(){
   const out=$('madProviderCatalogList');
@@ -1116,16 +1128,17 @@
   out.innerHTML=rows.map(p=>{
    const code=providerCode(p);
    const checked=selectedCodes.has(code);
+    const selectable=providerSupports(p,primaryCurrency());
    const name=String(p.name||'').trim();
    const showName=name && name.toUpperCase()!==code;
-   return '<button type="button" class="mac-provider-chip'+(checked?' is-selected':'')+'" data-provider-pick="'+esc(code)+'" role="listitem" aria-pressed="'+(checked?'true':'false')+'"><b>'+esc(code)+'</b>'+(showName?'<small>'+esc(name)+'</small>':'')+'</button>';
+   return '<button type="button" class="mac-provider-chip'+(checked?' is-selected':'')+'" data-provider-pick="'+esc(code)+'" '+(selectable?'':'disabled title="Choose this currency as Primary Currency to assign"')+' role="listitem" aria-pressed="'+(checked?'true':'false')+'"><b>'+esc(code)+'</b>'+(showName?'<small>'+esc(name)+'</small>':'')+'</button>';
   }).join('');
   updateProviderCounts();
  }
  function renderSelected(){
   const out=$('madProviderSelectedBody');
   if(!out) return;
-  const selected=platformProviders.filter(p=>selectedCodes.has(providerCode(p)));
+  const selected=selectableProviders().filter(p=>selectedCodes.has(providerCode(p)));
   if(!selected.length){
    out.innerHTML='<div class="mac-provider-empty">Select providers on the left to configure pricing.</div>';
    updateProviderCounts();
@@ -1165,7 +1178,7 @@
  }
  function setProviderSelected(code, on){
   const key=String(code||'').toUpperCase();
-  if(!key) return;
+  if(!key||!selectableProviders().some(p=>providerCode(p)===key)) return;
   if(on) selectedCodes.add(key);
   else selectedCodes.delete(key);
   renderCatalog();
@@ -1173,7 +1186,7 @@
  }
  function selectedProviderPayload(){
   syncOverrideInputsFromDom();
-  return platformProviders
+  return selectableProviders()
    .filter(p=>selectedCodes.has(providerCode(p)))
    .map(p=>{
     const code=providerCode(p);
@@ -1182,38 +1195,42 @@
    });
  }
  function hydrateProviders(d){
-  const list=d?.platformProviders||[];
+  pricingReady=false;
+  const list=d?.platformProviders;
+  if(!Array.isArray(list)||list.some(p=>!Array.isArray(p.activeCurrencies)))throw new Error("Provider currency catalog unavailable. Reload before saving.");
   platformProviders=(list||[])
    .filter(p=>Number(p.status??1)===1)
    .map(p=>({
     code:p.code,
     name:p.name,
+    activeCurrencies:Array.isArray(p.activeCurrencies)?p.activeCurrencies.map(c=>String(c).toUpperCase()):[],
     settlementCostPercent:p.settlementCostPercent??p.settlement_cost_percent??0,
     settlementCostBasis:p.settlementCostBasis||p.settlement_cost_basis||'HOUSE_WIN'
    }))
    .sort((a,b)=>String(a.code||'').localeCompare(String(b.code||'')));
   selectedCodes.clear();
+  initialSelectedCodes.clear();
   overrideByCode.clear();
   const assigned=new Map((d.providers||[]).map(x=>[String(x.providerCode||'').toUpperCase(),x]));
-  const markupRawVal=String($('madProviderMarkup')?.value ?? d.brand?.providerMarkupPercent ?? '').trim();
-  const markup=Number(markupRawVal||0);
+
   platformProviders.forEach(p=>{
    const code=providerCode(p);
    const bp=assigned.get(code);
-   const checked=!!bp && String(bp.ownership||'PLATFORM').toUpperCase()==='PLATFORM';
+   const checked=!!bp && Number(bp.enabled??1)===1 && String(bp.ownership||'PLATFORM').toUpperCase()==='PLATFORM';
    if(!checked) return;
-   selectedCodes.add(code);
-   const savedOv=Number(bp?.defaultChargePercent||0);
-   const ovShow=savedOv>0?String(savedOv):(markupRawVal!==''&&markup!==0?markupRawVal:'');
-   if(ovShow!=='') overrideByCode.set(code, ovShow);
+   selectedCodes.add(code);initialSelectedCodes.add(code);
+   if(bp.chargeBasis) p.settlementCostBasis=bp.chargeBasis;
+   if(bp.defaultChargePercent!=null) overrideByCode.set(code,String(bp.defaultChargePercent));
   });
   if($('madProviderSearch')) $('madProviderSearch').value='';
   providerSearch='';
-  renderCatalog();
-  renderSelected();
+  pricingReady=true;
+  syncProviderCurrencyFilter(true);
+  initialPricingSnapshot=JSON.stringify(providerPricingPayload());
  }
 
- async function saveProviderPricing(id){await api('/admin/merchants/'+id+'/provider-pricing',{method:'POST',headers:hdr(),body:JSON.stringify({providerMarkupPercent:markupValue(),providers:selectedProviderPayload()})});}
+ function providerPricingPayload(){return {providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:selectableProviders().map(providerCode).filter(code=>initialSelectedCodes.has(code)&&!selectedCodes.has(code)),providers:selectedProviderPayload()};}
+ async function saveProviderPricing(id){const payload=providerPricingPayload();if(JSON.stringify(payload)===initialPricingSnapshot)return;await api('/admin/merchants/'+id+'/provider-pricing',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}
  async function loadFeatureAccess(id){
   const defaults={socialPluginEnabled:0,leaderboardEnabled:1,vipEnabled:1};
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{headers:hdr()});
@@ -1231,29 +1248,17 @@
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
   editingFeatureAccess=Object.assign({},payload,d||{});
  }
- async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;detail=d;editing=b;await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader()}).catch(()=>null);$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m||null;loadEditMasterRoles(m||null,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=m?.username||b.masterUsername||'-';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
- function close(){if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;setPageChrome(false);}
+ async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;detail=d;editing=b;await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m?.exists===false?null:(m||null);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=editingMaster?.username||b.masterUsername||'';$('madViewMaster').readOnly=!!editingMaster?.id;$('madViewMaster').placeholder=editingMaster?.id?'':'Enter username to create master account';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
+ function close(){if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;editing=null;pricingReady=false;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
  // tenant isolation still comes from admin_user.brand_id), so this mirrors the create form's
  // selector and never offers ROOT/MASTER/MAIN executive roles.
  async function loadEditMasterRoles(master, brand, row){
   const sel=$('madEditMasterRole');
   if(!sel) return;
-  // Current role, honoured the way the list grid shows it (roleName(b) uses this same
-  // forgiving chain) rather than trusting master.roleId alone. A merchant created by an old
-  // path may have _no_ master account yet (login shown as "-") yet carry a role on the brand.
-  // The list row is the last source: the grid is proven to carry the role (that is where it
-  // renders "Brand Owner"), so the name resolves even if the detail payload omits it.
+  // A role is identified by its persisted ID, never by a display name or a shared role type.
   const currentId=master&&master.roleId!=null?String(master.roleId):'';
   const currentType=String((master&&(master.roleType||master.role))||'').toUpperCase();
-  const nested=master||null;
-  const currentLabel=String(
-    (brand&&(brand.masterRoleName||brand.roleName)) ||
-    (nested&&(nested.roleName||nested.role||nested.roleType)) ||
-    (brand&&(brand.masterRole||brand.role||brand.masterRoleType||brand.roleType)) ||
-    (row&&(row.masterRoleName||row.roleName||row.masterRole||row.role||row.masterRoleType||row.roleType)) ||
-    ''
-  ).toUpperCase();
   let use=[];
   try{
    const primary=BO_AUTH.roleListAllUrl?BO_AUTH.roleListAllUrl():BO_AUTH.roleListUrl();
@@ -1275,34 +1280,15 @@
    const id=r.id!=null&&r.id!==''?String(r.id):'';
    return {id,type:String(r.roleType||r.type||'BRAND_OWNER').toUpperCase(),label:String(r.name||r.code||'Brand Owner')};
   });
-  // Prefer matching a template by the current display label, then by id, then by type.
-  // Only when none hit does the master really have an assignable role in the template list.
-  let match=items.find(o=>currentLabel&&o.label.toUpperCase()===currentLabel)||
-            items.find(o=>o.id&&o.id===currentId)||
-            items.find(o=>currentType&&o.type===currentType)||
-            null;
-  const hasCurrent=!!(currentId||currentType||currentLabel);
-  if(!match){
-   if(hasCurrent){
-    // The master's role is not one of the Brand Owner templates — keep it selectable, so merely
-    // opening this form can never silently rewrite it on save.
-    items.unshift({id:currentId,type:currentType||'BRAND_OWNER',
-      label:(currentLabel||currentType||currentId)+' (current)'});
-    match=items[0];
-   }else if(items.length){
-    // Nothing anywhere carries a role. The list grid shows every such merchant as "Brand Owner"
-    // (roleName() ends in a hardcoded 'Brand Owner' default, and the filter/export reuse it), so
-    // this picker matches the grid instead of inventing a "No role assigned" state that no other
-    // view has. The templates are already filtered to BRAND_OWNER, so the first is that role.
-    match=items[0];
-   }else{
-    // No templates configured at all — the only honest thing left to show.
-    items.unshift({id:'',type:'',label:'No role assigned'});
-    match=items[0];
-   }
+  let match=items.find(o=>o.id&&o.id===currentId)||null;
+  if(!match&&currentId){
+   items.unshift({id:currentId,type:currentType||'BRAND_OWNER',label:String(master?.roleName||brand?.masterRoleName||row?.masterRoleName||currentId)+' (current)'});
+   match=items[0];
   }
+  if(!match){items.unshift({id:'',type:'',label:'Select role'});match=items[0];}
   sel.innerHTML=items.map(o=>'<option value="'+esc(o.id)+'" data-role-type="'+esc(o.type)+'"'+
    (o===match?' selected':'')+'>'+esc(o.label)+'</option>').join('');
+  if(window.BOSelectSync?.one)window.BOSelectSync.one(sel);
  }
 
  document.querySelectorAll('[data-mad-status]').forEach(btn=>{
@@ -1455,12 +1441,14 @@
   if($('madCurrencyModal')?.classList.contains('show')){ closeCurrencyModal(); return; }
   if($('madResetPasswordModal')?.classList.contains('show')) closeResetPassword();
  });
-  form?.addEventListener('submit',async e=>{e.preventDefault();const st=$('madEditFormStatus');try{const pass=($('madEditMasterPassword')?.value||'');const confirm=($('madEditMasterPasswordConfirm')?.value||'');const masterUser=(editingMaster?.username||'').trim();if(pass||confirm){if(pass.length<8) throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm) throw new Error('Confirm password does not match');if(pass&&!masterUser) throw new Error('This merchant has no master account yet.');}st.textContent='Checking configured currency rates...';await validateConfiguredCurrencies(enabledCurrencyPayload());st.textContent='Saving merchant and provider pricing...';const id=+$('madEditId').value;await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify({id,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:enabledCurrencyPayload(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)})});await saveProviderPricing(id);await saveFeatureAccess(id);if(masterUser){const roleSel=$('madEditMasterRole');const pickedId=roleSel?.value||'';const pickedType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'').toUpperCase();const payload={id:editingMaster?.id??null,displayName:editingMaster?.displayName||editingMaster?.name||masterUser,username:masterUser,password:pass||null,status:editingMaster?.status==null?1:Number(editingMaster.status)};const roleId=pickedId||(editingMaster?.roleId!=null?String(editingMaster.roleId):'');const roleType=pickedType||String(editingMaster?.roleType||editingMaster?.role||'').toUpperCase();if(roleId) payload.roleId=Number(roleId);if(roleType) payload.roleType=roleType;await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}st.textContent='Merchant updated successfully.';await load();setTimeout(close,450)}catch(x){st.textContent=x.message}});
+  form?.addEventListener('submit',async e=>{e.preventDefault();const st=$('madEditFormStatus');try{const pass=($('madEditMasterPassword')?.value||'');const confirm=($('madEditMasterPasswordConfirm')?.value||'');const masterUser=String($('madViewMaster')?.value||'').trim();const chosenRole=$('madEditMasterRole')?.value||'';if(!pricingReady)throw new Error('Provider currency catalog unavailable. Reload before saving.');if(editingMaster?.id&&!chosenRole)throw new Error('Select a valid merchant role.');if(!editingMaster?.id&&(masterUser||chosenRole||pass||confirm)){if(!masterUser||!chosenRole||pass.length<8)throw new Error('To assign a role, enter a master username, select the role and set a password of at least 8 characters.');}if(pass||confirm){if(pass.length<8) throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm) throw new Error('Confirm password does not match');if(pass&&!masterUser) throw new Error('This merchant has no master account yet.');}st.textContent='Checking configured currency rates...';await validateConfiguredCurrencies(enabledCurrencyPayload());st.textContent='Saving merchant and provider pricing...';const id=+$('madEditId').value;await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify({id,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:enabledCurrencyPayload(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)})});await saveProviderPricing(id);await saveFeatureAccess(id);if(masterUser&&(!editingMaster?.id||pass||String(editingMaster.roleId??'')!==String(chosenRole))){const roleSel=$('madEditMasterRole');const pickedId=roleSel?.value||'';const pickedType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'').toUpperCase();const payload={id:editingMaster?.id??null,displayName:editingMaster?.displayName||editingMaster?.name||masterUser,username:masterUser,password:pass||null,status:editingMaster?.status==null?1:Number(editingMaster.status)};const roleId=pickedId||(editingMaster?.roleId!=null?String(editingMaster.roleId):'');const roleType=pickedType||String(editingMaster?.roleType||editingMaster?.role||'').toUpperCase();if(roleId) payload.roleId=Number(roleId);if(roleType) payload.roleType=roleType;await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}if(!await load())throw new Error('Merchant saved, but listing refresh failed. Reload the page to verify.');if(chosenRole&&masterUser){const saved=rows.find(r=>Number(r.id)===id);if(!saved||String(saved.masterRoleId)!==String(chosenRole))throw new Error('Merchant saved, but role verification failed. Reload to confirm the master account.');}st.textContent='Merchant updated successfully.';setTimeout(close,450)}catch(x){st.textContent=x.message}});
  $('madEditCurrency')?.addEventListener('change',()=>{
   syncEnabledWithPrimary();
   syncCurrencyUnits();
   if(window.BOSelectSync?.one) window.BOSelectSync.one($('madEditCurrency'));
+  syncProviderCurrencyFilter(true);
  });
+ $('madProviderCurrencyFilter')?.addEventListener('change',()=>renderCatalog());
  $('madEditCurrencyAdd')?.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); openCurrencyModal('edit'); });
  $('madAddCurrencyBtn')?.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); openCurrencyModal('list'); });
  $('madCurrencyModalConfirm')?.addEventListener('click', ()=>confirmCurrencyModal());
@@ -1508,10 +1496,9 @@
  });
  document.querySelectorAll('[data-mad-currency-close]').forEach(btn=>btn.addEventListener('click', ()=>closeCurrencyModal()));
  $('madProviderSearch')?.addEventListener('input', e=>{ providerSearch=e.target.value||''; renderCatalog(); });
- $('madProviderSelectAll')?.addEventListener('click', ()=>{ filteredProviders().forEach(p=>selectedCodes.add(providerCode(p))); renderCatalog(); renderSelected(); });
+ $('madProviderSelectAll')?.addEventListener('click', ()=>{ filteredProviders().filter(p=>providerSupports(p,primaryCurrency())).forEach(p=>selectedCodes.add(providerCode(p))); renderCatalog(); renderSelected(); });
  $('madProviderClearAll')?.addEventListener('click', ()=>{
-  if(providerSearch.trim()) filteredProviders().forEach(p=>selectedCodes.delete(providerCode(p)));
-  else selectedCodes.clear();
+  filteredProviders().filter(p=>providerSupports(p,primaryCurrency())).forEach(p=>selectedCodes.delete(providerCode(p)));
   renderCatalog();
   renderSelected();
  });

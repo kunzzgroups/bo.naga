@@ -6,6 +6,7 @@
  const hdr=()=>({'Content-Type':'application/json',...BO_AUTH.authHeader()});
 
  let platformProviders=[];
+ let pricingReady=false;
  let currencyOptions=[];
  let nativeAccounting=null;
  const selectedCodes=new Set();
@@ -242,6 +243,7 @@
   if(preferred) sel.value=preferred;
   syncCurrencyUnits();
   if(window.BOSelectSync?.one) window.BOSelectSync.one(sel);
+  syncProviderCurrencyFilter(true);
  }
  async function loadCurrencies(){
   try{const d=await api('/public/currency/options',{headers:BO_AUTH.authHeader()});window.__currencyBase=String(d.baseCurrency||'MYR').toUpperCase();
@@ -320,22 +322,28 @@
 
  function applyMarkupToSelected(){
   const synced=appliedMarkupValue();
-  selectedCodes.forEach(code=>{
+  selectableProviders().filter(p=>selectedCodes.has(providerCode(p))).map(providerCode).forEach(code=>{
     if(synced==='') overrideByCode.delete(code);
     else overrideByCode.set(code, synced);
   });
  }
 
- function filteredProviders(){
-  const q=providerSearch.trim().toLowerCase();
-  if(!q) return platformProviders.slice();
-  return platformProviders.filter(p=>{
-    const code=providerCode(p).toLowerCase();
-    const name=String(p.name||'').toLowerCase();
-    return code.includes(q) || name.includes(q);
-  });
+ function providerSupports(p,c){return Array.isArray(p.activeCurrencies)&&p.activeCurrencies.includes(c);}
+ function providerFilterCurrency(){return String($('merchantProviderCurrencyFilter')?.value||primaryCurrency()).toUpperCase();}
+ function syncProviderCurrencyFilter(reset=false){
+  const sel=$('merchantProviderCurrencyFilter');if(!sel)return;
+  const primary=primaryCurrency();const keep=reset?'':sel.value;
+  const units=[...new Set(['MYR','SGD',primary,...platformProviders.flatMap(p=>p.activeCurrencies||[])])].filter(Boolean).sort();
+  sel.innerHTML='<option value="">Primary currency ('+esc(primary||'—')+')</option>'+units.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+  sel.value=units.includes(keep)?keep:'';
+  if(window.BOSelectSync?.one) window.BOSelectSync.one(sel);
+  renderCatalog();renderSelected();
  }
-
+ function selectableProviders(){return platformProviders.filter(p=>providerSupports(p,primaryCurrency()));}
+ function filteredProviders(){
+  const q=providerSearch.trim().toLowerCase(), c=providerFilterCurrency();
+  return platformProviders.filter(p=>providerSupports(p,c)&&(!q||providerCode(p).toLowerCase().includes(q)||String(p.name||'').toLowerCase().includes(q)));
+ }
  function syncOverrideInputsFromDom(){
   document.querySelectorAll('#merchantProviderSelectedBody [data-provider-override]').forEach(inp=>{
     const code=String(inp.getAttribute('data-provider-override')||'').toUpperCase();
@@ -350,7 +358,7 @@
   const catalogCount=$('merchantProviderCatalogCount');
   const selectedCount=$('merchantProviderSelectedCount');
   if(catalogCount) catalogCount.textContent=String(filteredProviders().length);
-  if(selectedCount) selectedCount.textContent=String(selectedCodes.size);
+  if(selectedCount) selectedCount.textContent=String(selectableProviders().filter(p=>selectedCodes.has(providerCode(p))).length);
  }
 
  function renderCatalog(){
@@ -366,9 +374,10 @@
   out.innerHTML=rows.map(p=>{
     const code=providerCode(p);
     const checked=selectedCodes.has(code);
+    const selectable=providerSupports(p,primaryCurrency());
     const name=String(p.name||'').trim();
     const showName=name && name.toUpperCase()!==code;
-    return `<button type="button" class="mac-provider-chip${checked?' is-selected':''}" data-provider-pick="${esc(code)}" role="listitem" aria-pressed="${checked?'true':'false'}">`+
+    return `<button type="button" class="mac-provider-chip${checked?' is-selected':''}" data-provider-pick="${esc(code)}" ${selectable?'':'disabled title="Choose this currency as Primary Currency to assign"'} role="listitem" aria-pressed="${checked?'true':'false'}">`+
       `<b>${esc(code)}</b>${showName?`<small>${esc(name)}</small>`:''}`+
       `</button>`;
   }).join('');
@@ -378,7 +387,7 @@
  function renderSelected(){
   const out=$('merchantProviderSelectedBody');
   if(!out) return;
-  const selected=platformProviders.filter(p=>selectedCodes.has(providerCode(p)));
+  const selected=selectableProviders().filter(p=>selectedCodes.has(providerCode(p)));
   if(!selected.length){
     out.innerHTML='<div class="mac-provider-empty">Select providers on the left to configure pricing.</div>';
     updateCounts();
@@ -420,7 +429,7 @@
 
  function setProviderSelected(code, on){
   const key=String(code||'').toUpperCase();
-  if(!key) return;
+  if(!key||!selectableProviders().some(p=>providerCode(p)===key)) return;
   if(on) selectedCodes.add(key);
   else selectedCodes.delete(key);
   renderCatalog();
@@ -429,7 +438,7 @@
 
  function selectedProviderPayload(){
   syncOverrideInputsFromDom();
-  return platformProviders
+  return selectableProviders()
     .filter(p=>selectedCodes.has(providerCode(p)))
     .map(p=>{
       const code=providerCode(p);
@@ -446,18 +455,20 @@
   const out=$('merchantProviderCatalogList');
   try{
     const data=await api('/admin/merchants/provider-pricing-catalog',{headers:BO_AUTH.authHeader()});
-    const list=Array.isArray(data)?data:(data?.content||data?.list||data?.rows||[]);
+    const list=Array.isArray(data)?data:(data?.content||data?.list||data?.rows);
+    if(!Array.isArray(list)||list.some(p=>!Array.isArray(p.activeCurrencies)))throw new Error("Provider currency catalog unavailable. Reload before saving.");
     platformProviders=(list||[])
       .filter(p=>Number(p.status??1)===1)
       .map(p=>({
         code:p.code,
         name:p.name,
+        activeCurrencies:Array.isArray(p.activeCurrencies)?p.activeCurrencies.map(c=>String(c).toUpperCase()):[],
         settlementCostPercent:p.settlementCostPercent??p.settlement_cost_percent??0,
         settlementCostBasis:p.settlementCostBasis||p.settlement_cost_basis||'HOUSE_WIN'
       }))
       .sort((a,b)=>String(a.code||'').localeCompare(String(b.code||'')));
-    renderCatalog();
-    renderSelected();
+    pricingReady=true;
+    syncProviderCurrencyFilter(true);
   }catch(e){
     if(out) out.innerHTML=`<div class="mac-provider-empty is-error">${esc(e.message||'Unable to load providers')}</div>`;
   }
@@ -468,6 +479,9 @@
     method:'POST',headers:hdr(),
     body:JSON.stringify({
       providerMarkupPercent:markupValue(),
+      pricingCurrency:primaryCurrency(),
+      pricingCatalogCodes:selectableProviders().map(providerCode),
+      pricingRemovedCodes:[],
       providers:selectedProviderPayload()
     })
   });
@@ -477,7 +491,9 @@
   syncEnabledWithPrimary();
   syncCurrencyUnits();
   if(window.BOSelectSync?.one) window.BOSelectSync.one($('merchantCurrency'));
+  syncProviderCurrencyFilter(true);
  });
+ $('merchantProviderCurrencyFilter')?.addEventListener('change',()=>renderCatalog());
 
  $('merchantCurrencyAdd')?.addEventListener('click', e=>{
   e.preventDefault();
@@ -592,17 +608,13 @@
  });
 
  $('merchantProviderSelectAll')?.addEventListener('click', ()=>{
-  filteredProviders().forEach(p=>selectedCodes.add(providerCode(p)));
+  filteredProviders().filter(p=>providerSupports(p,primaryCurrency())).forEach(p=>selectedCodes.add(providerCode(p)));
   renderCatalog();
   renderSelected();
  });
 
  $('merchantProviderClearAll')?.addEventListener('click', ()=>{
-  if(providerSearch.trim()){
-    filteredProviders().forEach(p=>selectedCodes.delete(providerCode(p)));
-  }else{
-    selectedCodes.clear();
-  }
+  filteredProviders().filter(p=>providerSupports(p,primaryCurrency())).forEach(p=>selectedCodes.delete(providerCode(p)));
   renderCatalog();
   renderSelected();
  });
@@ -672,6 +684,7 @@
  $('merchantBrandForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
   try{
+   if(!pricingReady)throw new Error("Provider currency catalog unavailable. Reload before saving.");
    setStatus('Creating merchant...');
    const username=($('merchantMasterUsername')?.value||'').trim();
    const password=$('merchantMasterPassword')?.value||'';
@@ -680,6 +693,7 @@
    const roleId=roleSel?.value||'';
    const roleType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'BRAND_OWNER').toUpperCase();
    if(username||password||confirmPassword){
+    if(!roleId) throw new Error('Select an active merchant role.');
     if(!username) throw new Error('Login ID / Username is required for the master account');
     if(password.length<8) throw new Error('Merchant Master password must be at least 8 characters');
     if(password!==confirmPassword) throw new Error('Confirm password does not match');
