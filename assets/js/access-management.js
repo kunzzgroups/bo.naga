@@ -572,7 +572,7 @@
       : 'System roles cannot be deleted';
   }
 
-  function canRenameMerchantRole(role){return isMerchantRolesPage&&!!role&&!tenantAdmin&&(rootAdmin||masterAdmin||mainAdmin)&&role.brandId==null&&String(role.roleType||'').toUpperCase()==='BRAND_OWNER';}
+  function canRenameMerchantRole(role){if(!role||tenantAdmin||role.brandId!=null)return false;const rt=String(role.roleType||'').toUpperCase();return isMerchantRolesPage?(rootAdmin||masterAdmin||mainAdmin)&&rt==='BRAND_OWNER':(rootAdmin||mainAdmin||(masterAdmin&&Number(role.systemRole)!==1))&&rt!=='ROOT'&&rt!=='BRAND_OWNER';}
   function syncRenameRoleButton(){
     const btn=document.getElementById('menuPermissionRenameRoleBtn');if(!btn)return;
     const id=document.getElementById('menuPermissionRoleId')?.value||'';

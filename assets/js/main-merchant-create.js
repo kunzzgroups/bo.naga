@@ -2,7 +2,7 @@
  'use strict';
  const $=id=>document.getElementById(id), status=$('merchantCreateStatus');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- async function api(path,opt={}){const r=await fetch(API_CONFIG.BASE_URL+path,opt);const j=await r.json().catch(()=>({}));if(!r.ok||j.status==='error')throw new Error(j.message||'Request failed');return j.data;}
+ async function api(path,opt={}){const r=await fetch(API_CONFIG.BASE_URL+path,{cache:'no-store',...opt});const j=await r.json().catch(()=>({}));if(!r.ok||j.status==='error'){const error=new Error(j.message||('Request failed (HTTP '+r.status+')'));error.data=j.data;throw error;}return j.data;}
  const hdr=()=>({'Content-Type':'application/json',...BO_AUTH.authHeader()});
 
  let platformProviders=[];
@@ -474,19 +474,6 @@
   }
  }
 
- async function saveProviderPricing(id){
-  await api('/admin/merchants/'+id+'/provider-pricing',{
-    method:'POST',headers:hdr(),
-    body:JSON.stringify({
-      providerMarkupPercent:markupValue(),
-      pricingCurrency:primaryCurrency(),
-      pricingCatalogCodes:selectableProviders().map(providerCode),
-      pricingRemovedCodes:[],
-      providers:selectedProviderPayload()
-    })
-  });
- }
-
  $('merchantCurrency')?.addEventListener('change', ()=>{
   syncEnabledWithPrimary();
   syncCurrencyUnits();
@@ -681,74 +668,63 @@
   }
  }
 
- $('merchantBrandForm')?.addEventListener('submit',async e=>{
-  e.preventDefault();
+ let cloneSources=[], activeJobId=null, submitting=false, pollToken=0;
+ const form=$('merchantBrandForm');
+ const submitButton=form?.querySelector('button[type="submit"]');
+ const dnsButton=$('merchantVerifyDns'), findButton=$('merchantFindJob'), retryButton=$('merchantRetryDeploy');
+ function setBusy(value){submitting=value;if(submitButton)submitButton.disabled=value||activeJobId!=null;if(dnsButton)dnsButton.disabled=value;if(findButton)findButton.disabled=value;if(retryButton)retryButton.disabled=value;}
+ function logPanel(stage,lines){
+  const panel=$('merchantDeploymentPanel');if(panel)panel.hidden=false;
+  if($('merchantDeploymentStage'))$('merchantDeploymentStage').textContent=stage;
+  const log=$('merchantDeploymentLog');if(log){log.textContent=lines||'';log.scrollTop=log.scrollHeight;}
+ }
+ function domainValue(){return String($('merchantDomain')?.value||'').trim().toLowerCase();}
+ function syncAliases(){const h=domainValue();if($('merchantAliases'))$('merchantAliases').value=h?'www.'+h+',bo.'+h:'';}
+ $('merchantDomain')?.addEventListener('input',syncAliases);syncAliases();
+ function renderCloneSources(){const select=$('merchantCloneSource');if(!select)return;const selected=select.value;const rows=cloneSources.filter(r=>Number(r.status)===1&&String(r.currency||'').toUpperCase()===primaryCurrency());select.innerHTML='<option value="">None — New Branding</option>'+rows.map(r=>`<option value="${esc(r.id)}">${esc(r.code)} — ${esc(r.name)} (${esc(r.currency)})</option>`).join('');if(rows.some(r=>String(r.id)===selected))select.value=selected;if(window.BOSelectSync?.one)BOSelectSync.one(select);}
+ async function loadCloneSources(){try{const rows=await api('/admin/merchants',{headers:BO_AUTH.authHeader()});cloneSources=Array.isArray(rows)?rows:[];renderCloneSources();}catch(e){const select=$('merchantCloneSource');if(select){select.innerHTML='<option value="">None — New Branding (clone list unavailable)</option>';}}}
+ $('merchantCurrency')?.addEventListener('change',renderCloneSources);loadCloneSources();
+ function renderDns(data){if(!data||!Array.isArray(data.checks))return;
+  const lines=data.checks.map(c=>{
+   const prefix=c.pass?'[PASS]':'[FAIL]';const ttl=c.negativeCacheTtl==null?'':' | NXDOMAIN TTL '+c.negativeCacheTtl+'s | SOA '+(c.soaSerial||'—');
+   return `${prefix} ${c.host} ${c.type} @${c.resolver} ${c.status||''}${ttl}${c.pass?'':' | '+(c.reason||'')+' | EXIT='+c.exitCode+'\n'+(c.output||'')}`;
+  });
+  for(const c of data.authoritativeChecks||[]){lines.push(`${c.pass?'[PASS]':'[FAIL]'} AUTHORITATIVE ${c.host} ${c.type||''} @${c.resolver||''} ${c.reason||''}${c.pass?'':'\n'+(c.output||'')}`);}
+  logPanel(`DNS verification ${data.passed}/${data.total} — ${data.pass?'PASS':'BLOCKED'}`,lines.join('\n')+(data.pass?'':'\nMERCHANT_CREATION_BLOCKED — no database changes.'));
+ }
+ async function verifyDns(){if(submitting)return;setBusy(true);try{syncAliases();setStatus('Checking DNS...');const data=await api('/admin/merchants/provision/verify',{method:'POST',headers:hdr(),body:JSON.stringify({primaryDomain:domainValue(),domainAliases:$('merchantAliases').value})});renderDns(data);setStatus(data.pass?'DNS verification passed.':'DNS verification failed. Merchant creation blocked.',data.pass?'success':'error');}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}}
+ dnsButton?.addEventListener('click',verifyDns);
+ function showJob(job){if(!job)return;activeJobId=String(job.brand_id);const state=String(job.state||'');logPanel(`Merchant #${activeJobId} — ${state} / ${job.stage||''} — Attempt ${job.attempt||0}`,(job.clone_summary?'[INFO] Branding summary: '+job.clone_summary+'\n':'')+(job.log||''));
+  if(retryButton)retryButton.hidden=state==='COMPLETE';const done=$('merchantDeploymentDone');if(done)done.hidden=state!=='COMPLETE';if(submitButton)submitButton.disabled=true;
+  if(state==='COMPLETE'){BO_BRAND?.invalidate?.();setStatus('Merchant created and HTTPS deployment verified.','success');return false;}
+  if(state==='FAILED'){setStatus('Merchant initialized; deployment failed. Review the log and retry the same Merchant.','error');return false;}
+  setStatus('Merchant initialized; deployment '+state.toLowerCase()+'.');return true;
+ }
+ async function pollJob(id){const token=++pollToken;while(token===pollToken&&form?.isConnected&&activeJobId===String(id)){
+   try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(id),{headers:BO_AUTH.authHeader()});if(token!==pollToken||!showJob(job))return;}catch(e){setStatus('Unable to read deployment status: '+e.message+'. Use Find Deployment to reconnect.','error');return;}
+   await new Promise(resolve=>setTimeout(resolve,2000));
+  }}
+ async function findJob(){if(submitting)return;setBusy(true);try{const result=await api('/admin/merchants/provision/job?domain='+encodeURIComponent(domainValue()),{headers:BO_AUTH.authHeader()});if(!result.found){setStatus('No existing deployment job for this domain.');return;}if(showJob(result.job))pollJob(activeJobId);}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}}
+ findButton?.addEventListener('click',findJob);
+ retryButton?.addEventListener('click',async()=>{if(submitting||!activeJobId)return;setBusy(true);try{const job=await api('/admin/merchants/provision/'+encodeURIComponent(activeJobId)+'/retry',{method:'POST',headers:hdr()});if(showJob(job))pollJob(activeJobId);}catch(e){setStatus(e.message,'error');}finally{setBusy(false);}});
+ form?.addEventListener('submit',async e=>{
+  e.preventDefault();if(submitting||activeJobId!=null)return;setBusy(true);
   try{
-   if(!pricingReady)throw new Error("Provider currency catalog unavailable. Reload before saving.");
-   setStatus('Creating merchant...');
-   const username=($('merchantMasterUsername')?.value||'').trim();
-   const password=$('merchantMasterPassword')?.value||'';
-   const confirmPassword=$('merchantMasterPasswordConfirm')?.value||'';
-   const roleSel=$('merchantMasterRole');
-   const roleId=roleSel?.value||'';
-   const roleType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'BRAND_OWNER').toUpperCase();
-   if(username||password||confirmPassword){
-    if(!roleId) throw new Error('Select an active merchant role.');
-    if(!username) throw new Error('Login ID / Username is required for the master account');
-    if(password.length<8) throw new Error('Merchant Master password must be at least 8 characters');
-    if(password!==confirmPassword) throw new Error('Confirm password does not match');
-   }
-   const initialCredit=Number($('merchantCredit')?.value||0);
-   if(Number.isFinite(initialCredit) && initialCredit<0) throw new Error('Credit cannot be negative');
-   const body={
-    code:$('merchantCode').value.trim(),
-    name:$('merchantName').value.trim(),
-    primaryDomain:$('merchantDomain').value.trim(),
-    domainAliases:$('merchantAliases').value.trim(),
-    frontendRoot:$('merchantRoot').value.trim(),
-    currency:primaryCurrency(),
-    enabledCurrencies:enabledCurrencyPayload(),
-    creditMode:$('merchantCreditMode').value,
-    lowCreditThreshold:$('merchantThreshold').value||0,
-    providerMarkupPercent:$('merchantMarkup').value||0,
-    status:1
-   };
-   const out=await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify(body)});
-   const b=out.brand||out;
-   if(b?.id && Number.isFinite(initialCredit) && initialCredit>0){
-    setStatus('Applying initial credit...');
-    await api('/admin/merchants/'+encodeURIComponent(b.id)+'/topup',{
-     method:'POST',
-     headers:hdr(),
-     body:JSON.stringify({
-      amount:initialCredit,
-      providerCode:'__WHOLE_PROVIDER__',
-      remark:'Initial provider credit on create'
-     })
-    });
-   }
-   if(username){
-    const payload={
-      displayName:($('merchantMasterName').value.trim()||username),
-      username,
-      password,
-      status:1,
-      roleType
-    };
-    if(roleId) payload.roleId=Number(roleId);
-    await api('/admin/merchants/'+b.id+'/master-account',{
-     method:'POST',
-     headers:hdr(),
-     body:JSON.stringify(payload)
-    });
-   }
-   setStatus('Saving provider pricing...');
-   await saveProviderPricing(b.id);
-   BO_BRAND?.invalidate?.();
-   setStatus('Merchant created successfully.', 'success');
-   setTimeout(()=>location.href='main-merchant-detail.html',350);
-  }catch(x){
-   setStatus(x.message, 'error');
-  }
+   if(!pricingReady)throw new Error('Provider currency catalog unavailable. Reload before saving.');
+   syncAliases();if(!$('merchantCode').value.trim()||!$('merchantName').value.trim()||!domainValue())throw new Error('Merchant code, name and domain are required.');
+   const username=($('merchantMasterUsername')?.value||'').trim(),password=$('merchantMasterPassword')?.value||'',confirmPassword=$('merchantMasterPasswordConfirm')?.value||'';
+   const roleSel=$('merchantMasterRole'),roleId=roleSel?.value||'',roleType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'BRAND_OWNER').toUpperCase();
+   let master=null;if(username||password||confirmPassword){if(!roleId)throw new Error('Select an active merchant role.');if(!username)throw new Error('Login ID / Username is required for the master account');if(password.length<8)throw new Error('Merchant Master password must be at least 8 characters');if(password!==confirmPassword)throw new Error('Confirm password does not match');master={displayName:$('merchantMasterName').value.trim()||username,username,password,status:1,roleId:Number(roleId),roleType};}
+   const initialCredit=Number($('merchantCredit')?.value||0);if(!Number.isFinite(initialCredit)||initialCredit<0)throw new Error('Initial credit must be a valid non-negative amount.');
+   const brand={code:$('merchantCode').value.trim(),name:$('merchantName').value.trim(),primaryDomain:domainValue(),domainAliases:$('merchantAliases').value,frontendRoot:$('merchantRoot').value,currency:primaryCurrency(),enabledCurrencies:enabledCurrencyPayload(),creditMode:$('merchantCreditMode').value,lowCreditThreshold:$('merchantThreshold').value||0,providerMarkupPercent:$('merchantMarkup').value||0,status:1};
+   const providerPricing={providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:[],providers:selectedProviderPayload()};
+   const cloneSource=$('merchantCloneSource')?.value;
+   setStatus('Verifying DNS and initializing merchant in one transaction...');
+   const out=await api('/admin/merchants/provision',{method:'POST',headers:hdr(),body:JSON.stringify({brand,providerPricing,masterAccount:master,initialCredit,cloneFromBrandId:cloneSource?Number(cloneSource):null})});
+   if(!out?.brandId||!out.job)throw new Error('Invalid provisioning response. Use Find Deployment before retrying.');
+   $('merchantMasterPassword').value='';$('merchantMasterPasswordConfirm').value='';
+   if(showJob(out.job))pollJob(out.brandId);if(out.deploymentWarning)setStatus(out.deploymentWarning+' — use Resume / Retry Deployment.','error');
+  }catch(x){if(x.data?.checks)renderDns(x.data);setStatus(x.message+' — use Find Deployment before retrying if the result is uncertain.','error');}
+  finally{setBusy(false);}
  });
 })();
