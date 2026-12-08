@@ -24,6 +24,7 @@
 <link href="assets/css/main-sidebar-account.css?v=3af600d1" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=0d429385" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/menu-permission-fit.css?v=a914b473" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page menu-permission-page main-merchant-roles-page bo-account-chip" data-access-page="main_merchant_detail">
 <div class="report-shell">
@@ -70,7 +71,12 @@
         <select class="form-select mp-role-select" id="menuPermissionRoleSelect">
           <option value="">Select role...</option>
         </select>
-        <button class="mad-btn" id="menuPermissionRenameRoleBtn" type="button" hidden disabled title="Edit role name" aria-label="Edit role name"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+        <button class="mad-btn mp-rename-role-btn" id="menuPermissionRenameRoleBtn" type="button" hidden disabled title="Edit role name" aria-label="Edit role name"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+        <span class="mp-rename-editor" id="menuPermissionRenameEditor" hidden>
+          <input class="mp-rename-input" id="menuPermissionRenameInput" type="text" maxlength="80" autocomplete="off" aria-label="Role name"/>
+          <button class="mp-rename-save" id="menuPermissionRenameSave" type="button" title="Save" aria-label="Save role name"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+          <button class="mp-rename-cancel" id="menuPermissionRenameCancel" type="button" title="Cancel" aria-label="Cancel rename"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </span>
         <button class="mp-delete-role-btn" id="menuPermissionDeleteRoleBtn" type="button" hidden disabled title="Delete role">
           <i class="bi bi-trash3" aria-hidden="true"></i>
           <span>Delete Role</span>
