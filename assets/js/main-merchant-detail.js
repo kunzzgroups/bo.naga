@@ -454,6 +454,7 @@
      ?`<button class="mad-merchant-icon-btn is-danger" data-delete="${esc(b.id)}" type="button" data-tip="Delete" aria-label="Delete merchant"><i class="bi bi-trash3" aria-hidden="true"></i></button>`
      :'';
    const playerResetBtn=isResetMain()?`<button class="mad-merchant-icon-btn mad-player-reset-btn" data-player-reset="${esc(b.id)}" type="button" data-tip="Clear this Merchant's player data" aria-label="Clear player data for ${esc(b.code)}"><i class="bi bi-eraser" aria-hidden="true"></i></button>`:'';
+   const loginAsBtn=active(b)&&window.BO_LOGIN_AS?.allowed("main_merchant_login_as")?`<button class="mad-merchant-icon-btn" data-login-as-merchant="${esc(b.id)}" type="button" data-tip="Login As Merchant" aria-label="Login As Merchant"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i></button>`:"";
    const rn=roleName(b);
    const creditBtn=`<button class="mad-merchant-icon-btn mad-merchant-credit-btn" data-credit="${esc(b.id)}" type="button" data-tip="Add / reclaim credit" aria-label="Add or reclaim credit"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>`;
    const resetPassBtn=`<button class="mad-merchant-icon-btn mad-merchant-key-btn" data-reset-pass="${esc(b.id)}" type="button" data-tip="Reset password" aria-label="Reset password"><i class="bi bi-key" aria-hidden="true"></i></button>`;
@@ -468,7 +469,7 @@
      `<td data-label="Created By">${esc(b.createdByName||b.createdByUsername||'Legacy / Migration')}</td>`+
      `<td data-label="Last Login">${timeWithDateTip(b.masterLastLoginAt)}</td>`+
      `<td data-label="Last Logout">${timeWithDateTip(b.masterLastLogoutAt)}</td>`+
-     `<td data-label="Actions"><div class="mad-merchant-actions${playerResetBtn?' has-player-reset':''}${playerResetBtn&&deleteBtn?' has-five-actions':''}">${creditBtn}${resetPassBtn}<button class="mad-merchant-icon-btn" data-view="${esc(b.id)}" type="button" data-tip="Edit" aria-label="View / Edit Merchant"><i class="bi bi-pencil" aria-hidden="true"></i></button>${playerResetBtn}${deleteBtn}</div></td>`+
+     `<td data-label="Actions"><div class="mad-merchant-actions${playerResetBtn?' has-player-reset':''}${playerResetBtn&&deleteBtn?' has-five-actions':''}${loginAsBtn?' has-login-as':''}">${creditBtn}${resetPassBtn}<button class="mad-merchant-icon-btn" data-view="${esc(b.id)}" type="button" data-tip="Edit" aria-label="View / Edit Merchant"><i class="bi bi-pencil" aria-hidden="true"></i></button>${playerResetBtn}${deleteBtn}${loginAsBtn}</div></td>`+
    `</tr>`;
   }).join(''):'<tr><td colspan="11" class="mad-empty">No merchants found.</td></tr>';
   if(!s.length) resetEvenFill();
@@ -1403,6 +1404,8 @@
    location.href=u.toString();
    return;
   }
+  const loginAs=e.target.closest('[data-login-as-merchant]');
+  if(loginAs){window.BO_LOGIN_AS?.begin('merchant',loginAs.dataset.loginAsMerchant);return;}
   const playerReset=e.target.closest('[data-player-reset]');
   if(playerReset){ const merchant=rows.find(r=>String(r.id)===playerReset.dataset.playerReset); if(merchant) openPlayerReset(merchant); return; }
   const viewBtn=e.target.closest('[data-view]');

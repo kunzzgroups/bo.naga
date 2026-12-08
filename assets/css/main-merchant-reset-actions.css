@@ -18,3 +18,11 @@ body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-mer
   color:var(--bo-danger,#b91c1c)!important;
   background:rgba(239,51,64,.10)!important;
 }
+
+/* The existing action chips keep their size; extra icon wraps only when needed. */
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-login-as{
+  display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;width:auto;
+}
+body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-merchant-actions.has-login-as > .mad-merchant-icon-btn{
+  flex:0 0 24px;width:24px;min-width:24px;
+}

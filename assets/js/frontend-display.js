@@ -3,6 +3,15 @@
   const registrationSmsRequired=document.getElementById('registrationSmsRequired');
   const registrationSmsSwitch=document.querySelector('[data-fd-switch="registrationSmsRequired"]');
   let loadedSmsValue=null;
+  let smsAvailable=null;
+  const smsCreditAvailability=document.getElementById("smsCreditAvailability");
+  const smsToggleBlocked=()=>!Number.isSafeInteger(smsAvailable)||smsAvailable<1;
+  function showCredit(){ if(smsCreditAvailability) smsCreditAvailability.textContent=smsAvailable===null?"SMS credit unavailable": "Available SMS credit: "+smsAvailable+(smsAvailable===0?" — top up required. Existing verification policy is retained.":""); }
+  async function loadSmsCredit(brand){
+    smsAvailable=null;showCredit();
+    try{const response=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/, "")+"/admin/sms-credit/availability",{headers:headers(false),cache:"no-store"});const json=await response.json();if(response.ok&&json.status==="success"&&Number(json.data?.brandId)===brand&&brand===selectedTargetBrandId&&Number.isSafeInteger(json.data.available)&&json.data.available>=0)smsAvailable=json.data.available;}catch(e){}
+    showCredit();
+  }
   let loadedDisplayBrandId=null;
   let displayBusy=false;
   function smsValue(value){
@@ -29,10 +38,10 @@
     displayBusy=busy;
     if(brandTarget) brandTarget.disabled=busy;
     if(saveBtn) saveBtn.disabled=busy||loadedDisplayBrandId!==selectedTargetBrandId;
-    if(registrationSmsRequired) registrationSmsRequired.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId;
+    if(registrationSmsRequired) registrationSmsRequired.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId||smsToggleBlocked();
     if(registrationSmsSwitch){
-      registrationSmsSwitch.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId;
-      registrationSmsSwitch.title=registrationSmsSwitch.disabled?'SMS setting unavailable until the selected brand is loaded':'';
+      registrationSmsSwitch.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId||smsToggleBlocked();
+      registrationSmsSwitch.title=registrationSmsSwitch.disabled?(smsToggleBlocked()?'SMS credit unavailable or exhausted':'SMS setting unavailable until the selected brand is loaded'):'';
     }
   }
   const saveBtn=document.getElementById('saveFrontendDisplay');
@@ -956,6 +965,7 @@
   async function load(){
     if(displayBusy) return;
     loadedDisplayBrandId=null;
+    smsAvailable=null;showCredit();
     setSmsControl(null,false);
     setDisplayBusy(true);
     const requestedBrand=selectedTargetBrandId;
@@ -989,6 +999,7 @@
     renderLiveTransactionMode();
     if(marqueeEditor){ marqueeEditor.innerHTML=data.marqueeContent||''; applyMarqueeBackground(data.marqueeBg||DEFAULT_MARQUEE_BG_COLOR); if(marqueeTextColorBar) marqueeTextColorBar.style.backgroundColor=DEFAULT_MARQUEE_TEXT_COLOR; syncMarquee(); }
     loadedDisplayBrandId=requestedBrand;
+    await loadSmsCredit(requestedBrand);
     await loadInstallSetting();
     await loadBrandFeatureAccess();
     setMessage('');
@@ -1018,6 +1029,7 @@
     const requestedBrand=selectedTargetBrandId;
     const requestedSms=loadedSmsValue===null?null:smsValue(registrationSmsRequired?.value);
     const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
+    if(smsChanged&&smsToggleBlocked()){setMessage("SMS credit unavailable or exhausted");return;}
     let smsVerified=false;
     const old=saveBtn.innerHTML;
     setDisplayBusy(true);
@@ -1076,6 +1088,7 @@
       const verifiedSms=smsValue(verifyJson.data?.registrationSmsRequired);
       if(smsChanged&&verifiedSms!==requestedSms) throw new Error('SMS registration verification did not persist for the selected brand');
       setSmsControl(verifiedSms,false);
+      await loadSmsCredit(requestedBrand);
       smsVerified=smsChanged;
       const verifyEnabled=Number(verifyJson.data&&verifyJson.data.liveTransactionEnabled);
       if(verifyEnabled!==liveTransactionEnabledValue) throw new Error('Live Transaction setting did not persist for the selected brand');

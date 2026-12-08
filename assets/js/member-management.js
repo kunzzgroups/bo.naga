@@ -891,7 +891,7 @@
         ${cell('lastLogin', dtCell(first(m,['lastLoginAt','lastLogin','last_login_at'], '')))}
         ${cell('kycStatus', esc(first(m,['kycStatus'],'UNVERIFIED')))}
         ${cell('remark', first(m,['adminRemark'],'') ? `<span class="member-remark-pill" title="${esc(first(m,['adminRemark'],''))}"><i class="bi bi-chat-left-text-fill"></i><span>${esc(first(m,['adminRemark'],''))}</span></span>` : '<span class="member-remark-empty">—</span>', 'member-remark-cell')}
-        ${cell('action', `<div class="user-row-actions"><button class="icon-action view" title="View" data-member-wallet="${esc(id)}"><i class="bi bi-eye"></i></button><button class="icon-action" title="${locked?'Unlock':'Lock'}" data-member-lock="${esc(id)}" data-lock="${locked?0:1}"><i class="bi ${locked?'bi-unlock':'bi-lock'}"></i></button></div>`)}
+        ${cell('action', `<div class="user-row-actions"><button class="icon-action view" title="View" data-member-wallet="${esc(id)}"><i class="bi bi-eye"></i></button><button class="icon-action" title="${locked?'Unlock':'Lock'}" data-member-lock="${esc(id)}" data-lock="${locked?0:1}"><i class="bi ${locked?'bi-unlock':'bi-lock'}"></i></button>${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}</div>`)}
         ${cell('registerSource', `<b>${esc(first(m,['registrationDomain','registerDomain'],'-'))}</b><br><small>${esc(first(m,['registrationIp','registerIp'],'-'))}</small>`)}
         ${cell('referCode', esc(first(m,['referrerCode','referralCode'],'-')))}
         ${cell('bankAccount', esc(first(m,['bankAccount','bankAccountNumber','bankAccountNo','accountNo'], '-')))}
@@ -930,6 +930,7 @@
           <div class="d-grid gap-2 mt-3">
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
+            ${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}
           </div>
         </div>`;
       }).join('');
@@ -1320,6 +1321,8 @@
   }
 
   listen(document,'click',async e=>{
+    const loginAs=e.target.closest('[data-login-as-member]');
+    if(loginAs){window.BO_LOGIN_AS?.begin('member',loginAs.dataset.loginAsMember);return;}
     const wb=e.target.closest('[data-member-wallet]');
     if(wb){
       const member = allMembers.find(m => String(first(m,['id','memberId','userId'], '')) === String(wb.dataset.memberWallet));
