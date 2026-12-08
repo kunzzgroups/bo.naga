@@ -108,7 +108,18 @@
       throw new Error(networkErrorMessage(e, 'Request failed'));
     }
   }
-  async function bootstrap(){try{await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});}catch(e){}}
+  /* /admin/access/bootstrap re-inserts the backend's default menu catalogue. Calling it on every
+     page load resurrected menus an admin had just deleted in Menu Management (delete → open Menu
+     Permission → deleted rows are back). Only run it for a genuinely empty install; if the menu
+     list cannot be read, skip it rather than risk restoring deleted menus. */
+  async function bootstrap(){
+    try{
+      const url=BO_AUTH.menuListAllUrl?BO_AUTH.menuListAllUrl():BO_AUTH.menuListUrl();
+      const j=await api(url,{headers:{...BO_AUTH.authHeader()}});
+      if(Array.isArray(j.data)&&j.data.length) return;
+      await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
+    }catch(e){}
+  }
   function merchantScopeId(){
     if(!isMerchantRolesPage) return '';
     try{
