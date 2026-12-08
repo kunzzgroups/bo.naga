@@ -1,5 +1,40 @@
 (function(){
   const select=document.getElementById('homeBonusEnabled');
+  const registrationSmsRequired=document.getElementById('registrationSmsRequired');
+  const registrationSmsSwitch=document.querySelector('[data-fd-switch="registrationSmsRequired"]');
+  let loadedSmsValue=null;
+  let loadedDisplayBrandId=null;
+  let displayBusy=false;
+  function smsValue(value){
+    if(value===0||value===false||value==='0') return 0;
+    if(value===1||value===true||value==='1') return 1;
+    return null;
+  }
+  function setSmsControl(value, enabled){
+    loadedSmsValue=value;
+    if(!registrationSmsRequired) return;
+    if(value!==null) syncSelectValue(registrationSmsRequired,value);
+    else if(registrationSmsSwitch){
+      registrationSmsSwitch.setAttribute('aria-checked','false');
+      const label=registrationSmsSwitch.querySelector('.fd-switch-text');
+      if(label) label.textContent='—';
+    }
+    registrationSmsRequired.disabled=!enabled;
+    if(registrationSmsSwitch){
+      registrationSmsSwitch.disabled=!enabled;
+      registrationSmsSwitch.title=enabled?'':'SMS setting unavailable until the selected brand is loaded';
+    }
+  }
+  function setDisplayBusy(busy){
+    displayBusy=busy;
+    if(brandTarget) brandTarget.disabled=busy;
+    if(saveBtn) saveBtn.disabled=busy||loadedDisplayBrandId!==selectedTargetBrandId;
+    if(registrationSmsRequired) registrationSmsRequired.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId;
+    if(registrationSmsSwitch){
+      registrationSmsSwitch.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId;
+      registrationSmsSwitch.title=registrationSmsSwitch.disabled?'SMS setting unavailable until the selected brand is loaded':'';
+    }
+  }
   const saveBtn=document.getElementById('saveFrontendDisplay');
   const boSidebarInteraction=document.getElementById('boSidebarInteraction');
   const mobileHeaderLogoPosition=document.getElementById('mobileHeaderLogoPosition');
@@ -919,12 +954,20 @@
   }
 
   async function load(){
+    if(displayBusy) return;
+    loadedDisplayBrandId=null;
+    setSmsControl(null,false);
+    setDisplayBusy(true);
+    const requestedBrand=selectedTargetBrandId;
+    try {
     setMessage('Loading...');
     const response=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'_cfg='+Date.now(),{headers:headers(false),cache:'no-store'});
     const json=await response.json().catch(()=>({}));
     if(!response.ok||json.status==='error') throw new Error(json.message||'Unable to load setting');
     assertTarget(json);
     const data=json.data||{};
+    if(Number(data.id)!==requestedBrand||requestedBrand!==selectedTargetBrandId) throw new Error('Brand target mismatch');
+    setSmsControl(smsValue(data.registrationSmsRequired),false);
     syncSelect(data.homeBonusEnabled);
     minDeposit.value=Number(data.minDepositAmount||10).toFixed(2);
     minWithdrawal.value=Number(data.minWithdrawalAmount||50).toFixed(2);
@@ -945,9 +988,11 @@
     if(liveTransactionRandomMaxPrice) liveTransactionRandomMaxPrice.value=Number(data.liveTransactionRandomMaxPrice??5000).toFixed(2);
     renderLiveTransactionMode();
     if(marqueeEditor){ marqueeEditor.innerHTML=data.marqueeContent||''; applyMarqueeBackground(data.marqueeBg||DEFAULT_MARQUEE_BG_COLOR); if(marqueeTextColorBar) marqueeTextColorBar.style.backgroundColor=DEFAULT_MARQUEE_TEXT_COLOR; syncMarquee(); }
+    loadedDisplayBrandId=requestedBrand;
     await loadInstallSetting();
     await loadBrandFeatureAccess();
     setMessage('');
+    } finally { setDisplayBusy(false); }
   }
 
   async function loadBoSidebarInteraction(){
@@ -969,8 +1014,13 @@
   }
 
   async function save(){
+    if(displayBusy||loadedDisplayBrandId!==selectedTargetBrandId) return;
+    const requestedBrand=selectedTargetBrandId;
+    const requestedSms=loadedSmsValue===null?null:smsValue(registrationSmsRequired?.value);
+    const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
+    let smsVerified=false;
     const old=saveBtn.innerHTML;
-    saveBtn.disabled=true;
+    setDisplayBusy(true);
     saveBtn.innerHTML='<span class="spinner-border spinner-border-sm"></span> Saving...';
     setMessage('');
     try{
@@ -1013,7 +1063,7 @@
         method:'POST',
         headers:headers(true),
         cache:'no-store',
-        body:JSON.stringify({homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss()})
+        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss()})
       });
       const json=await response.json().catch(()=>({}));
       if(!response.ok||json.status==='error') throw new Error(json.message||'Unable to save setting');
@@ -1022,6 +1072,11 @@
       const verifyJson=await verifyResponse.json().catch(()=>({}));
       if(!verifyResponse.ok||verifyJson.status==='error') throw new Error(verifyJson.message||'Unable to verify saved setting');
       assertTarget(verifyJson);
+      if(Number(verifyJson.data?.id)!==requestedBrand||requestedBrand!==selectedTargetBrandId) throw new Error('Brand target mismatch');
+      const verifiedSms=smsValue(verifyJson.data?.registrationSmsRequired);
+      if(smsChanged&&verifiedSms!==requestedSms) throw new Error('SMS registration verification did not persist for the selected brand');
+      setSmsControl(verifiedSms,false);
+      smsVerified=smsChanged;
       const verifyEnabled=Number(verifyJson.data&&verifyJson.data.liveTransactionEnabled);
       if(verifyEnabled!==liveTransactionEnabledValue) throw new Error('Live Transaction setting did not persist for the selected brand');
       const savedValue=json.data&&Object.prototype.hasOwnProperty.call(json.data,'homeBonusEnabled')
@@ -1035,9 +1090,9 @@
       await saveMessengerConfig();
       setMessage('Frontend display settings saved successfully.','success');
     }catch(error){
-      setMessage(error.message,'error');
+      setMessage((smsVerified?'SMS verification setting saved. Other setting failed: ':'')+error.message,'error');
     }finally{
-      saveBtn.disabled=false;
+      setDisplayBusy(false);
       saveBtn.innerHTML=old;
     }
   }
@@ -1050,6 +1105,7 @@
     if(!sel) return;
     paintSwitch(sel);
     btn.addEventListener('click',function(){
+      if(btn.disabled||sel.disabled) return;
       sel.value=sel.value==='1'?'0':'1';
       sel.dispatchEvent(new Event('change',{bubbles:true}));
       paintSwitch(sel);
@@ -1281,7 +1337,8 @@
   });
   removeInstallAppLogo?.addEventListener('click',()=>{selectedInstallLogo=null;removeExistingInstallLogo=true;if(installAppLogoFile)installAppLogoFile.value='';renderInstallLogo('');setMessage('Logo will be removed when you click Save Setting.','success')});
 
-  if(brandTarget){brandTarget.addEventListener('change',()=>{selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
+  if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
   saveBtn.addEventListener('click',save);
+  setDisplayBusy(false);
   (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction()]);})().catch(error=>setMessage(error.message,'error'));
 })();

@@ -2100,6 +2100,24 @@
                   </div>
                   <div class="display-setting-row fd-switch-tile">
                     <div class="display-setting-copy">
+                      <h2>SMS Registration Verification</h2>
+                      <p>Require a valid SMS code before a member can register for this brand.</p>
+                    </div>
+                    <div class="fd-control">
+                      <button type="button" class="fd-switch" role="switch" aria-checked="false"
+                        data-fd-switch="registrationSmsRequired" aria-label="SMS registration verification" disabled>
+                        <span class="fd-switch-track" aria-hidden="true"><span class="fd-switch-thumb"></span></span>
+                        <span class="fd-switch-text">Off</span>
+                      </button>
+                      <select id="registrationSmsRequired" class="fd-native-switch" data-no-rounded="1" hidden
+                        aria-hidden="true" disabled>
+                        <option value="0">Disabled</option>
+                        <option value="1">Enabled</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="display-setting-row fd-switch-tile">
+                    <div class="display-setting-copy">
                       <h2>Bonus Display</h2>
                       <p>Bonus &amp; promo column on the main page.</p>
                     </div>
@@ -2455,7 +2473,7 @@
   <script src="assets/js/currency-runtime.js?v=b63c89fb"></script>
   <script src="assets/js/reports.js?v=493c7124"></script>
   <script src="assets/js/auth.js?v=45cd4c81"></script>
-  <script src="assets/js/frontend-display.js?v=208e9789"></script>
+  <script src="assets/js/frontend-display.js?v=20261208-registration-sms1"></script>
 
   <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
