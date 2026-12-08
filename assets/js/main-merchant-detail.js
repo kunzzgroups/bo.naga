@@ -28,6 +28,7 @@
  let platformProviders=[];
  let pricingReady=false;
  let initialPricingSnapshot="";
+ let initialMerchantSnapshot="", existingMasterCandidates=[], originalMaster=null, merchantSaving=false, merchantOpening=false;
  const initialSelectedCodes=new Set();
  let currencyOptions=[];
  let nativeAccounting=null;
@@ -1257,6 +1258,28 @@
  }
 
  function providerPricingPayload(){return {providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:selectableProviders().map(providerCode).filter(code=>initialSelectedCodes.has(code)&&!selectedCodes.has(code)),providers:selectedProviderPayload()};}
+ function merchantEditPayload(){
+  return {id:+$('madEditId').value,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:[...enabledCurrencies].filter(Boolean).sort(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)};
+ }
+ function featurePayload(){return {socialPluginEnabled:$('madFeatureSocialPlugin')?.value==='1'?1:0,leaderboardEnabled:$('madFeatureLeaderboard')?.value==='1'?1:0,vipEnabled:$('madFeatureVip')?.value==='1'?1:0};}
+ function configureMasterAccount(m,b){
+  if(!m||(!(Number(m.id)>0&&m.username)&&m.exists!==false))throw new Error('Master account information unavailable. Reload before editing.');
+  originalMaster=m?.id?m:null;editingMaster=originalMaster;
+  existingMasterCandidates=Array.isArray(m?.existingAccounts)?m.existingAccounts.filter(x=>x&&x.id&&x.username):[];
+  const select=$('madExistingMaster'),username=$('madViewMaster'),hint=$('madMasterAccountHint');
+  const choose=!originalMaster&&existingMasterCandidates.length>0;
+  if(select){select.hidden=!choose;select.disabled=!choose;select.innerHTML='<option value="">Select an existing account or create new</option>'+existingMasterCandidates.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.username+(Number(x.status)===0?' (inactive)':''))+'</option>').join('');}
+  username.value=originalMaster?.username||'';username.readOnly=!!originalMaster;
+  username.placeholder=originalMaster?'':'Enter username only to create a new account';
+  if(hint)hint.textContent=originalMaster?'Existing account: change role without entering a password.':choose?'Select an existing account to assign owner access without resetting credentials.':'No master account exists. Credentials are required only to create one.';
+ }
+ $('madExistingMaster')?.addEventListener('change',()=>{
+  if(originalMaster)return;
+  const selected=existingMasterCandidates.find(x=>String(x.id)===$('madExistingMaster').value)||null;
+  editingMaster=selected;
+  $('madViewMaster').value=selected?.username||'';$('madViewMaster').readOnly=!!selected;
+  $('madEditMasterPassword').value='';$('madEditMasterPasswordConfirm').value='';
+ });
  async function saveProviderPricing(id){const payload=providerPricingPayload();if(JSON.stringify(payload)===initialPricingSnapshot)return;await api('/admin/merchants/'+id+'/provider-pricing',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}
  async function loadFeatureAccess(id){
   const defaults={socialPluginEnabled:0,leaderboardEnabled:1,vipEnabled:1};
@@ -1267,16 +1290,13 @@
   if($('madFeatureVip')) $('madFeatureVip').value=Number(editingFeatureAccess.vipEnabled)===1?'1':'0';
  }
  async function saveFeatureAccess(id){
-  const payload={
-   socialPluginEnabled:$('madFeatureSocialPlugin')?.value==='1'?1:0,
-   leaderboardEnabled:$('madFeatureLeaderboard')?.value==='1'?1:0,
-   vipEnabled:$('madFeatureVip')?.value==='1'?1:0
-  };
+  const payload=featurePayload();
+  if(Object.keys(payload).every(k=>Number(editingFeatureAccess[k])===payload[k]))return;
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
   editingFeatureAccess=Object.assign({},payload,d||{});
  }
- async function open(id){try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;editingMaster=m?.exists===false?null:(m||null);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);$('madViewMaster').value=editingMaster?.username||b.masterUsername||'';$('madViewMaster').readOnly=!!editingMaster?.id;$('madViewMaster').placeholder=editingMaster?.id?'':'Enter username to create master account';$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}}
- function close(){if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;editing=null;pricingReady=false;setPageChrome(false);}
+ async function open(id){if(merchantOpening||merchantSaving)return;merchantOpening=true;try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;if(!b||Number(b.id)!==Number(id))throw new Error('Merchant identity mismatch');detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});if(!listCurrent())return;$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;configureMasterAccount(m,b);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);if(!listCurrent())return;$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);initialMerchantSnapshot=JSON.stringify(merchantEditPayload());$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}finally{merchantOpening=false;}}
+ function close(){if(merchantSaving)return;if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;originalMaster=null;existingMasterCandidates=[];initialMerchantSnapshot="";editing=null;pricingReady=false;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
  // tenant isolation still comes from admin_user.brand_id), so this mirrors the create form's
  // selector and never offers ROOT/MASTER/MAIN executive roles.
@@ -1292,7 +1312,8 @@
    let rows=[];
    try{
     const j=await fetch(primary,{headers:BO_AUTH.authHeader(),cache:'no-store'}).then(r=>r.json());
-    if(j&&j.status!=='error') rows=Array.isArray(j.data)?j.data:[];
+    if(!j||j.status==='error'||!Array.isArray(j.data))throw new Error('Role catalog unavailable');
+    rows=j.data;
    }catch(_){
     const j=await fetch(BO_AUTH.roleListUrl(),{headers:BO_AUTH.authHeader(),cache:'no-store'}).then(r=>r.json());
     if(j&&j.status!=='error') rows=Array.isArray(j.data)?j.data:[];
@@ -1472,7 +1493,51 @@
   if($('madCurrencyModal')?.classList.contains('show')){ closeCurrencyModal(); return; }
   if($('madResetPasswordModal')?.classList.contains('show')) closeResetPassword();
  });
-  form?.addEventListener('submit',async e=>{e.preventDefault();const st=$('madEditFormStatus');try{const pass=($('madEditMasterPassword')?.value||'');const confirm=($('madEditMasterPasswordConfirm')?.value||'');const masterUser=String($('madViewMaster')?.value||'').trim();const chosenRole=$('madEditMasterRole')?.value||'';if(!pricingReady)throw new Error('Provider currency catalog unavailable. Reload before saving.');if(editingMaster?.id&&!chosenRole)throw new Error('Select a valid merchant role.');if(!editingMaster?.id&&(masterUser||chosenRole||pass||confirm)){if(!masterUser||!chosenRole||pass.length<8)throw new Error('To assign a role, enter a master username, select the role and set a password of at least 8 characters.');}if(pass||confirm){if(pass.length<8) throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm) throw new Error('Confirm password does not match');if(pass&&!masterUser) throw new Error('This merchant has no master account yet.');}st.textContent='Checking configured currency rates...';await validateConfiguredCurrencies(enabledCurrencyPayload());st.textContent='Saving merchant and provider pricing...';const id=+$('madEditId').value;await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify({id,code:$('madEditCode').value,name:$('madEditName').value.trim(),primaryDomain:$('madEditDomain').value.trim(),currency:($('madEditCurrency').value||'').trim()||'MYR',enabledCurrencies:enabledCurrencyPayload(),frontendRoot:$('madEditFrontendRoot').value.trim(),creditMode:$('madEditCreditMode').value,status:+$('madEditStatus').value,domainAliases:($('madEditAliases')?.value||'').trim(),lowCreditThreshold:Number($('madEditThreshold')?.value||0),providerMarkupPercent:Number($('madProviderMarkup').value||0)})});await saveProviderPricing(id);await saveFeatureAccess(id);if(masterUser&&(!editingMaster?.id||pass||String(editingMaster.roleId??'')!==String(chosenRole))){const roleSel=$('madEditMasterRole');const pickedId=roleSel?.value||'';const pickedType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'').toUpperCase();const payload={id:editingMaster?.id??null,displayName:editingMaster?.displayName||editingMaster?.name||masterUser,username:masterUser,password:pass||null,status:editingMaster?.status==null?1:Number(editingMaster.status)};const roleId=pickedId||(editingMaster?.roleId!=null?String(editingMaster.roleId):'');const roleType=pickedType||String(editingMaster?.roleType||editingMaster?.role||'').toUpperCase();if(roleId) payload.roleId=Number(roleId);if(roleType) payload.roleType=roleType;await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});}if(!await load())throw new Error('Merchant saved, but listing refresh failed. Reload the page to verify.');if(chosenRole&&masterUser){const saved=rows.find(r=>Number(r.id)===id);if(!saved||String(saved.masterRoleId)!==String(chosenRole))throw new Error('Merchant saved, but role verification failed. Reload to confirm the master account.');}st.textContent='Merchant updated successfully.';setTimeout(close,450)}catch(x){st.textContent=x.message}});
+ form?.addEventListener('submit',async e=>{
+  e.preventDefault();if(merchantSaving||merchantOpening)return;merchantSaving=true;let completed=false;
+  const st=$('madEditFormStatus');
+  const saveButton=form.querySelector('[type="submit"]');if(saveButton)saveButton.disabled=true;
+  try{
+   const pass=$('madEditMasterPassword')?.value||'', confirm=$('madEditMasterPasswordConfirm')?.value||'';
+   const masterUser=String($('madViewMaster')?.value||'').trim(), chosenRole=$('madEditMasterRole')?.value||'';
+   if(!editing||!initialMerchantSnapshot||!pricingReady)throw new Error('Merchant information unavailable. Reload before saving.');
+   if(editingMaster?.id&&!chosenRole&&(pass||confirm||!originalMaster))throw new Error('Select a valid merchant role.');
+   if(!editingMaster?.id&&(masterUser||chosenRole||pass||confirm)){
+    if(!masterUser)throw new Error('No existing master account selected. Select an existing account, or create a new account with credentials.');
+    if(!chosenRole||pass.length<8)throw new Error('New master account requires a role and password of at least 8 characters.');
+   }
+   if(pass||confirm){if(pass.length<8)throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm)throw new Error('Confirm password does not match');}
+   const payload=merchantEditPayload(), id=payload.id;
+   if(Number(editing.id)!==id)throw new Error('Merchant identity changed. Reload before saving.');
+   const merchantChanged=JSON.stringify(payload)!==initialMerchantSnapshot;
+   const pricingChanged=JSON.stringify(providerPricingPayload())!==initialPricingSnapshot;
+   const accountChanged=editingMaster?.id?!!(pass||(!originalMaster&&chosenRole)||(chosenRole&&String(editingMaster.roleId??'')!==String(chosenRole))):!!masterUser;
+   // Only validate/write currency or pricing when those values are actually edited.
+   if(merchantChanged||pricingChanged){
+    st.textContent='Checking configured currency rates...';
+    const currencies=enabledCurrencyPayload();await validateConfiguredCurrencies(currencies);
+    if(merchantChanged){payload.enabledCurrencies=currencies;st.textContent='Saving merchant...';await api('/admin/merchants/save',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});initialMerchantSnapshot=JSON.stringify(merchantEditPayload());}
+    if(pricingChanged){await saveProviderPricing(id);initialPricingSnapshot=JSON.stringify(providerPricingPayload());}
+   }
+   await saveFeatureAccess(id);
+   if(accountChanged){
+    st.textContent='Saving merchant master role...';
+    let account;
+    if(editingMaster?.id){
+     account={id:editingMaster.id,roleId:Number(chosenRole||editingMaster.roleId)};
+     if(pass)account.password=pass;
+    }else{
+     account={displayName:masterUser,username:masterUser,password:pass,status:1,roleId:Number(chosenRole),roleType:'BRAND_OWNER'};
+    }
+    const result=await api('/admin/merchants/'+encodeURIComponent(id)+'/master-account',{method:'POST',headers:hdr(),body:JSON.stringify(account)});
+    if(editingMaster?.id&&Number(result?.id)!==Number(editingMaster.id))throw new Error('Master account response mismatch. Reload to verify.');
+   }
+   if(!await load())throw new Error('Merchant saved, but listing refresh failed. Reload the page to verify.');
+   if(accountChanged&&chosenRole){const saved=rows.find(r=>Number(r.id)===id);if(!saved||String(saved.masterRoleId)!==String(chosenRole))throw new Error('Merchant saved, but role verification failed. Reload to confirm the master account.');}
+   st.textContent='Merchant updated successfully.';completed=true;setTimeout(()=>{merchantSaving=false;if(saveButton)saveButton.disabled=false;if(listCurrent())close();},450);
+  }catch(x){st.textContent=x.message;}
+  finally{if(!completed){merchantSaving=false;if(saveButton)saveButton.disabled=false;}}
+ });
  $('madEditCurrency')?.addEventListener('change',()=>{
   syncEnabledWithPrimary();
   syncCurrencyUnits();

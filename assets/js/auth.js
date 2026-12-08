@@ -500,6 +500,16 @@
     'main_provider_report.html':'Provider Report'
   };
 
+  // Merchant brands inherit the catalogue; management navigation is platform-only.
+  function merchantTenant(user){
+    const u=user||{},type=String(u.roleType||'').toUpperCase(),brand=Number(u.brandId||u.adminBrandId||0);
+    return brand>0 && !(u.rootAdmin===true||Number(u.rootAdmin)===1||type==='ROOT') && !(type==='MASTER'&&brand===1);
+  }
+  function catalogMenuVisible(user,m){
+    if(!merchantTenant(user))return true;
+    const key=String(m.menuKey||m.key||'').toLowerCase().replace(/^(?:\d+_)+/,'');
+    return key!=='game_sub_category' && !['game-sub-category.html','game-sub-category-edit.html'].includes(pageFile(m.url||m.href||'').toLowerCase());
+  }
   function normalizeMenu(m){
     const menuKey = String((m && (m.menuKey || m.key)) || '');
     const url = canonicalMenuUrl(menuKey, (m && (m.url || m.href)) || '#');
@@ -611,6 +621,7 @@
       // Do not hide a menu here based on role type after ROOT explicitly assigned it.
       return (Array.isArray(user && user.menus) ? user.menus : [])
         .map(normalizeMenu)
+        .filter(m=>catalogMenuVisible(user,m))
         .filter(function(m){
           return m.status === 1 && m.url && m.url !== '#';
         })
@@ -669,6 +680,9 @@
       const accountRoleType = String((user && user.roleType) || '').toUpperCase();
       const isMainAccount = this.isMainPortalAccount(user);
       const requestedAccountPage = currentFile();
+      if(merchantTenant(user)&&['game-sub-category.html','game-sub-category-edit.html'].includes(pageFile(requestedAccountPage).toLowerCase())){
+        window.location.replace(this.landingPage(user));return false;
+      }
       if(isMainAccount && requestedAccountPage === 'profile.html'){
         window.location.replace('main-profile.html' + (location.hash || ''));
         return false;
@@ -1144,7 +1158,7 @@
       this.renderModuleTabs(user);
       if(!nav) return;
       user = user || this.user();
-      const sourceMenus = Array.isArray(user && user.menus) ? user.menus : [];
+      const sourceMenus = (Array.isArray(user && user.menus) ? user.menus : []).filter(m=>catalogMenuVisible(user,m));
       // A menu group/category is part of the assigned navigation hierarchy even when all
       // of its child pages are configured as hidden from the sidebar. Keep those assigned
       // parent groups so hiding every subcategory does not make the main category vanish.
@@ -1465,7 +1479,7 @@
       const user=this.user();
       // Dashboard itself is never a quick-nav item; it is the container that hosts them.
       // This also removes any legacy Dashboard pin already saved in ui-setting.
-      const all=(Array.isArray(user&&user.menus)?user.menus:[]).map(normalizeMenu).filter(m=>m.status===1&&m.url&&m.url!=='#'&&pageFile(m.url)!=='dashboard.html');
+      const all=(Array.isArray(user&&user.menus)?user.menus:[]).map(normalizeMenu).filter(m=>catalogMenuVisible(user,m)).filter(m=>m.status===1&&m.url&&m.url!=='#'&&pageFile(m.url)!=='dashboard.html');
       const allowed=new Map(all.map(m=>[m.menuKey,m]));let chosen=[];
       (cfg&&Array.isArray(cfg.headerMenuKeys)?cfg.headerMenuKeys:[]).forEach(k=>{const m=allowed.get(k);if(m)chosen.push(m);});
       const cols=Math.max(1,Math.min(12,chosen.length));nav.style.setProperty('--bo-nav-cols',String(cols));
