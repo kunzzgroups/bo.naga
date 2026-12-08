@@ -9,3 +9,35 @@ html body.menu-permission-page.report-body:not(#mp-ar-1):not(#mp-ar-2) .mp-role-
   margin-left:auto !important;
   flex:0 0 auto !important;
 }
+
+/* Edit-role-name icon button beside the role select. It only carried `.mad-btn`, which nothing styles on this page,
+   so it rendered as the browser's default grey box with a 2px black border. It now uses the standard secondary
+   (ghost) recipe: three-stop cream gradient on a #DCC9A8 border, reverse-cream hover with a 1px lift, amber focus
+   ring; square and 42px tall to line up with the Delete Role button next to it. */
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;padding:0;margin:0;flex:0 0 auto;
+  border:1px solid #DCC9A8;border-radius:8px;
+  background:linear-gradient(180deg,#FFFCF7 0%,#F5EBDC 55%,#EDE4D4 100%);
+  color:#18191C;box-shadow:none;cursor:pointer;
+  transition:background .14s ease,border-color .14s ease,transform .14s ease,opacity .14s ease;
+}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn i{font-size:15px;line-height:1}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn:hover:not(:disabled){
+  background:linear-gradient(180deg,#FFF8EB 0%,#F3E8D6 100%);
+  border-color:#E0D0B8;transform:translateY(-1px);
+}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn:active:not(:disabled){transform:translateY(0)}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn:focus-visible{
+  outline:2px solid rgba(217,119,6,.45);outline-offset:2px;
+}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn:disabled{opacity:.45;cursor:not-allowed}
+html body.menu-permission-page .mp-role-row > .mp-rename-role-btn[hidden]{display:none!important}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-role-row > .mp-rename-role-btn{
+  background:linear-gradient(180deg,#4A4C58 0%,#383A46 55%,#2C2E38 100%);
+  border-color:rgba(255,255,255,.12);color:#F5F5F4;
+}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-role-row > .mp-rename-role-btn:hover:not(:disabled){
+  background:linear-gradient(180deg,#52545F 0%,#40424E 100%);
+  border-color:rgba(255,255,255,.2);
+}
