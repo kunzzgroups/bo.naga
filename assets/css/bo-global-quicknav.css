@@ -373,3 +373,82 @@ html[data-bo-theme="dark"] body.report-body:not(.bo-charcoal) .report-sidebar .n
   background:transparent!important;
   border-color:rgba(255,255,255,.08)!important;
 }
+
+/* Sidebar auto-numbering (all three shells: BO, Main panel, Agent Portal - this sheet is the one every rail page loads;
+   auth.js injects it on BO pages). The owner's choice from _sidebar-numbering-options.html, option A with the number first:
+   "1.  [icon]  Dashboard". Pure CSS counters, so adding, hiding or reordering a menu row in Menu Management renumbers the
+   rail by itself - a row that is not rendered (or is display:none) is not counted. Sub rows of an open group read 7.1, 7.2...
+   Expanded rail: the number is the first box of the row - `::before` of the label <span> on BO / Main rows (the glyph lives
+   inside that span); on Agent Portal primary rows (glyph beside the span) it is the row's own `::after` pulled in front
+   with order:-1, because the row's `::before` is already the active bar (bo-charcoal-shell.css). Kept free of the shell
+   metrics check-shell-drift.js guards (font-size/weight, padding, gap, flex...): it inherits the row's type.
+   Collapsed rail: the label span is hidden (font-size:0 on BO, display:none elsewhere), so the expanded number is turned
+   off there and the row's own `::after` carries a small corner number instead; its size lives in bo-shell.css for BO and in
+   the shell-scoped rules below for Main and the Agent Portal. */
+.report-sidebar .report-nav{counter-reset:bo-nav}
+.report-sidebar .report-nav > a,
+.report-sidebar .report-nav > .nav-group{counter-increment:bo-nav}
+.report-sidebar .report-nav > .nav-group > .nav-group-list{counter-reset:bo-nav-sub}
+.report-sidebar .report-nav > .nav-group > .nav-group-list > .report-sub{counter-increment:bo-nav-sub}
+.report-sidebar .report-nav > a:not(.report-nav-item) > span:first-child::before,
+.report-sidebar .report-nav > .nav-group > .nav-group-btn > span:first-child::before,
+.report-sidebar .report-nav > a.report-nav-item::after{
+  content:counter(bo-nav) ".";
+  order:-1;
+  display:inline-block;
+  min-width:20px;
+  margin-right:2px;
+  flex-shrink:0;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+  color:#D97706;
+}
+/* Agent Portal rows space their children with the row's flex gap, so the number's own margin is pulled back to keep
+   their glyphs in the same column as the Finance group's. */
+.report-sidebar .report-nav > a.report-nav-item::after{margin-right:-4px}
+.report-sidebar .report-nav > .nav-group > .nav-group-list > .report-sub > span:first-child::before{
+  content:counter(bo-nav) "." counter(bo-nav-sub);
+  display:inline-block;
+  min-width:28px;
+  margin-right:2px;
+  flex-shrink:0;
+  font-variant-numeric:tabular-nums;
+  color:#78716C;
+}
+/* The number takes ~22px of a 230px rail: the glyph's gap to the label narrows from Bootstrap's me-2 (8px) to 5px so the
+   longest labels (Admin Management, Roles & Permissions) still fit on one line. Expanded rail only. */
+body:not(.sidebar-mini) .report-sidebar .report-nav > a:not(.report-nav-item) > span:first-child > i.bi.me-2,
+body:not(.sidebar-mini) .report-sidebar .report-nav > .nav-group > .nav-group-btn > span:first-child > i.bi.me-2{margin-right:5px!important}
+/* Main panel rows have no pin, so their 12px right inset is trimmed to 8px for the same reason (Main-scoped, not BO drift). */
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-sidebar .report-nav > a:not(.report-sub),
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-sidebar .report-nav > .nav-group > .nav-group-btn{padding-right:8px!important}
+html[data-bo-theme="dark"] .report-sidebar .report-nav > a:not(.report-nav-item) > span:first-child::before,
+html[data-bo-theme="dark"] .report-sidebar .report-nav > .nav-group > .nav-group-btn > span:first-child::before,
+html[data-bo-theme="dark"] .report-sidebar .report-nav > a.report-nav-item::after{color:#F59E0B}
+html[data-bo-theme="dark"] .report-sidebar .report-nav > .nav-group > .nav-group-list > .report-sub > span:first-child::before{color:#A8A29E}
+@media (min-width:992px){
+  body.sidebar-mini .report-sidebar .report-nav > a:not(.report-nav-item) > span:first-child::before,
+  body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn > span:first-child::before{display:none!important}
+  body.sidebar-mini .report-sidebar .report-nav > a.report-nav-item{position:relative!important}
+  body.sidebar-mini .report-sidebar .report-nav > a::after,
+  body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn::after{
+    content:counter(bo-nav);
+    order:0;
+    min-width:0;
+    margin:0;
+    position:absolute;
+    top:3px;
+    right:6px;
+    color:#D97706;
+    font-variant-numeric:tabular-nums;
+    pointer-events:none;
+  }
+  html[data-bo-theme="dark"] body.sidebar-mini .report-sidebar .report-nav > a::after,
+  html[data-bo-theme="dark"] body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn::after{color:#F59E0B}
+  html[data-bo-shell="main"] body.sidebar-mini .report-sidebar .report-nav > a::after,
+  html[data-bo-shell="main"] body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn::after,
+  body[data-agent-page].sidebar-mini .report-sidebar .report-nav > a::after,
+  body[data-agent-page].sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn::after{
+    font-size:9.5px;font-weight:800;line-height:1;
+  }
+}

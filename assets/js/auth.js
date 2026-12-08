@@ -1002,7 +1002,7 @@
       if(!document.querySelector('link[data-bo-quicknav-css]')){
         const pinCss=document.createElement('link');
         pinCss.rel='stylesheet';
-        pinCss.href='assets/css/bo-global-quicknav.css?v=0d429385';
+        pinCss.href='assets/css/bo-global-quicknav.css?v=34fa22f3';
         pinCss.dataset.boQuicknavCss='1';
         document.head.appendChild(pinCss);
       }
@@ -1533,7 +1533,7 @@
         BO_AUTH.openDashboardPanel(url);
       };
       BO_AUTH.bindDashboardWorkspace();
-      if(!document.querySelector('link[data-bo-quicknav-css]')){const l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/bo-global-quicknav.css?v=0d429385';l.dataset.boQuicknavCss='1';document.head.appendChild(l);}
+      if(!document.querySelector('link[data-bo-quicknav-css]')){const l=document.createElement('link');l.rel='stylesheet';l.href='assets/css/bo-global-quicknav.css?v=34fa22f3';l.dataset.boQuicknavCss='1';document.head.appendChild(l);}
     },
     clearDashboardPanel: function(){
       ['dashboardWorkspaceFrame','dashboardWorkspaceFrameB'].forEach(function(id){
