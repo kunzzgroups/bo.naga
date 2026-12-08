@@ -424,6 +424,20 @@ body:not(.sidebar-mini) .report-sidebar .report-nav > .nav-group > .nav-group-li
 /* Main panel rows have no pin, so their 12px right inset is trimmed to 4px for the same reason (Main-scoped, not BO drift). */
 html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-sidebar .report-nav > a:not(.report-sub),
 html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-sidebar .report-nav > .nav-group > .nav-group-btn{padding-right:4px!important}
+/* One type size for every rail row: links 14px/800, group buttons were 900, submenu rows 13px/700.
+   Main and the Agent portal don't load bo-shell.css (which carries the BO copy of this rule). */
+html[data-bo-shell="main"] .report-sidebar .report-nav > a,
+html[data-bo-shell="main"] .report-sidebar .report-nav > a > span,
+html[data-bo-shell="main"] .report-sidebar .report-nav .nav-group-btn,
+html[data-bo-shell="main"] .report-sidebar .report-nav .nav-group-btn > span,
+html[data-bo-shell="main"] .report-sidebar .report-nav .report-sub,
+html[data-bo-shell="main"] .report-sidebar .report-nav .report-sub > span,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav > a,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav > a > span,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav .nav-group-btn,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav .nav-group-btn > span,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav .report-sub,
+html:not(#bo-rail-type) body[data-agent-page] .report-sidebar .report-nav .report-sub > span{font-size:14px!important;font-weight:800!important}
 @media (min-width:992px){
   body.sidebar-mini .report-sidebar .report-nav > a > span::before,
   body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn > span:first-child::before{display:none!important}

@@ -226,6 +226,17 @@ html:not(#bo-charcoal-off) body.report-body .report-shell .report-sidebar .repor
 html:not(#bo-charcoal-off) body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav a[data-menu-key]:not(:has(> .bo-sidebar-pin)){
   padding-right:6px!important;
 }
+/* One type size for every rail row in all three shells: links were 14px/800, group buttons 900
+   (bo-ui-standard.css / reports.css) and submenu rows 13px/700. The menu number ("1.") inherits this. */
+html:not(#bo-rail-type) .report-sidebar .report-nav > a,
+html:not(#bo-rail-type) .report-sidebar .report-nav > a > span,
+html:not(#bo-rail-type) .report-sidebar .report-nav .nav-group-btn,
+html:not(#bo-rail-type) .report-sidebar .report-nav .nav-group-btn > span,
+html:not(#bo-rail-type) .report-sidebar .report-nav .report-sub,
+html:not(#bo-rail-type) .report-sidebar .report-nav .report-sub > span{
+  font-size:14px!important;
+  font-weight:800!important;
+}
 /* The collapsed rail (sidebar-mini) centres its icons with `padding:12px 0`. The module
    sheets that pin row padding at 10px 12px!important outrank reports.css's own
    `body.sidebar-mini .nav-group-btn{padding:12px 0}` (and its justify-content), so the mini
