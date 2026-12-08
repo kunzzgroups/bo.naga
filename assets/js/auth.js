@@ -31,7 +31,7 @@
         try {
           const method = String(init.method || (input && input.method) || 'GET').toUpperCase();
           if(method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !headers.has('X-Admin-Audit-Context')){
-            const sensitive = /password|token|authorization|secret|signature|api.?key|transaction.?password|pin/i;
+            const sensitive = /password|token|authorization|secret|signature|api.?key|transaction.?password|pin|authenticator|otp|totp|mfa/i;
             const useful = {};
             const put = function(k,v){
               if(!k || sensitive.test(k) || v == null || v === '' || typeof v === 'object') return;
@@ -566,7 +566,7 @@
     let sidebarViewer = {};
     try { sidebarViewer = JSON.parse(localStorage.getItem('bo_admin_user') || '{}') || {}; } catch(e) {}
     const sidebarRoleType = String(sidebarViewer.roleType || '').toUpperCase();
-    const isMainAccount = sidebarRoleType === 'MAIN' || sidebarViewer.mainAdmin === true || Number(sidebarViewer.mainAdmin) === 1;
+    const isMainAccount = sidebarViewer.mainPortalAccount === true || sidebarRoleType === 'MAIN' || sidebarViewer.mainAdmin === true || Number(sidebarViewer.mainAdmin) === 1;
     // Some MAIN pages intentionally reuse the exact same HTML as BO (for example
     // menu-management.html), so filename-only detection is not sufficient. Hide
     // Dashboard pin controls by authenticated account type as well as main-* page name.
@@ -602,7 +602,7 @@
       try{
         return JSON.stringify([
           u.username || '', u.displayName || '', u.role || '', u.roleType || '',
-          u.roleName || '', u.brandId || '', u.mainAdmin === true || Number(u.mainAdmin) === 1,
+          u.roleName || '', u.brandId || '', u.mainPortalAccount === true, u.mainAdmin === true || Number(u.mainAdmin) === 1,
           menus.map(function(m){
             return [m && m.id, m && m.menuKey, m && m.title, m && m.url, m && m.icon,
                     m && m.parentKey, m && m.sortOrder, m && m.status, m && m.showInSidebar];
@@ -687,7 +687,7 @@
         const host = String(location.hostname || '').toLowerCase();
         const roleType = String((user && user.roleType) || '').toUpperCase();
         const isMain = this.isMainPortalAccount(user);
-        const mainPortal = host === 'main.titanx7.com' || host === 'www.main.titanx7.com';
+        const mainPortal = ['main.titanx7.com','www.main.titanx7.com','main.titanx7.site','www.main.titanx7.site'].includes(host);
         const boPortal = host === 'bo.titanx7.com';
         if((mainPortal && !isMain) || (boPortal && isMain)){
           localStorage.removeItem(this.tokenKey);
@@ -828,7 +828,8 @@
         current = (source && source !== 'overview') ? 'main-accounting-report.html' : 'main-dashboard.html';
       }
       const alwaysAllowed = ['profile.html','main-profile.html','change-password.html','rebate-management.html','animation-effect.html', 'referral-v2.html', 'referral-v2-approval.html', 'agent-referral-v2.html', 'merchant-referral-v2.html'];
-      if(alwaysAllowed.indexOf(current) !== -1) return true;
+      const delegatedMainReferral = isMainAccount && String(user.roleType || '').toUpperCase() === 'CUSTOM' && ['referral-v2.html','referral-v2-approval.html'].includes(current);
+      if(alwaysAllowed.indexOf(current) !== -1 && !delegatedMainReferral) return true;
       const menus = this.allowedMenus(user);
       if(!menus.length){
         // A valid authenticated admin may temporarily have no assigned BO menu (for example
@@ -840,6 +841,7 @@
         return current === accountPage;
       }
       let allowed = menus.some(function(m){ return pageFile(m.url || '') === current; });
+      if(delegatedMainReferral) allowed = menus.some(m=>pageFile(m.url||'')==='referral-v2.html');
       // Points Report is a member/T1 drill-down. Existing member or T1 permission
       // grants navigation; the dedicated API still restricts adjustments to managers.
       if(!allowed && currentFile() === 't1-points-report.html'){
@@ -1139,9 +1141,55 @@
       });
       return { row: row, links: links };
     },
+    // Merchant already owns a workspace tab row. Extend that row in place, retaining
+    // its original controls, SPA links and visibility handlers.
+    mergeMerchantWorkspaceTabs: function(content, user){
+      const menus = this.allowedMenus(user || this.user());
+      const current = pageName();
+      const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage());
+      const row = content.querySelector('.mad-chrome > .mad-tabs[aria-label="Merchant sections"]');
+      if(group !== 'main_3_merchant' || !row) return false;
+      const pages = navigationGroupPages(menus, group);
+      const landing = menus.some(m=>pageFile(m.url)==='main-merchant-detail.html' || ['main_merchant_detail','merchant_detail','merchant'].includes(m.menuKey));
+      // The SMS approval page has a separate permission; do not expose the legacy
+      // workspace links to a role which only has approval access.
+      if(row.hasAttribute('data-bo-merchant-approval-tabs')){
+        row.querySelectorAll('[data-bo-legacy-merchant-tab]').forEach(el=>{
+          const file=pageFile(el.getAttribute('href'));
+          const owner=['ROOT','MAIN'].includes(String((user||this.user()).roleType||'').toUpperCase());
+          const sensitive=['main-merchant-roles.html','main-merchant-security.html'].includes(file);
+          const assigned=menus.some(m=>pageFile(m.url)===file);
+          const visible=(landing||assigned)&&(!sensitive||owner||assigned);
+          el.hidden=!visible;el.style.display=visible?'':'none';
+        });
+      }
+      const originals = new Set(Array.from(row.querySelectorAll('a[href]:not([data-bo-dynamic-merchant-tab])')).map(a=>pageFile(a.getAttribute('href'))));
+      if(row.querySelector('[data-mad-tab="merchants"]')) originals.add('main-merchant-detail.html');
+      const wanted = pages.filter(m=>!originals.has(pageFile(m.url)));
+      const old = Array.from(row.querySelectorAll('[data-bo-dynamic-merchant-tab]'));
+      const signature = JSON.stringify(wanted.map(m=>[m.menuKey,m.title,m.url,pageFile(m.url)===current]));
+      if(row.dataset.boMerchantTabSignature !== signature){
+        old.forEach(el=>el.remove());
+        wanted.forEach(m=>{
+          const a=document.createElement('a');
+          a.className='mad-tab'; a.setAttribute('role','tab');
+          a.setAttribute('href',m.url); a.setAttribute('data-bo-dynamic-merchant-tab',m.menuKey);
+          const active=pageFile(m.url)===current;
+          a.setAttribute('aria-selected',String(active));
+          if(active){ a.classList.add('is-active'); a.setAttribute('aria-current','page'); }
+          a.textContent=m.title; row.appendChild(a);
+        });
+        row.dataset.boMerchantTabSignature=signature;
+      }
+      return true;
+    },
     renderModuleTabs: function(user){
       const content = document.querySelector('.report-main .report-content') || document.querySelector('.report-content');
       if(!content) return;
+      if(this.mergeMerchantWorkspaceTabs(content,user)){
+        Array.from(content.children).filter(el=>el.classList.contains('bo-module-tabs')).forEach(el=>el.remove());
+        return;
+      }
       const state = {};
       const html = this.moduleTabsHtml(user, state);
       let existing = null;

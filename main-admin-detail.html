@@ -173,7 +173,7 @@
               </span>
             </th>
 
-            <th scope="col">Role</th>
+            <th scope="col">Role / 2FA</th>
 
             <th scope="col">Credit Balance</th>
 
@@ -323,6 +323,23 @@
 
 
 
+<!-- Reset Authenticator uses the existing Main Admin modal classes. -->
+<div aria-hidden="true" class="modal-clean mad-modal" id="madMfaResetModal" role="dialog" aria-modal="true" aria-labelledby="madMfaResetTitle">
+ <div class="modal-clean-panel mad-modal-panel mad-pass-modal-panel">
+  <div class="modal-clean-head"><div class="mad-modal-title"><span class="mad-modal-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span><div><h2 id="madMfaResetTitle">Reset Authenticator</h2><small id="madMfaResetSub"></small></div></div><button class="modal-clean-close" type="button" data-mad-mfa-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+  <form class="modal-clean-body" id="madMfaResetForm" autocomplete="off">
+   <p>The existing authenticator and login sessions will be revoked. The administrator must enroll again on next login.</p>
+   <div class="mad-pass-modal-fields">
+    <label class="mad-field"><span>Your current password</span><input class="form-control" name="currentPassword" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <label class="mad-field"><span>Your fresh authenticator code</span><input class="form-control" name="authenticatorSecretCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <label class="mad-field"><span>Reason</span><textarea class="form-control" name="reason" maxlength="500" required></textarea></label>
+   </div>
+   <div class="upload-status mb-3" id="madMfaResetStatus" role="status" aria-live="polite"></div>
+   <div class="mad-modal-actions"><button class="mad-btn mad-btn-ghost" type="button" data-mad-mfa-close>Cancel</button><button class="mad-btn mad-btn-navy" type="submit"><i class="bi bi-shield-lock" aria-hidden="true"></i> Reset Authenticator</button></div>
+  </form>
+ </div>
+</div>
+
 <!-- Adjust Credit modal -->
 
 <div aria-hidden="true" class="modal-clean mad-modal is-account-locked" id="macAdjustModal" role="dialog" aria-modal="true" aria-labelledby="macAdjustTitle">
@@ -442,12 +459,12 @@
 
 <script src="assets/js/reports.js?v=493c7124"></script>
 
-<script src="assets/js/auth.js?v=3a9de70c"></script>
+<script src="assets/js/auth.js?v=20261209-mfa-admin1"></script>
 <script src="assets/js/permission-tabs.js?v=85add88f"></script>
 
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 
-<script src="assets/js/main-admin-detail.js?v=1b359954"></script>
+<script src="assets/js/main-admin-detail.js?v=20261209-mfa-admin1"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 

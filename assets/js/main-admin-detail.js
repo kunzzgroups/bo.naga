@@ -528,7 +528,7 @@
       const youBadge = current ? '<span class="mad-you">You</span>' : '';
       return '<tr class="mad-row' + (canDelete ? ' is-suspended-row' : '') + (current ? ' is-self' : '') + '">' +
         '<td data-label="Username"><div class="mad-user">' + selectHtml + '<span class="mad-avatar' + (current ? ' is-self' : '') + '">' + esc(initials(row)) + '</span><div class="mad-user-copy"><b>' + esc(row.displayName || row.username || '-') + '</b>' + youBadge + (email ? '<div class="mad-user-meta"><span class="mad-email">' + esc(email) + '</span></div>' : '') + '</div></div></td>' +
-        '<td data-label="Role"><span class="mad-role ' + roleTone(rn) + '">' + esc(rn) + '</span></td>' +
+        '<td data-label="Role"><span class="mad-role ' + roleTone(rn) + '">' + esc(rn) + '</span> ' + mfaBadge(row) + '</td>' +
         '<td data-label="Credit Balance">' + creditHtml + '</td>' +
         '<td class="mad-detail" data-label="Last Active">' + esc(relativeTime(lastActive(row))) + '</td>' +
         '<td data-label="Status">' + (protectedRoot
@@ -542,7 +542,7 @@
           : '<button class="mad-icon-btn mad-credit-btn" type="button" data-tip="Add credit" aria-label="Add credit" data-id="' + esc(row.id) + '"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>' +
             '<button class="mad-icon-btn mad-key-btn" type="button" data-tip="Reset password" aria-label="Reset password" data-id="' + esc(row.id) + '" data-row=\'' + rowAttr + '\'><i class="bi bi-key" aria-hidden="true"></i></button>' +
             '<button class="mad-icon-btn mad-edit-btn" type="button" data-tip="Edit" aria-label="Edit" data-id="' + esc(row.id) + '" data-row=\'' + rowAttr + '\'><i class="bi bi-pencil" aria-hidden="true"></i></button>' +
-            deleteBtn) +
+            (row.canResetAuthenticator === true ? '<button class="mad-icon-btn mad-mfa-reset-btn" type="button" data-tip="Reset Authenticator" aria-label="Reset Authenticator" data-id="' + esc(row.id) + '"><i class="bi bi-shield-lock" aria-hidden="true"></i></button>' : '') + deleteBtn) +
         '</div></td>' +
       '</tr>';
     }).join('');
@@ -602,6 +602,15 @@
     }
   }
 
+  function mfaLabel(row){return ({BOUND:'2FA Enabled',NOT_BOUND:'2FA Not Bound',NOT_APPLICABLE:'2FA N/A'})[row.mfaStatus] || '2FA Unknown';}
+  function mfaBadge(row){return '<span class="mad-status '+(row.mfaStatus==='BOUND'?'is-active':(row.mfaStatus==='NOT_BOUND'?'is-suspended':''))+'" title="'+esc(mfaLabel(row))+'">'+esc(mfaLabel(row))+'</span>';}
+  const mfaModal=document.getElementById('madMfaResetModal');
+  const mfaForm=document.getElementById('madMfaResetForm');
+  let mfaTarget=null, mfaFocus=null, mfaBusy=false;
+  function closeMfa(){if(mfaBusy||!mfaModal)return;mfaForm.reset();mfaTarget=null;mfaModal.classList.remove('show');mfaModal.setAttribute('aria-hidden','true');if(!document.querySelector('.modal-clean.show'))document.body.classList.remove('modal-open');if(mfaFocus&&mfaFocus.isConnected)mfaFocus.focus();mfaFocus=null;}
+  function openMfa(btn){const row=allAdmins.find(r=>Number(r.id)===Number(btn.dataset.id));if(!row||row.canResetAuthenticator!==true||!mfaModal)return;mfaTarget=row.id;mfaFocus=btn;mfaForm.reset();setStatus(document.getElementById('madMfaResetStatus'),'','');document.getElementById('madMfaResetSub').textContent='Reset for '+(row.displayName||row.username);mfaModal.classList.add('show');mfaModal.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');mfaForm.elements.currentPassword.focus();}
+  if(mfaModal){listen(mfaModal,'click',e=>{if(e.target.closest('[data-mad-mfa-close]')||e.target===mfaModal)closeMfa();});listen(document,'keydown',e=>{if(!mfaModal.classList.contains('show'))return;if(e.key==='Escape'){e.preventDefault();closeMfa();}if(e.key==='Tab'){const f=modalFocusables(mfaModal);if(f.length&&e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(f.length&&!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});}
+  if(mfaForm)listen(mfaForm,'submit',async e=>{e.preventDefault();if(mfaBusy||!mfaTarget||!mfaForm.reportValidity())return;const fields=mfaForm.elements, btn=mfaForm.querySelector('[type="submit"]'), status=document.getElementById('madMfaResetStatus');mfaBusy=true;btn.disabled=true;setStatus(status,'Verifying...','');try{const url=String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/main/mfa/reset/'+encodeURIComponent(mfaTarget);await apiJson(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Audit-Context':encodeURIComponent(JSON.stringify({page:'Main Admin > Administrators',fields:{id:mfaTarget}})),...BO_AUTH.authHeader()},body:JSON.stringify({currentPassword:fields.currentPassword.value,authenticatorSecretCode:fields.authenticatorSecretCode.value,reason:fields.reason.value.trim()})});mfaBusy=false;closeMfa();await loadAdmins();await BO_DIALOG.alert('Authenticator reset. The administrator must enroll again.');}catch(err){fields.currentPassword.value='';fields.authenticatorSecretCode.value='';setStatus(status,err.message||'Authenticator reset failed','error');}finally{mfaBusy=false;btn.disabled=false;}});
   function openEdit(btn){
     let row = {};
     try{ row = JSON.parse(btn.getAttribute('data-row') || '{}'); }catch(err){}
@@ -862,6 +871,8 @@
       if(icon) icon.className = open ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
       return;
     }
+    const mfaBtn=e.target.closest && e.target.closest('.mad-mfa-reset-btn');
+    if(mfaBtn){openMfa(mfaBtn);return;}
     const keyBtn = e.target.closest && e.target.closest('.mad-key-btn');
     if(keyBtn){
       if(Number(keyBtn.dataset.id) === 1 && !isViewerRoot()){ BO_DIALOG.alert('Root admin account is protected.'); return; }
@@ -977,11 +988,12 @@
   });
 
   exportBtn && exportBtn.addEventListener('click', () => {
-    const csv = [['Username', 'Display Name', 'Role', 'Credit Balance', 'Status', 'Created By', 'Last Login', 'Last Logout', 'Created']]
+    const csv = [['Username', 'Display Name', 'Role', '2FA', 'Credit Balance', 'Status', 'Created By', 'Last Login', 'Last Logout', 'Created']]
       .concat(filteredAdmins.map(r => [
         r.username || '',
         r.displayName || '',
         roleName(r),
+        mfaLabel(r),
         r.creditBalance != null ? r.creditBalance : (r.credit != null ? r.credit : ''),
         isActive(r) ? 'Active' : 'Suspended',
         r.createdByName || r.createdByUsername || r.createdBy || r.creator || '',
