@@ -17,19 +17,47 @@
     return (location.pathname || '').split('/').pop().toLowerCase();
   }
 
+  function fileOf(url){
+    return String(url || '').split('/').pop().split('?')[0].split('#')[0].trim().toLowerCase();
+  }
+
+  /* The pages the account's role grants (Roles & Permissions is the source of truth, via /me's
+     user.menus), as a set of file names. */
+  function permittedFiles(user){
+    var menus = [];
+    try {
+      menus = (window.BO_AUTH && typeof BO_AUTH.allowedMenus === 'function') ? BO_AUTH.allowedMenus(user) : (user.menus || []);
+    } catch (e) { menus = user.menus || []; }
+    var files = {};
+    (menus || []).forEach(function(m){
+      if (m && (m.status === undefined || Number(m.status) === 1)) files[fileOf(m.url || m.href)] = 1;
+    });
+    return files;
+  }
+
   function apply(){
     var user = currentUser();
     if (isMainPortalOwner(user)) return; // MAIN/ROOT keep the full Merchant portal.
 
-    // Delegated admins created by MAIN (Customer Support/Leader/custom roles)
-    // can manage Merchants (incl. list Add Credit) when permitted, but
-    // Merchant role administration and merchant-wide security/audit stay MAIN/ROOT only.
-    document.querySelectorAll('a[href="main-merchant-roles.html"], a[href^="main-merchant-roles.html?"], a[href="main-merchant-security.html"], a[href^="main-merchant-security.html?"], a[href="main-merchant-role-create.html"], a[href^="main-merchant-role-create.html?"]').forEach(function(el){
-      el.remove();
+    // Delegated admins (Customer Support/Leader/custom roles) see Merchant Roles & Permissions
+    // and Security & Audit only when their role is granted that menu. This used to remove both
+    // for every non-MAIN/ROOT account, so a role ticked for them still could not see the tabs.
+    // Create Role is a drill-down of Roles & Permissions and follows its grant.
+    var files = permittedFiles(user);
+    var gate = {
+      'main-merchant-roles.html': 'main-merchant-roles.html',
+      'main-merchant-role-create.html': 'main-merchant-roles.html',
+      'main-merchant-security.html': 'main-merchant-security.html'
+    };
+    Object.keys(gate).forEach(function(page){
+      if (files[gate[page]]) return;
+      document.querySelectorAll('a[href="' + page + '"], a[href^="' + page + '?"]').forEach(function(el){
+        el.remove();
+      });
     });
 
     var current = pageName();
-    if (current === 'main-merchant-roles.html' || current === 'main-merchant-role-create.html' || current === 'main-merchant-security.html') {
+    if (gate[current] && !files[gate[current]]) {
       location.replace('main-merchant-detail.html');
     }
   }
