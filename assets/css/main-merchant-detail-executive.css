@@ -4771,3 +4771,19 @@ html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_me
   border-radius:8px!important;
   box-shadow:none!important;
 }
+
+/* Provider pricing pane: the "Provider currency" field sat flush with the pane edges while the
+   "Search providers" bar below it is inset 12px each side (margin:12px 12px 0), so the dropdown ran 12px
+   wider on both sides. Give the field the same inset so both share left and right edges. Covers Create
+   Merchant and the merchant Edit workspace, which reuse the same pane. */
+body.main-merchant-create-page .mac-provider-pane > .mac-field,
+body.main-merchant-detail-page .mac-provider-pane > .mac-field,
+body.main-admin-detail-page .mac-provider-pane > .mac-field,
+body.main-merchant-detail-page #madEditWorkspace .mac-provider-pane > .mac-field{
+  margin:12px 12px 0;
+}
+/* The Edit workspace also forces .mac-field to width:100% (main-admin-detail-executive.css), which with the
+   inset would push the right edge 24px past the search bar; let the margins size it instead. */
+body.main-merchant-detail-page #madEditWorkspace .mac-provider-pane > .mac-field{
+  width:auto;
+}
