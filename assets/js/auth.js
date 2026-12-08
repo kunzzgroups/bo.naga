@@ -391,6 +391,29 @@
     if(Array.isArray(cachedGroups)) fillGroupMeta(cachedGroups);
   }catch(e){}
 
+  // Assigned, active page menus are the source of module navigation. Hidden
+  // children remain hidden except the existing Merchant landing page.
+  function navigationGroupPages(menus, key){
+    if(!key || (GROUP_META[key] && GROUP_META[key].status !== 1)) return [];
+    const seen = new Set();
+    return menus.filter(function(m){
+      if(m.parentKey !== key || m.status !== 1 || !m.url || m.url === '#') return false;
+      const file = pageFile(m.url);
+      if(!/^(?:\/)?[a-zA-Z0-9_-]+(?:\.html)?(?:[?#].*)?$/.test(m.url)) return false;
+      if(REPORT_SIDEBAR_REMOVED[file] || ['main-admin-credit.html','main-merchant-credit.html'].includes(file) || ['main_admin_credit','admin_credit','main_merchant_credit','merchant_credit'].includes(m.menuKey)) return false;
+      if(m.showInSidebar !== 1 && !(key === 'main_3_merchant' && m.menuKey === 'merchants')) return false;
+      return true;
+    }).filter(function(m){
+      if(pageFile(m.url) === 'bonus-category-title.html' && menus.some(n=>n.parentKey===key && pageFile(n.url)==='promotion.html' && n.showInSidebar===1)) return false;
+      if(seen.has(m.url)) return false;
+      seen.add(m.url); return true;
+    });
+  }
+  function navigationGroupForPage(menus, current){
+    const hit = menus.find(m=>m.parentKey && pageFile(m.url)===current && navigationGroupPages(menus,m.parentKey).some(n=>n.url===m.url));
+    return hit ? hit.parentKey : null;
+  }
+
   // A section row whose links the module row now carries. Inline and !important because
   // the page themes set these rows with !important of their own.
   function hiddenSectionRow(row){
@@ -1054,15 +1077,20 @@
       const currentTab = MODULE_TABS[current];
       const moduleKey = currentTab ? currentTab.module
         : (isSectionPage ? MODULE_TABS[MODULE_SECTION_PAGES[current]].module : null);
-      if(!moduleKey) return '';
       const menus = this.allowedMenus(user || this.user());
+      const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage());
+      const groupPages = navigationGroupPages(menus, group);
+      if(!moduleKey && !group) return '';
+      if(!moduleKey){
+        const tabs = groupPages.map(m=>moduleTabHtml(m.title,m.url,pageFile(m.url)===sidebarActivePage(),m.menuKey));
+        return tabs.length < 2 ? '' : '<nav class="bo-module-tabs" role="tablist" aria-label="'+esc((GROUP_META[group]||{}).title||group)+' sections">'+tabs.join('')+'</nav>';
+      }
       const assigned = {};
       menus.forEach(function(m){
         const file = pageFile(m.url || '');
         const tab = MODULE_TABS[file];
         if(tab && tab.module === moduleKey) assigned[file] = true;
       });
-      assigned[current] = true;
       const files = Object.keys(MODULE_TABS)
         .filter(function(f){ return MODULE_TABS[f].module === moduleKey && assigned[f]; })
         .sort(function(a,b){ return MODULE_TABS[a].order - MODULE_TABS[b].order; });
@@ -1083,6 +1111,11 @@
           return;
         }
         tabs.push(moduleTabHtml(section.label, f, f === current, pinKeys[f]));
+      });
+      groupPages.forEach(function(m){
+        const f=pageFile(m.url);
+        if(files.includes(f) || (MODULE_SECTION_PAGES[f] && files.includes(MODULE_SECTION_PAGES[f]))) return;
+        tabs.push(moduleTabHtml(m.title,m.url,f===current,m.menuKey));
       });
       // One section is not navigation; a single tab would only repeat the page title.
       if(tabs.length < 2) return '';
@@ -1116,6 +1149,9 @@
         if(content.children[i].classList.contains('bo-module-tabs')){ existing = content.children[i]; break; }
       }
       if(!html){ if(existing) existing.remove(); return; }
+      if(!document.querySelector('link[href*="bo-module-tabs.css"]')){
+        const sheet=document.createElement('link'); sheet.rel='stylesheet'; sheet.href='assets/css/bo-module-tabs.css?v=91a172d1'; document.head.appendChild(sheet);
+      }
       const holder = document.createElement('div');
       holder.innerHTML = html;
       const next = holder.firstElementChild;
@@ -1246,11 +1282,6 @@
             }].concat(items);
           }
         }
-        // Preserve the assigned Merchant landing page when approval adds a visible child.
-        if(key==='main_3_merchant' && items.some(m=>m.menuKey==='main_sms_credit_approve')){
-          const landing=(activeAssignedChildrenByGroup[key]||[]).find(m=>m.menuKey==='merchants' && pageFile(m.url)==='main-merchant-detail.html');
-          if(landing && !items.some(m=>m.menuKey===landing.menuKey)) items=[landing].concat(items);
-        }
         const configuredSort=Number(meta.sortOrder);
         const minChild=items.length?Math.min.apply(null,items.map(function(x){return Number(x.sortOrder)||0;})):0;
         roots.push({
@@ -1361,6 +1392,7 @@
           : (ownSlot && MODULE_TABS[ownSlot] ? MODULE_TABS[ownSlot].module : null);
         if(ownModule && MODULE_ANCHORS[ownModule]) resolvePrimary(pageFile(MODULE_ANCHORS[ownModule]));
       }
+      const allowedForTabs=this.allowedMenus(user);
       let html='';
       roots.forEach(function(root){
         if(root.kind==='menu'){
@@ -1390,8 +1422,9 @@
         // content. Deliberately the same markup as the all-children-hidden case above: one
         // anchor, no chevron, no .nav-group-list, so the rail label, the active state and the
         // mobile tap already behave and the hover/click flyout handlers skip it.
-        if(groupModuleKey(root)){
-          const target=root.items[0];
+        const tabPages=navigationGroupPages(allowedForTabs,root.key);
+        if((tabPages.length && root.items.every(m=>tabPages.some(n=>n.url===m.url))) || groupModuleKey(root)){
+          const target=tabPages[0] || root.items[0];
           const targetActive=primaryGroupKey!=null && root.key===primaryGroupKey;
           html+='<div class="nav-group nav-group-empty" data-menu-group="'+esc(root.key)+'">'+
             '<a href="'+esc(target.url)+'" class="nav-group-btn nav-group-direct '+(targetActive?'active':'')+'" data-menu-key="'+esc(target.menuKey)+'" data-rail-label="'+esc(root.title)+'">'+
