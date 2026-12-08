@@ -319,8 +319,14 @@
   formEl&&formEl.addEventListener('submit',saveRole);
 
   document.addEventListener('DOMContentLoaded',async function(){
+    /* /admin/access/bootstrap re-inserts default menus, which resurrected menus deleted in
+       Menu Management. Only run it on an empty install (see access-management.js bootstrap). */
     try{
-      await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
+      const listUrl=BO_AUTH.menuListAllUrl?BO_AUTH.menuListAllUrl():BO_AUTH.menuListUrl();
+      const existing=await api(listUrl,{headers:{...BO_AUTH.authHeader()}});
+      if(!(Array.isArray(existing.data)&&existing.data.length)){
+        await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
+      }
     }catch(e){}
     try{
       await loadMenus();
