@@ -1157,7 +1157,7 @@ body.report-body.topup-reward-page .report-content{
   body.sidebar-mini .report-sidebar .report-nav > a::after,
   body.sidebar-mini .report-sidebar .report-nav > .nav-group > .nav-group-btn::after{
     font-size:9.5px;
-    font-weight:800;
+    font-weight:700;
     line-height:1;
   }
 }
