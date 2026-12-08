@@ -351,7 +351,8 @@
     'timezone-setting.html':{label:'Timezone',order:1,module:'setting'},
     'livechat-template.html':{label:'Livechat Template',order:2,module:'setting'},
     'duplicate-ip.html':{label:'Duplicate IP',order:3,module:'setting'},
-    'compliance-policy.html':{label:'Compliance Policy',order:4,module:'setting'}
+    'compliance-policy.html':{label:'Compliance Policy',order:4,module:'setting'},
+    'sms-credit.html':{label:'SMS Credit',order:5,module:'setting'}
   };
 
   const MODULE_ANCHORS = {transaction:'member-deposit.html', member:'index.html', promotion:'promotion.html', vip:'vip-management.html', agent:'agent-management.html', report:'casino-overview-report.html', game:'game-provider.html', design:'slider.html', setting:'timezone-setting.html', access:'admin-user.html'};
@@ -1244,6 +1245,11 @@
               status:1
             }].concat(items);
           }
+        }
+        // Preserve the assigned Merchant landing page when approval adds a visible child.
+        if(key==='main_3_merchant' && items.some(m=>m.menuKey==='main_sms_credit_approve')){
+          const landing=(activeAssignedChildrenByGroup[key]||[]).find(m=>m.menuKey==='merchants' && pageFile(m.url)==='main-merchant-detail.html');
+          if(landing && !items.some(m=>m.menuKey===landing.menuKey)) items=[landing].concat(items);
         }
         const configuredSort=Number(meta.sortOrder);
         const minChild=items.length?Math.min.apply(null,items.map(function(x){return Number(x.sortOrder)||0;})):0;
