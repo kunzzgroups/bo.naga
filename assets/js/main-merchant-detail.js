@@ -1446,6 +1446,10 @@
  });
  $('madResetPassApply')?.addEventListener('click',applyResetPassword);
  listen(document,'click',e=>{
+  // This document-level listener outlives an SPA swap away from this page. Without the page guard, opening
+  // Create Merchant from the list let it flip the password type as well, so one click toggled twice and the
+  // password never showed.
+  if(!listCurrent()) return;
   const toggle=e.target.closest&&e.target.closest('[data-toggle-password]');
   if(!toggle) return;
   const id=toggle.getAttribute('data-toggle-password');
