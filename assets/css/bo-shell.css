@@ -224,7 +224,7 @@ html:not(#bo-charcoal-off) body.report-body .report-shell .report-sidebar .repor
    data-menu-key with no pin button, and since the rail is auto-numbered ("1. [icon] Label", bo-global-quicknav.css)
    the dead 28px clipped "Game Management". Expanded rail only - the collapsed rail keeps its centring rule above. */
 html:not(#bo-charcoal-off) body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav a[data-menu-key]:not(:has(> .bo-sidebar-pin)){
-  padding-right:10px!important;
+  padding-right:6px!important;
 }
 /* The collapsed rail (sidebar-mini) centres its icons with `padding:12px 0`. The module
    sheets that pin row padding at 10px 12px!important outrank reports.css's own
