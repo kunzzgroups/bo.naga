@@ -4787,3 +4787,10 @@ body.main-merchant-detail-page #madEditWorkspace .mac-provider-pane > .mac-field
 body.main-merchant-detail-page #madEditWorkspace .mac-provider-pane > .mac-field{
   width:auto;
 }
+
+/* Edit Merchant: "Deployment Details" now sits in the section 1 header, just left of "Back to List" (it used to
+   have a row of its own above the fields). Match the back button's 2px top offset so the two share a baseline. */
+body.main-merchant-detail-page #madEditWorkspace .mac-section-head > .mac-deploy-section{
+  margin-top:2px;
+  flex:0 0 auto;
+}
