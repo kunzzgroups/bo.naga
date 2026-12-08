@@ -41,3 +41,69 @@ html[data-bo-theme="dark"] body.menu-permission-page .mp-role-row > .mp-rename-r
   background:linear-gradient(180deg,#52545F 0%,#40424E 100%);
   border-color:rgba(255,255,255,.2);
 }
+
+/* In-place rename (option A): while .mp-role-row.is-renaming the role select and the pencil are hidden and an
+   input with Save (amber primary, no shadow) / Cancel (ghost) takes their place. 42px to match Delete Role. */
+html body.menu-permission-page .mp-role-row.is-renaming > .rounded-select-wrap,
+html body.menu-permission-page .mp-role-row.is-renaming > .mp-role-select,
+html body.menu-permission-page .mp-role-row.is-renaming > .mp-rename-role-btn{display:none!important}
+html body.menu-permission-page .mp-role-row > .mp-rename-editor:not([hidden]){
+  display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;margin:0;
+}
+html body.menu-permission-page .mp-rename-editor[hidden]{display:none!important}
+html body.menu-permission-page .mp-rename-editor .mp-rename-input{
+  width:240px;height:42px;padding:0 12px;margin:0;
+  border:1px solid #D97706;border-radius:8px;background:#FFFCF7;color:#18191C;
+  font-size:14px;font-weight:600;line-height:1;
+  box-shadow:0 0 0 3px rgba(217,119,6,.22);outline:none;
+}
+/* reports.css locks every .report-content input with a 9-ID :not() chain (!important radius 10px and a muted
+   #78716C text colour in light), so this field needs ID-level specificity (10 IDs) to keep the row's 8px radius
+   and full-ink text. */
+html body.menu-permission-page #menuPermissionRenameInput:not(#mp-rn-1):not(#mp-rn-2):not(#mp-rn-3):not(#mp-rn-4):not(#mp-rn-5):not(#mp-rn-6):not(#mp-rn-7):not(#mp-rn-8):not(#mp-rn-9){
+  border-radius:8px!important;color:#18191C!important;
+}
+html[data-bo-theme="dark"] body.menu-permission-page #menuPermissionRenameInput:not(#mp-rn-1):not(#mp-rn-2):not(#mp-rn-3):not(#mp-rn-4):not(#mp-rn-5):not(#mp-rn-6):not(#mp-rn-7):not(#mp-rn-8):not(#mp-rn-9){
+  color:#F5F5F4!important;
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-input.is-invalid{
+  border-color:#E5484D;box-shadow:0 0 0 3px rgba(229,72,77,.2);
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-input:disabled{opacity:.6}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save,
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;padding:0;margin:0;flex:0 0 auto;border-radius:8px;cursor:pointer;
+  box-shadow:none;transition:background .14s ease,border-color .14s ease,transform .14s ease,opacity .14s ease;
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save i,
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel i{font-size:16px;line-height:1}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save{
+  border:1px solid #EA8608;color:#fff;
+  background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save:hover:not(:disabled){filter:brightness(1.04);transform:translateY(-1px)}
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel{
+  border:1px solid #DCC9A8;color:#18191C;
+  background:linear-gradient(180deg,#FFFCF7 0%,#F5EBDC 55%,#EDE4D4 100%);
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel:hover:not(:disabled){
+  background:linear-gradient(180deg,#FFF8EB 0%,#F3E8D6 100%);border-color:#E0D0B8;transform:translateY(-1px);
+}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save:focus-visible,
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel:focus-visible{outline:2px solid rgba(217,119,6,.45);outline-offset:2px}
+html body.menu-permission-page .mp-rename-editor .mp-rename-save:disabled,
+html body.menu-permission-page .mp-rename-editor .mp-rename-cancel:disabled{opacity:.45;cursor:not-allowed}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-rename-editor .mp-rename-input{
+  background:#383A46;color:#F5F5F4;border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.25);
+}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-rename-editor .mp-rename-input.is-invalid{
+  border-color:#FF6B70;box-shadow:0 0 0 3px rgba(255,107,112,.22);
+}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-rename-editor .mp-rename-cancel{
+  background:linear-gradient(180deg,#4A4C58 0%,#383A46 55%,#2C2E38 100%);
+  border-color:rgba(255,255,255,.12);color:#F5F5F4;
+}
+html[data-bo-theme="dark"] body.menu-permission-page .mp-rename-editor .mp-rename-cancel:hover:not(:disabled){
+  background:linear-gradient(180deg,#52545F 0%,#40424E 100%);border-color:rgba(255,255,255,.2);
+}
