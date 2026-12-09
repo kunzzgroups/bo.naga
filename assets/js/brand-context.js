@@ -9,7 +9,7 @@
   function tokenKey(){const t=token();return t?t.slice(-24):'';}
   function activeId(){return Number(localStorage.getItem(KEY)||1)||1;}
   function cachedAdmin(){try{return JSON.parse(localStorage.getItem('bo_admin_user')||'{}')||{};}catch(e){return {};}}
-  function platformAdmin(u){u=u||cachedAdmin();const role=String(u.roleType||'').toUpperCase();return !!(u.rootAdmin||u.masterAdmin||role==='ROOT'||role==='MASTER'||role==='MAIN');}
+  function platformAdmin(u){u=u||cachedAdmin();const role=String(u.roleType||'').toUpperCase();const brand=Number(u.brandId||u.adminBrandId||0);if(brand>0)return role==='ROOT'&&Number(u.id)===1||role==='MASTER'&&brand===1;return !!(u.rootAdmin||u.masterAdmin||role==='ROOT'||role==='MASTER'||role==='MAIN');}
   function isMaster(){return platformAdmin(cachedAdmin());}
   function tenantBrandId(u){
     u=u||cachedAdmin();
@@ -55,7 +55,7 @@
     // Firestore uses fetch internally and custom BO headers can break CORS.
     if(isBoApiRequest(input)){
       const headers=new Headers(init.headers||(input&&input.headers)||{});
-      const pinned=tenantBrandId();const id=pinned||Number(localStorage.getItem(KEY)||0);if(id&&!headers.has('X-Brand-Id'))headers.set('X-Brand-Id',String(id));
+      const pinned=tenantBrandId();const id=pinned||Number(localStorage.getItem(KEY)||0);if(id&&(pinned||!headers.has('X-Brand-Id')))headers.set('X-Brand-Id',String(id));
       if(String(url).indexOf('/api/auth/admin/login')===-1){const t=token();const currentAuth=String(headers.get('Authorization')||'').trim();if(t&&(!currentAuth||/^Bearer\s*$/i.test(currentAuth)))headers.set('Authorization','Bearer '+t);}
       init.headers=headers;
     }

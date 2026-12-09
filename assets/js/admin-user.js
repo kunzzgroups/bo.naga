@@ -122,7 +122,9 @@
       if(brandId) headers['X-Brand-Id']=String(brandId);
       const json = await apiJson(BO_AUTH.roleListUrl(), {headers});
       let rows = Array.isArray(json.data) ? json.data : [];
-      if(current.rootAdmin){
+      if(Number(current.brandId||current.adminBrandId||0)>0&&String(current.roleType||'').toUpperCase()!=='ROOT'&&!(String(current.roleType||'').toUpperCase()==='MASTER'&&Number(current.brandId)===1)){
+        rows=rows.filter(r=>r.assignable===true&&Number(r.status)===1);
+      }else if(current.rootAdmin){
         rows = brandId ? rows.filter(r=>Number(r.brandId)===Number(brandId) && !['MASTER','ROOT'].includes(String(r.roleType||'').toUpperCase())) : rows.filter(r=>r.brandId==null && String(r.roleType||'').toUpperCase()==='MASTER');
       }else{
         rows = rows.filter(r=>!['MASTER','ROOT'].includes(String(r.roleType||'CUSTOM').toUpperCase()));
@@ -203,7 +205,7 @@
       const current = Number(row.id) === currentId;
       const viewer = BO_AUTH.user() || {};
       const viewerRoot = viewer.rootAdmin === true || Number(viewer.rootAdmin) === 1 || String(viewer.roleType||'').toUpperCase() === 'ROOT' || (Number(viewer.id)===1 && viewer.brandId==null);
-      const protectedRoot = Number(row.id) === 1 && !viewerRoot;
+      const protectedRoot = (Number(row.id) === 1 && !viewerRoot)||row.canEditAdmin===false;
       return '<tr>'+
         '<td class="admin-check-col"><input type="checkbox" class="admin-row-check" value="'+esc(row.id)+'"></td>'+
         '<td><div class="admin-cell-user"><span class="admin-avatar">'+esc(initials(row))+'</span><div><b>'+esc(row.username)+'</b> '+(current?'<span class="current-login-pill">Current Login</span>':'')+'</div></div></td>'+
@@ -213,11 +215,11 @@
         '<td>'+dateCell(row.lastLoginAt || row.lastLogin || row.loginAt)+'</td>'+
         '<td>'+dateCell(row.createdAt || row.created_at)+'</td>'+
         '<td><b>'+esc(row.createdByName || row.createdByUsername || row.createdBy || row.creator || '-')+'</b></td>'+
-        '<td><div class="user-row-actions admin-actions">'+(protectedRoot?'<span class="status-pill active" title="Root account cannot be modified by non-root administrators">Protected</span>':'<a class="icon-action admin-edit-btn" title="Edit" href="admin-user-create.html?id='+esc(row.id)+'"><i class="bi bi-pencil"></i></a>' + '<button class="icon-action danger admin-delete-btn" title="Delete" type="button" data-id="'+esc(row.id)+'"><i class="bi bi-trash"></i></button>')+'</div></td>'+
+        '<td><div class="user-row-actions admin-actions">'+(protectedRoot?'<span class="status-pill active" title="Account protected or outside your delegated authority">Protected</span>':'<a class="icon-action admin-edit-btn" title="Edit" href="admin-user-create.html?id='+esc(row.id)+'"><i class="bi bi-pencil"></i></a>' + '<button class="icon-action danger admin-delete-btn" title="Delete" type="button" data-id="'+esc(row.id)+'"><i class="bi bi-trash"></i></button>')+'</div></td>'+
       '</tr>';
     }).join('');
     if(mobileCards){
-      mobileCards.innerHTML = rows.map(row => { const viewer=BO_AUTH.user()||{}; const viewerRoot=viewer.rootAdmin===true||Number(viewer.rootAdmin)===1||String(viewer.roleType||'').toUpperCase()==='ROOT'||(Number(viewer.id)===1&&viewer.brandId==null); const protectedRoot=Number(row.id)===1&&!viewerRoot; return '<div class="member-card admin-mobile-card"><div class="member-card-head"><h3>'+esc(row.username)+'</h3><span class="admin-status-pill '+(Number(row.status)===1?'active':'disabled')+'"><i></i>'+(Number(row.status)===1?'Active':'Disabled')+'</span></div><div class="member-grid"><span>Display Name</span><b>'+esc(row.displayName || '-')+'</b><span>Role</span><b>'+esc(roleName(row))+'</b><span>Created</span><b>'+esc(dt(row.createdAt || row.created_at))+'</b><span>Created By</span><b>'+esc(row.createdByName || row.createdByUsername || row.createdBy || row.creator || '-')+'</b></div><div class="admin-mobile-actions">'+(protectedRoot?'<span class="status-pill active">Protected</span>':'<a class="clean-btn primary admin-edit-btn" href="admin-user-create.html?id='+esc(row.id)+'">Edit</a>' + '<button class="clean-btn danger admin-delete-btn" data-id="'+esc(row.id)+'">Delete</button>')+'</div></div>'; }).join('');
+      mobileCards.innerHTML = rows.map(row => { const viewer=BO_AUTH.user()||{}; const viewerRoot=viewer.rootAdmin===true||Number(viewer.rootAdmin)===1||String(viewer.roleType||'').toUpperCase()==='ROOT'||(Number(viewer.id)===1&&viewer.brandId==null); const protectedRoot=(Number(row.id)===1&&!viewerRoot)||row.canEditAdmin===false; return '<div class="member-card admin-mobile-card"><div class="member-card-head"><h3>'+esc(row.username)+'</h3><span class="admin-status-pill '+(Number(row.status)===1?'active':'disabled')+'"><i></i>'+(Number(row.status)===1?'Active':'Disabled')+'</span></div><div class="member-grid"><span>Display Name</span><b>'+esc(row.displayName || '-')+'</b><span>Role</span><b>'+esc(roleName(row))+'</b><span>Created</span><b>'+esc(dt(row.createdAt || row.created_at))+'</b><span>Created By</span><b>'+esc(row.createdByName || row.createdByUsername || row.createdBy || row.creator || '-')+'</b></div><div class="admin-mobile-actions">'+(protectedRoot?'<span class="status-pill active">Protected</span>':'<a class="clean-btn primary admin-edit-btn" href="admin-user-create.html?id='+esc(row.id)+'">Edit</a>' + '<button class="clean-btn danger admin-delete-btn" data-id="'+esc(row.id)+'">Delete</button>')+'</div></div>'; }).join('');
     }
   // settled after the paint: `-` is verified on real rows, not the placeholder
   // one post-paint verification pass so `-` is exact (see access-control-listing.js)
@@ -228,7 +230,7 @@
     const newSel=document.getElementById('newAdminBrand'), editSel=document.getElementById('editAdminBrand');
     if(!newSel&&!editSel)return;
     const user=BO_AUTH.user()||{};
-    if(!user.masterAdmin){
+    if((Number(user.brandId||user.adminBrandId||0)>0&&String(user.roleType||'').toUpperCase()!=='ROOT'&&!(String(user.roleType||'').toUpperCase()==='MASTER'&&Number(user.brandId)===1))||!user.masterAdmin){
       const bid=user.brandId||''; const label='Current Branding'+(bid?' (#'+bid+')':'');
       const html='<option value="'+esc(bid)+'">'+esc(label)+'</option>';
       if(newSel){newSel.innerHTML=html;newSel.disabled=true;} if(editSel){editSel.innerHTML=html;editSel.disabled=true;}

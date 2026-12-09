@@ -51,36 +51,43 @@
   }
 
   /* ---- options: the same sources the modal used ------------------------- */
+  function tenant(user) {
+    return Number(user.brandId || user.adminBrandId || 0)>0 && String(user.roleType||'').toUpperCase()!=='ROOT' && !(String(user.roleType||'').toUpperCase()==='MASTER'&&Number(user.brandId)===1);
+  }
+  function syncSelect(id) { var el=document.getElementById(id); if(el&&window.BOSelectSync&&typeof BOSelectSync.one==='function') BOSelectSync.one(el); }
+  var roleRequest=0;
   async function loadRoles(brandId) {
+    var seq=++roleRequest;
     try {
       var user = (window.BO_AUTH && BO_AUTH.user()) || {};
+      if(tenant(user)) brandId=Number(user.brandId || user.adminBrandId);
       var headers = Object.assign({}, BO_AUTH.authHeader());
       if (brandId) headers['X-Brand-Id'] = String(brandId);
       var res = await fetch(BO_AUTH.roleListUrl(), { headers: headers });
       var json = await res.json().catch(function () { return {}; });
+      if(seq!==roleRequest)return;
+      if(!res.ok||json.status==='error')throw new Error(json.message||'Unable to load roles');
       var rows = Array.isArray(json.data) ? json.data : [];
-      if (user.rootAdmin) {
+      if(tenant(user)) {
+        rows=rows.filter(function(r){return r.assignable===true&&Number(r.status)===1;});
+      } else if (user.rootAdmin) {
         rows = brandId
           ? rows.filter(function (r) { return Number(r.brandId) === Number(brandId) && ['MASTER', 'ROOT'].indexOf(String(r.roleType || '').toUpperCase()) === -1; })
           : rows.filter(function (r) { return r.brandId == null && String(r.roleType || '').toUpperCase() === 'MASTER'; });
-      } else if(user.brandId != null && !user.masterAdmin) {
-        rows = rows.filter(function(r){
-          var type=String(r.roleType||'CUSTOM').toUpperCase();
-          if(Number(r.status)!==1)return false;
-          if(type==='BRAND_OWNER')return String(user.roleType||'').toUpperCase()==='BRAND_OWNER'&&Number(r.id)===Number(user.roleId)&&(r.brandId==null||Number(r.brandId)===Number(user.brandId));
-          return type==='CUSTOM'&&Number(r.brandId)===Number(user.brandId);
-        });
       } else {
         rows = rows.filter(function (r) { return ['MASTER', 'ROOT'].indexOf(String(r.roleType || 'CUSTOM').toUpperCase()) === -1; });
       }
       var html = rows.map(function (r) {
-        return '<option value="' + esc(r.id) + '">' + esc(r.name || r.code) + (r.roleType === 'BRAND_OWNER' ? ' (Owner)' : '') + '</option>';
+        return '<option value="' + esc(r.id) + '">' + esc(r.name || r.code) + (r.merchantTemplate===true ? ' (Full Merchant Access)' : (r.roleType === 'BRAND_OWNER' ? ' (Owner)' : '')) + '</option>';
       }).join('') || '<option value="">No role available for this selection</option>';
       fill('newAdminRole', '<option value="">Select role</option>' + html);
       fill('newAdminPermissionGroup', '<option value="">Select permission group</option>' + html);
+      syncSelect('newAdminRole');syncSelect('newAdminPermissionGroup');
     } catch (e) {
+      if(seq!==roleRequest)return;
       fill('newAdminRole', '<option value="">Unable to load roles</option>');
       fill('newAdminPermissionGroup', '<option value="">Select permission group</option>');
+      syncSelect('newAdminRole');syncSelect('newAdminPermissionGroup');say(e.message||'Unable to load roles','error');
     }
   }
 
@@ -88,10 +95,11 @@
     var sel = document.getElementById('newAdminBrand');
     if (!sel) return;
     var user = (window.BO_AUTH && BO_AUTH.user()) || {};
-    if (!user.masterAdmin) {
-      var bid = user.brandId || '';
+    if (tenant(user) || !user.masterAdmin) {
+      var bid = user.brandId || user.adminBrandId || '';
       sel.innerHTML = '<option value="' + esc(bid) + '">' + esc(auTr('Current Branding')) +(bid ? ' (#' + esc(bid) + ')' : '') + '</option>';
       sel.disabled = true;
+      sel.value=String(bid);syncSelect('newAdminBrand');
       await loadRoles(bid);
       return;
     }
@@ -127,6 +135,11 @@
     count();
   }
 
+  var roleSel=document.getElementById('newAdminRole'), groupSel=document.getElementById('newAdminPermissionGroup');
+  if(roleSel&&groupSel){
+    roleSel.addEventListener('change',function(){groupSel.value=roleSel.value;syncSelect('newAdminPermissionGroup');});
+    groupSel.addEventListener('change',function(){roleSel.value=groupSel.value;syncSelect('newAdminRole');});
+  }
   var brandSel = document.getElementById('newAdminBrand');
   if (brandSel) brandSel.addEventListener('change', function () { loadRoles(brandSel.value ? Number(brandSel.value) : null); });
 
@@ -165,17 +178,19 @@
       var json = await res.json().catch(function () { return {}; });
       var rows = Array.isArray(json.data) ? json.data : [];
       var row = rows.filter(function (r) { return String(r.id) === String(editId); })[0];
-      if (!row) { say('That admin could not be found.', 'error'); return; }
+      if (!row) { say('That admin could not be found.', 'error'); if(submit)submit.disabled=true; return; }
+      if(row.canEditAdmin===false){say('This admin is protected or outside your delegated authority.','error');if(submit)submit.disabled=true;return;}
       var set = function (id, v) { var el = document.getElementById(id); if (el) el.value = v == null ? '' : String(v); };
       set('newAdminUsername', row.username);
       set('newAdminDisplayName', row.displayName || row.username);
       set('newAdminStatus', row.status == null ? 1 : row.status);
       if (row.brandId) await loadRoles(Number(row.brandId));   /* a record in another brand re-filters the roles */
       set('newAdminBrand', row.brandId == null ? '' : row.brandId);
-      set('newAdminRole', row.roleId);
+      set('newAdminRole', row.roleId);set('newAdminPermissionGroup', row.roleId);
+      ['newAdminBrand','newAdminRole','newAdminPermissionGroup','newAdminStatus'].forEach(syncSelect);
       var st = document.getElementById('newAdminStatus');
       if (st) st.dispatchEvent(new Event('change', { bubbles: true }));
-    } catch (e) { say(auTr('Unable to load this admin:') + ' ' +(e.message || e), 'error'); }
+    } catch (e) { say(auTr('Unable to load this admin:') + ' ' +(e.message || e), 'error'); if(submit)submit.disabled=true; }
   }
   function apiJsonUrl() {
     return (window.API_CONFIG ? API_CONFIG.BASE_URL + (API_CONFIG.ENDPOINTS.AUTH_ADMIN_LIST || '/auth/admin/list')
@@ -187,12 +202,18 @@
      `loadRoles()` landed after prefill had chosen a role, re-filled the select, and reset the
      choice to the first option - silently wrong until this design's "Select role" placeholder
      made an unselected state visible. */
-  var bootReady = loadBrands();
-  prefill();
+  var bootReady = (async function(){
+    if(window.BO_AUTH&&BO_AUTH.refreshMe)await BO_AUTH.refreshMe(true);
+    await loadBrands();
+  })();
+  var formReady=prefill();
 
   /* ---- submit: same endpoint and payload as the modal ------------------- */
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    await bootReady;await formReady;
+    if(submit&&submit.disabled)return;
+    if(!val('newAdminRole')){say('Please select an assignable role.','error');return;}
     var pass = val('newAdminPassword');
     var confirm = val('newAdminConfirmPassword');
     if (!val('newAdminUsername')) { say('Username is required.', 'error'); return; }
@@ -213,7 +234,7 @@
             displayName: val('newAdminDisplayName'),
             status: Number(val('newAdminStatus') || 1),
             roleId: val('newAdminRole') ? Number(val('newAdminRole')) : null,
-            brandId: brandEl2 && brandEl2.value ? Number(brandEl2.value) : null,
+            brandId: tenant(BO_AUTH.user()||{}) ? Number(BO_AUTH.user().brandId||BO_AUTH.user().adminBrandId) : (brandEl2 && brandEl2.value ? Number(brandEl2.value) : null),
             password: pass
           })
         });
@@ -250,7 +271,7 @@
           password: pass,
           status: Number(val('newAdminStatus') || 1),
           roleId: val('newAdminRole') ? Number(val('newAdminRole')) : null,
-          brandId: brandEl && brandEl.value ? Number(brandEl.value) : null,
+          brandId: tenant(user) ? Number(user.brandId||user.adminBrandId) : (brandEl && brandEl.value ? Number(brandEl.value) : null),
           remark: val('newAdminRemark')
         })
       });

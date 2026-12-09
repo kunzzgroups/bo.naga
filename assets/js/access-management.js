@@ -13,7 +13,10 @@
   const isMerchantRolesPage = document.body.classList.contains('main-merchant-roles-page');
   const isMenuPermissionPage = page === 'menu-permission' || isMerchantRolesPage;
   /* ADMIN sidebar -> menu-permission.html: MAIN menus only (no BO tab / BO matrix). */
-  const hideBoPermissionScope = page === 'menu-permission' && !isMerchantRolesPage;
+  const initialActor=(window.BO_AUTH&&BO_AUTH.user())||{};
+  const initialType=String(initialActor.roleType||'').toUpperCase();
+  const initialTenant=Number(initialActor.brandId||initialActor.adminBrandId||0)>0&&initialType!=='ROOT'&&!(initialType==='MASTER'&&Number(initialActor.brandId)===1);
+  const hideBoPermissionScope = page === 'menu-permission' && !isMerchantRolesPage && !initialTenant;
   const roleStatusEl = document.getElementById('accessStatus');
   const GROUP_META = {
     root:{title:'Main Menu',icon:'bi-grid'}, access:{title:'Access Control',icon:'bi-shield-lock'},
@@ -46,7 +49,7 @@
   let mpBaselineIds=[];
   let mpWorkingIds=null; // Set<string> — full selection across Main/BO scopes
   let mpFilterQuery='';
-  let mpScope=isMerchantRolesPage?'bo':'main'; // 'main' | 'bo'
+  let mpScope=(isMerchantRolesPage||initialTenant)?'bo':'main'; // 'main' | 'bo'
   let mpOpenGroups=null; // null = all open (first render)
   const MAIN_GROUP_KEYS=new Set(['main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
   const GROUP_DESC=[
@@ -81,7 +84,7 @@
   // account behave like MASTER and expose protected platform roles.
   const rootAdmin = currentAdmin && !mainAdmin && (currentRoleType==='ROOT' || (Number(currentAdmin.id)===1 && currentAdmin.brandId==null));
   const masterAdmin = currentAdmin && !mainAdmin && !rootAdmin && currentRoleType==='MASTER';
-  const tenantAdmin = currentAdmin && currentAdmin.brandId != null && !rootAdmin && !mainAdmin;
+  const tenantAdmin = initialTenant;
   const platformRoleAdmin = currentAdmin && !tenantAdmin && (rootAdmin || masterAdmin || mainAdmin || currentAdmin.brandId == null);
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function networkErrorMessage(err, fallback){
@@ -108,18 +111,7 @@
       throw new Error(networkErrorMessage(e, 'Request failed'));
     }
   }
-  /* /admin/access/bootstrap re-inserts the backend's default menu catalogue. Calling it on every
-     page load resurrected menus an admin had just deleted in Menu Management (delete → open Menu
-     Permission → deleted rows are back). Only run it for a genuinely empty install; if the menu
-     list cannot be read, skip it rather than risk restoring deleted menus. */
-  async function bootstrap(){
-    try{
-      const url=BO_AUTH.menuListAllUrl?BO_AUTH.menuListAllUrl():BO_AUTH.menuListUrl();
-      const j=await api(url,{headers:{...BO_AUTH.authHeader()}});
-      if(Array.isArray(j.data)&&j.data.length) return;
-      await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
-    }catch(e){}
-  }
+  async function bootstrap(){try{await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});}catch(e){}}
   function merchantScopeId(){
     if(!isMerchantRolesPage) return '';
     try{
@@ -181,6 +173,7 @@
     return false;
   }
   function menusForScope(scope){
+    if(tenantAdmin)return String(scope||mpScope)==='main'?[]:(menuCache||[]);
     const wantMain=String(scope||mpScope)==='main';
     return (menuCache||[]).filter(m=>isMainMenu(m)===wantMain);
   }
@@ -199,7 +192,7 @@
     return [...(mpWorkingIds instanceof Set ? mpWorkingIds : [])].map(Number).filter(Number.isFinite);
   }
   function setMpScope(scope){
-    if(isMerchantRolesPage) scope='bo';
+    if(isMerchantRolesPage||tenantAdmin) scope='bo';
     if(hideBoPermissionScope) scope='main';
     const next=scope==='bo'?'bo':'main';
     if(next===mpScope) return;
@@ -218,9 +211,9 @@
   }
 
   function applyMainOnlyPermissionUi(){
-    if(!hideBoPermissionScope) return;
-    document.body.classList.add('mp-main-only');
-    mpScope='main';
+    if(!hideBoPermissionScope&&!tenantAdmin) return;
+    if(!tenantAdmin)document.body.classList.add('mp-main-only');
+    mpScope=tenantAdmin?'bo':'main';
     const scopeWrap=document.querySelector('.mp-toolbar .mp-scope');
     if(scopeWrap){
       scopeWrap.hidden=true;
@@ -456,7 +449,7 @@
       if(roleId){
         pill.hidden=false;
         const boCount=menusForScope('bo').filter(m=>mpWorkingIds&&mpWorkingIds.has(String(m.id))).length;
-        if(isMerchantRolesPage){
+        if(isMerchantRolesPage||tenantAdmin){
           const boTotal=menusForScope('bo').length;
           pillText.textContent=`Assigned: ${boCount} / ${boTotal} Menus`;
         }else if(hideBoPermissionScope){
@@ -484,7 +477,6 @@
       if(save) save.disabled=!roleId;
     }
     syncDeleteRoleButton();
-    syncRenameRoleButton();
   }
   function setGroupOpen(group,open){
     if(!group) return;
@@ -518,7 +510,7 @@
     const systemRole = Number(role.systemRole)===1;
     const roleType = String(role.roleType||'').toUpperCase();
     const editableSystemRole = systemRole && ((rootAdmin && roleType!=='ROOT') || (masterAdmin && roleType==='BRAND_OWNER'));
-    if(systemRole && !editableSystemRole){msg(roleStatusEl,'This system role is protected.','error');return;}
+    if((tenantAdmin&&role.editable!==true)||(systemRole && !editableSystemRole)){msg(roleStatusEl,'This system role is protected.','error');return;}
     resetModal();document.getElementById('roleEditId').value=role.id;document.getElementById('roleEditCode').value=role.code||'';document.getElementById('name').value=role.name||'';
     /* Null-guarded like resetModal above: on the create/edit PAGE (role-create.html) there is no
        modal, and an unguarded write here threw before the permission fetch below - which is what
@@ -537,12 +529,13 @@
       const details=await Promise.all(roleCache.map(async r=>{try{return {...r,permissionCount:(await fetchRoleMenuIds(r.id)).length};}catch(e){return {...r,permissionCount:0};}}));
       document.getElementById('roleCountBadge').textContent=`${details.length} Group${details.length===1?'':'s'}`;
       const editPage=document.body.dataset.roleEditPage;
-      body.innerHTML=details.map(r=>{const rt=String(r.roleType||'').toUpperCase();const sys=Number(r.systemRole)===1;const canEditSystem=sys&&((rootAdmin&&rt!=='ROOT')||(masterAdmin&&rt==='BRAND_OWNER'));const action=sys?(canEditSystem?(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</button>'):'<span class="status-pill active">Protected</span>'):(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</button>');return `<tr data-ac-status="${r.status==1?'active':'suspended'}"><td><b>${esc(r.name)}</b></td><td><span class="role-code-pill">${esc(r.code)}</span><small class="role-type-label">${esc(r.roleType||'CUSTOM')}</small></td><td><span class="role-permission-count"><i class="bi bi-shield-check"></i>${r.permissionCount} Menu${r.permissionCount===1?'':'s'}</span></td><td>${r.status==1?'<span class="status-pill active">Active</span>':'<span class="status-pill off">Inactive</span>'}</td><td>${action}</td></tr>`;}).join('')||'<tr><td colspan="5">No permission group found.</td></tr>';
-      if(cards)cards.innerHTML=details.map(r=>{const rt=String(r.roleType||'').toUpperCase();const sys=Number(r.systemRole)===1;const canEditSystem=sys&&((rootAdmin&&rt!=='ROOT')||(masterAdmin&&rt==='BRAND_OWNER'));const action=sys?(canEditSystem?(editPage?'<a class="clean-btn role-edit-btn w-100" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</a>':'<button class="clean-btn role-edit-btn w-100" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</button>'):'<span class="status-pill active">Protected</span>'):(editPage?'<a class="clean-btn role-edit-btn w-100" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit Group</a>':'<button class="clean-btn role-edit-btn w-100" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit Group</button>');return `<article class="member-mobile-card role-mobile-card"><div class="member-card-head"><div><strong>${esc(r.name)}</strong><small>${esc(r.code)}</small></div>${r.status==1?'<span class="status-pill active">Active</span>':'<span class="status-pill off">Inactive</span>'}</div><div class="member-card-grid"><div><span>Permissions</span><b>${r.permissionCount} Menus</b></div></div>${action}</article>`;}).join('');
+      body.innerHTML=details.map(r=>{const rt=String(r.roleType||'').toUpperCase();const sys=Number(r.systemRole)===1;const canEditSystem=sys&&((rootAdmin&&rt!=='ROOT')||(masterAdmin&&rt==='BRAND_OWNER'));const action=(tenantAdmin&&r.editable!==true)?'<span class="status-pill active">Protected</span>':sys?(canEditSystem?(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</button>'):'<span class="status-pill active">Protected</span>'):(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</button>');return `<tr data-ac-status="${r.status==1?'active':'suspended'}"><td><b>${esc(r.name)}</b></td><td><span class="role-code-pill">${esc(r.code)}</span><small class="role-type-label">${esc(r.roleType||'CUSTOM')}</small></td><td><span class="role-permission-count"><i class="bi bi-shield-check"></i>${r.permissionCount} Menu${r.permissionCount===1?'':'s'}</span></td><td>${r.status==1?'<span class="status-pill active">Active</span>':'<span class="status-pill off">Inactive</span>'}</td><td>${action}</td></tr>`;}).join('')||'<tr><td colspan="5">No permission group found.</td></tr>';
+      if(cards)cards.innerHTML=details.map(r=>{const rt=String(r.roleType||'').toUpperCase();const sys=Number(r.systemRole)===1;const canEditSystem=sys&&((rootAdmin&&rt!=='ROOT')||(masterAdmin&&rt==='BRAND_OWNER'));const action=(tenantAdmin&&r.editable!==true)?'<span class="status-pill active">Protected</span>':sys?(canEditSystem?(editPage?'<a class="clean-btn role-edit-btn w-100" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</a>':'<button class="clean-btn role-edit-btn w-100" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</button>'):'<span class="status-pill active">Protected</span>'):(editPage?'<a class="clean-btn role-edit-btn w-100" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit Group</a>':'<button class="clean-btn role-edit-btn w-100" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit Group</button>');return `<article class="member-mobile-card role-mobile-card"><div class="member-card-head"><div><strong>${esc(r.name)}</strong><small>${esc(r.code)}</small></div>${r.status==1?'<span class="status-pill active">Active</span>':'<span class="status-pill off">Inactive</span>'}</div><div class="member-card-grid"><div><span>Permissions</span><b>${r.permissionCount} Menus</b></div></div>${action}</article>`;}).join('');
     }catch(e){body.innerHTML=`<tr><td colspan="5">${esc(e.message)}</td></tr>`;if(cards)cards.innerHTML='';}
   }
 
   function canEditRoleMenus(role){
+    if(tenantAdmin)return role?.editable===true;
     const rt=String(role?.roleType||'').toUpperCase();
     const sys=Number(role?.systemRole)===1;
     if(!sys)return true;
@@ -583,82 +576,6 @@
       : 'System roles cannot be deleted';
   }
 
-  function canRenameMerchantRole(role){if(!role||tenantAdmin||role.brandId!=null)return false;const rt=String(role.roleType||'').toUpperCase();return isMerchantRolesPage?(rootAdmin||masterAdmin||mainAdmin)&&rt==='BRAND_OWNER':(rootAdmin||mainAdmin||(masterAdmin&&Number(role.systemRole)!==1))&&rt!=='ROOT'&&rt!=='BRAND_OWNER';}
-  function syncRenameRoleButton(){
-    const btn=document.getElementById('menuPermissionRenameRoleBtn');if(!btn)return;
-    const id=document.getElementById('menuPermissionRoleId')?.value||'';
-    const role=roleCache.find(r=>String(r.id)===id);
-    btn.hidden=!role;btn.disabled=!canRenameMerchantRole(role);
-  }
-  /* Rename happens in place (no dialog): the pencil swaps the role select for a text input with
-     Save / Cancel beside it (.mp-role-row.is-renaming). Enter saves, Esc cancels. On an API error the
-     editor stays open with the typed name so it can be corrected. */
-  let renamingRole=false;
-  function renameEls(){
-    return {
-      row:document.querySelector('.mp-role-row'),
-      editor:document.getElementById('menuPermissionRenameEditor'),
-      input:document.getElementById('menuPermissionRenameInput'),
-      save:document.getElementById('menuPermissionRenameSave'),
-      cancel:document.getElementById('menuPermissionRenameCancel'),
-      btn:document.getElementById('menuPermissionRenameRoleBtn')
-    };
-  }
-  function renameTargetRole(){
-    const id=document.getElementById('menuPermissionRoleId')?.value||'';
-    return roleCache.find(r=>String(r.id)===id)||null;
-  }
-  function openRoleRename(){
-    const el=renameEls(),role=renameTargetRole();
-    if(!el.row||!el.editor||!el.input||!canRenameMerchantRole(role))return;
-    el.input.value=roleOptionLabel(role);
-    el.input.classList.remove('is-invalid');
-    el.editor.hidden=false;
-    el.row.classList.add('is-renaming');
-    el.input.focus();el.input.select();
-  }
-  function closeRoleRename(restoreFocus){
-    const el=renameEls();
-    if(!el.row||!el.editor)return;
-    el.row.classList.remove('is-renaming');
-    el.editor.hidden=true;
-    if(el.input) el.input.classList.remove('is-invalid');
-    if(restoreFocus&&el.btn&&!el.btn.hidden) el.btn.focus();
-  }
-  async function saveRoleRename(){
-    if(renamingRole)return;
-    const el=renameEls(),role=renameTargetRole();
-    if(!el.input||!role||!canRenameMerchantRole(role)){closeRoleRename(false);return;}
-    const status=document.getElementById('menuPermissionStatus');
-    const id=String(role.id);
-    const oldName=roleOptionLabel(role);
-    const name=String(el.input.value||'').trim();
-    if(name===oldName){closeRoleRename(true);return;}
-    if(!name||name.length>80){
-      el.input.classList.add('is-invalid');el.input.focus();
-      msg(status,'Role name must contain 1–80 characters.','error');
-      return;
-    }
-    renamingRole=true;
-    [el.input,el.save,el.cancel].forEach(x=>{if(x)x.disabled=true;});
-    try{
-      const result=await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ROLE_DELETE+'/'+encodeURIComponent(id)+'/rename',{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json'},body:JSON.stringify({name})});
-      if(!result.data||String(result.data.id)!==id)throw new Error('Role rename response is invalid.');
-      Object.assign(role,result.data);
-      // Keep unsaved menu edits and the active role intact.
-      updateMenuPermissionChrome();
-      closeRoleRename(true);
-      msg(status,'Role name updated successfully.','success');
-    }catch(e){
-      el.input.classList.add('is-invalid');
-      msg(status,e.message,'error');
-    }finally{
-      renamingRole=false;
-      [el.input,el.save,el.cancel].forEach(x=>{if(x)x.disabled=false;});
-      if(el.row&&el.row.classList.contains('is-renaming')) el.input.focus();
-      syncRenameRoleButton();
-    }
-  }
   async function deleteSelectedRole(){
     const status=document.getElementById('menuPermissionStatus');
     const roleId=document.getElementById('menuPermissionRoleId')?.value||'';
@@ -737,6 +654,7 @@
         const rt=String(r?.roleType||'').toUpperCase();
         const active=Number(r?.status==null?1:r.status)===1;
         if(!active) return false;
+        if(tenantAdmin)return canEditRoleMenus(r);
 
         // Merchant Roles & Permissions is exclusively for reusable merchant-owner
         // permission templates. Never mix normal Admin/Main/Designer roles here.
@@ -772,7 +690,7 @@
       mpBaselineIds=[];
       mpWorkingIds=null;
       mpFilterQuery='';
-      mpScope=isMerchantRolesPage?'bo':'main';
+      mpScope=(isMerchantRolesPage||tenantAdmin)?'bo':'main';
       if(hideBoPermissionScope) mpScope='main';
       applyMainOnlyPermissionUi();
       document.querySelectorAll('[data-mp-scope]').forEach(btn=>{
@@ -874,6 +792,7 @@
     e.preventDefault();
     const btn=document.getElementById('saveRoleBtn')||document.getElementById('rcSubmit'), name=document.getElementById('name').value.trim(), editId=document.getElementById('roleEditId').value, oldCode=document.getElementById('roleEditCode').value;
     const ids=expandAdminMenuAliases([...document.querySelectorAll('#checkList .permission-item input:checked')].map(x=>Number(x.value)));
+    if(tenantAdmin&&new URLSearchParams(location.search||'').get('roleId')&&!editId){msg(roleStatusEl,'This permission group is protected or unavailable.','error');return;}
     if(!name){msg(roleStatusEl,'Group name is required.','error');return;}
     if(!ids.length){msg(roleStatusEl,'Please select at least one menu permission.','error');return;}
     btn.disabled=true;msg(roleStatusEl,'Saving group and permissions...','');
@@ -884,19 +803,22 @@
       let roleId=editId;
       // System Role Access changes menu mappings only. Never rewrite protected role metadata
       // (name/code/type/status) just to update its permissions.
+      let atomicSaved=null;
+      if(tenantAdmin)payload.menuIds=ids;
       if(!protectedSystemEdit){
         const saved=await api(BO_AUTH.roleSaveUrl(),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(payload)});
         roleId=saved.data?.id||editId;
+        if(tenantAdmin)atomicSaved=saved;
         if(!roleId){const roles=await fetchRoles();roleId=roles.find(r=>r.code===payload.code)?.id;}
       }
       if(!roleId)throw new Error('Role saved but role ID was not returned.');
-      const menuSave=await api(BO_AUTH.roleMenusUrl(roleId),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({menuIds:ids})});
+      const menuSave=atomicSaved||await api(BO_AUTH.roleMenusUrl(roleId),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({menuIds:ids})});
       const persisted=(menuSave.data?.menuIds||[]).map(Number).filter(Number.isFinite);
       const requestedSet=new Set(ids.map(Number));
       const persistedSet=new Set(persisted);
       const missing=[...requestedSet].filter(id=>!persistedSet.has(id));
       if(missing.length){
-        throw new Error('Some selected MAIN menu permissions were rejected by the API. Please deploy the matching Spring Boot permission fix and save again.');
+        throw new Error('Some selected menu permissions were rejected. Reload permissions before saving again.');
       }
       msg(roleStatusEl,editId?'Group updated successfully.':'Group created successfully.','success');
       if(page==='menu-permission'){
@@ -940,9 +862,6 @@
   listen(document,'click',e=>{
     if(e.target.closest('#openRoleModalBtn'))openCreate();
     const edit=e.target.closest('[data-edit-role]');if(edit)openEdit(edit.dataset.editRole);
-    if(e.target.closest('#menuPermissionRenameRoleBtn')){e.preventDefault();openRoleRename();return;}
-    if(e.target.closest('#menuPermissionRenameSave')){e.preventDefault();saveRoleRename();return;}
-    if(e.target.closest('#menuPermissionRenameCancel')){e.preventDefault();closeRoleRename(true);return;}
     if(e.target.closest('#menuPermissionDeleteRoleBtn')){
       e.preventDefault();
       deleteSelectedRole();
@@ -956,13 +875,7 @@
       if(group) setGroupOpen(group,!group.classList.contains('is-open'));
     }
   });
-  listen(document,'keydown',e=>{
-    if(e.target&&e.target.id==='menuPermissionRenameInput'){
-      if(e.key==='Enter'){e.preventDefault();saveRoleRename();return;}
-      if(e.key==='Escape'){e.preventDefault();closeRoleRename(true);return;}
-    }
-    if(e.key!=='Escape')return;if(document.getElementById('roleCreateModal')?.classList.contains('show'))closeModal();
-  });
+  listen(document,'keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('roleCreateModal')?.classList.contains('show'))closeModal();});
 
   function viewerRoleLabel(){
     const user = (window.BO_AUTH && typeof BO_AUTH.user === 'function') ? (BO_AUTH.user() || {}) : {};
@@ -1102,7 +1015,7 @@
           renderMenuPermissionMatrix(roleOn ? currentSelectionIds() : []);
         });
       }
-      if(!isMerchantRolesPage && !hideBoPermissionScope){
+      if(!isMerchantRolesPage && !hideBoPermissionScope && !tenantAdmin){
         document.querySelectorAll('[data-mp-scope]').forEach(btn=>{
           btn.addEventListener('click',()=>{
             if(btn.disabled) return;
