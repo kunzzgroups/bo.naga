@@ -90,6 +90,19 @@
     return rows[0] || null;
   }
 
+  /* Same rule as auth.js sidebarIconName() and Menu Management's iconClass(): a menu row's
+     icon may be saved as "clock", "bi clock" or "bi-clock". Only the last is a real class,
+     so a row saved as "clock" painted `class="bi clock"` - an empty icon box in the top bar
+     (Auto Renew, reached through the router) while the sidebar showed the icon. */
+  function iconName(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return 'bi-circle';
+    s = s.replace(/^bi\s+/i, '').split(/\s+/)[0];
+    if (s.indexOf('bi-') !== 0) s = 'bi-' + s.replace(/^bi-?/i, '');
+    s = s.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    return /^bi-[a-z0-9-]+$/.test(s) ? s : 'bi-circle';
+  }
+
   function resolve(el) {
     var file = fileBase(location.pathname);
     var menu = menuFor(file);
@@ -101,7 +114,7 @@
     var subtitle = el.getAttribute('data-bo-subtitle') || '';
     return {
       title: String(title).replace(/\s+/g, ' ').trim(),
-      icon: String(icon).replace(/^bi\s+/, '').trim() || 'bi-circle',
+      icon: iconName(icon),
       subtitle: String(subtitle).replace(/\s+/g, ' ').trim(),
       /* Per-page bits the shared shell must not swallow: several pages hang a live
          counter badge or status pill off the title, put an id/aria attribute on the
