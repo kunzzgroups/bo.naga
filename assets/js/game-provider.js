@@ -221,6 +221,13 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   const apiDebugToolsModal = document.getElementById('apiDebugToolsModal');
   const closeApiDebugToolsBtn = document.getElementById('closeApiDebugToolsBtn');
   const walletFlow = document.getElementById('walletFlow');
+  const gameOpenMode=document.getElementById('gameOpenMode');
+  function readGameMode(configs){return String(configs?.LAUNCH?.gameOpenMode||configs?.LAUNCH?.game_open_mode||'SHELL').toUpperCase()==='DIRECT'?'DIRECT':'SHELL';}
+  function setGameMode(configs,mode){
+    if(mode==='DIRECT'){if(configs.LAUNCH!=null&&(typeof configs.LAUNCH!=='object'||Array.isArray(configs.LAUNCH)))throw new Error('LAUNCH config must be an object');configs.LAUNCH=Object.assign({},configs.LAUNCH,{gameOpenMode:'DIRECT'});delete configs.LAUNCH.game_open_mode;}
+    else if(configs.LAUNCH&&typeof configs.LAUNCH==='object'&&!Array.isArray(configs.LAUNCH)){delete configs.LAUNCH.gameOpenMode;delete configs.LAUNCH.game_open_mode;}
+    return configs;
+  }
   const withdrawNegativeAmount = document.getElementById('withdrawNegativeAmount');
   const pullLogTimingEnabled = document.getElementById('pullLogTimingEnabled');
   const pullLogWindowValue = document.getElementById('pullLogWindowValue');
@@ -257,6 +264,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     if(!walletFlow || !el.apiActionConfigs) return;
     const configs = parseActionConfigs();
     const value = String(walletFlow.value || 'TRANSFER_BEFORE_LAUNCH').trim().toUpperCase();
+    if(gameOpenMode)setGameMode(configs,gameOpenMode.value);
     if(value === 'TRANSFER_BEFORE_LAUNCH') delete configs.walletFlow;
     else configs.walletFlow = value;
     el.apiActionConfigs.value = Object.keys(configs).length ? JSON.stringify(configs, null, 2) : '';
@@ -267,6 +275,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       const configs = parseActionConfigs();
       const raw = String(configs.walletFlow || configs.wallet_flow || 'TRANSFER_BEFORE_LAUNCH').trim().toUpperCase().replaceAll('-', '_').replaceAll(' ', '_');
       walletFlow.value = ['TRANSFER_BEFORE_LAUNCH','TRANSFER_AFTER_LAUNCH','NO_TRANSFER'].includes(raw) ? raw : 'TRANSFER_BEFORE_LAUNCH';
+      if(gameOpenMode)gameOpenMode.value=readGameMode(configs);
     } catch(_){ walletFlow.value = 'TRANSFER_BEFORE_LAUNCH'; }
   }
   function syncWithdrawNegativeToJson(){
@@ -859,6 +868,14 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         const actions=group('5. API Action Config');field(actions,'apiActionConfigs','API Action Config',(()=>{const raw=configText(details,'apiActionConfigs')||(!executionSupported?'{}':'');try{return JSON.stringify(parseObject(raw),null,2);}catch(e){return raw;}})(),'textarea');
         // Legacy columns are deliberately not submitted by the new currency editor.
         // The server keeps existing draft values or copies the catalog's legacy defaults on creation.
+        const modeWrap=document.createElement('div');modeWrap.className='field';
+        const modeLabel=document.createElement('label');modeLabel.textContent='Game Open Mode (LAUNCH)';
+        const modeSelect=document.createElement('select');
+        for(const [value,label] of [['SHELL','Game Shell (default)'],['DIRECT','Direct Game (no iframe)']]){const o=document.createElement('option');o.value=value;o.textContent=label;modeSelect.append(o);}
+        controls.gameOpenMode=modeSelect;modeWrap.append(modeLabel,modeSelect);actions.append(modeWrap);
+        function syncCurrencyMode(){try{modeSelect.value=readGameMode(parseObject(controls.apiActionConfigs.value));}catch(e){}}
+        syncCurrencyMode();controls.apiActionConfigs.addEventListener('input',syncCurrencyMode);
+        modeSelect.addEventListener('change',()=>{try{controls.apiActionConfigs.value=JSON.stringify(setGameMode(parseObject(controls.apiActionConfigs.value),modeSelect.value),null,2);controls.apiActionConfigs.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){message(e.message,true);}});
         const actionHelp=document.createElement('p');actionHelp.className='text-secondary';
         actionHelp.textContent='API Action Config is the action configuration source. Optional successPath/successValue rules take priority. Without a rule, a clear successful business response is required; HTTP 200 alone is not sufficient.';
         actions.after(actionHelp);
@@ -1339,7 +1356,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   if(form) form.addEventListener('submit', save);
   const toggleBoPasswordBtn=document.getElementById('toggleBoPasswordBtn'); if(toggleBoPasswordBtn && el.boPassword) toggleBoPasswordBtn.addEventListener('click', ()=>{ const show=el.boPassword.type==='password'; el.boPassword.type=show?'text':'password'; toggleBoPasswordBtn.innerHTML=show?'<i class="bi bi-eye-slash"></i>':'<i class="bi bi-eye"></i>'; });
-  if(el.apiActionConfigs) el.apiActionConfigs.addEventListener('input', () => { syncWalletFlowFromJson(); syncWithdrawNegativeFromJson(); syncPullLogTimingFromJson(); }); if(walletFlow) walletFlow.addEventListener('change', () => { try{ syncWalletFlowToJson(); }catch(err){ setStatus(tr('API Action Configs JSON invalid:') + ' ' + err.message, 'error'); } }); if(withdrawNegativeAmount) withdrawNegativeAmount.addEventListener('change', () => { try{ syncWithdrawNegativeToJson(); }catch(err){ setStatus(tr('API Action Configs JSON invalid:') + ' ' + err.message, 'error'); } });
+  if(el.apiActionConfigs) el.apiActionConfigs.addEventListener('input', () => { syncWalletFlowFromJson(); syncWithdrawNegativeFromJson(); syncPullLogTimingFromJson(); }); if(gameOpenMode)gameOpenMode.addEventListener('change',()=>{try{syncWalletFlowToJson();}catch(err){setStatus(err.message,'error');}}); if(walletFlow) walletFlow.addEventListener('change', () => { try{ syncWalletFlowToJson(); }catch(err){ setStatus(tr('API Action Configs JSON invalid:') + ' ' + err.message, 'error'); } }); if(withdrawNegativeAmount) withdrawNegativeAmount.addEventListener('change', () => { try{ syncWithdrawNegativeToJson(); }catch(err){ setStatus(tr('API Action Configs JSON invalid:') + ' ' + err.message, 'error'); } });
   if(pullLogTimingEnabled) pullLogTimingEnabled.addEventListener('change', syncPullLogTimingToJson); [pullLogWindowValue,pullLogWindowUnit,pullLogEndDelaySeconds,pullLogTimezone,pullLogDateTimeFormat].filter(Boolean).forEach(node => node.addEventListener('change', () => { if(pullLogTimingEnabled?.checked) syncPullLogTimingToJson(); })); const formatActionBtn=document.getElementById('formatActionConfigBtn'); if(formatActionBtn) formatActionBtn.addEventListener('click', formatActionConfig); if(resetBtn) resetBtn.addEventListener('click', reset); if(toggleApiDebugToolsBtn) toggleApiDebugToolsBtn.addEventListener('click', openApiDebugTools); if(closeApiDebugToolsBtn) closeApiDebugToolsBtn.addEventListener('click', closeApiDebugTools); if(apiDebugToolsModal){ apiDebugToolsModal.addEventListener('click', e => { if(e.target === apiDebugToolsModal) closeApiDebugTools(); }); } if(window.__boGpDebugEsc) document.removeEventListener('keydown',window.__boGpDebugEsc); window.__boGpDebugEsc=e => { if(e.key === 'Escape' && apiDebugToolsModal && apiDebugToolsModal.classList.contains('show')) closeApiDebugTools(); }; document.addEventListener('keydown', window.__boGpDebugEsc); if(providerSearchInput){ providerSearchInput.addEventListener('input', render); providerSearchInput.addEventListener('search', render); } if(list) list.addEventListener('click', async e => {
     const foldBtn=e.target.closest('[data-provider-fold]');
     if(foldBtn){
