@@ -259,6 +259,24 @@ html:not(#bo-charcoal-off) body.sidebar-mini .report-shell .report-sidebar .repo
   padding:12px 0!important;
   justify-content:center!important;
 }
+/* A BO file shown in the Main panel (menu-management.html is in the Main portal's Access Control
+   group) keeps this sheet's BO rows: 9px 10px expanded and 12px 0 collapsed. Next to the Main
+   pages that read as a bigger rail - measured with a MAIN account, collapsed rows 45px tall
+   (48px apart) against Main's 42px (45px apart), and the expanded labels 2px further left.
+   main-sidebar-account.js marks the brand row `.main-rail-brand` whenever it mounts the Main
+   account card (main portal host, main-* page, or a MAIN account), so the Main rows' own
+   metrics are restated here under that marker: expanded 10px 4px 10px 12px with a 22px line
+   (42px row, label at x=22), collapsed 10px 12px (42px row, icon at x=25). BO accounts never get
+   the marker and keep the BO rows. */
+html:not(#bo-charcoal-off):not(#bo-main-rail) body.report-body:not(.sidebar-mini):has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav > a,
+html:not(#bo-charcoal-off):not(#bo-main-rail) body.report-body:not(.sidebar-mini):has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav .nav-group-btn{
+  padding:10px 4px 10px 12px!important;
+  line-height:22px!important;
+}
+html:not(#bo-charcoal-off):not(#bo-main-rail) body.sidebar-mini:has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav > a,
+html:not(#bo-charcoal-off):not(#bo-main-rail) body.sidebar-mini:has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav .nav-group-btn{
+  padding:10px 12px!important;
+}
 
 /* 0e. Logout block. The wallet family pads the sidebar footer 10px 10px 12px, which
    makes it 3px taller and lifts the Logout button 2px versus every other BO page.
