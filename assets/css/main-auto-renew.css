@@ -1,0 +1,12 @@
+/* Auto Renew (main-auto-renew.html). The page reuses the Repayments Due table
+   (main-merchant-repayments.css); this sheet only recolours the row action, which
+   there is a red "void" button and here is an "accept" button, and fits three stat
+   cards on one row where Repayments has two. */
+body.main-auto-renew-page .mprd-summary{grid-template-columns:repeat(3, minmax(0, 1fr));}
+@media (max-width: 900px){
+  body.main-auto-renew-page .mprd-summary{grid-template-columns:1fr;}
+}
+body.main-auto-renew-page .ar-row-accept:hover,
+body.main-auto-renew-page .ar-row-accept:focus-visible{background:rgba(217,119,6,.14);color:#B45309;}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-row-accept:hover,
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-row-accept:focus-visible{background:rgba(245,158,11,.18);color:#F59E0B;}
