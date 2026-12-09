@@ -37,6 +37,43 @@
     return svg;
   }
   const SHIELD=['M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z','m8.8 12 2.2 2.2 4.4-4.4'];
+  // Six one-digit boxes (3 + 3) feeding one hidden #mainMfaCode, which the submit handler reads.
+  // Typing moves forward, Backspace moves back, and pasting a whole code fills every box.
+  function codeBoxes(hidden){
+    const row=el('div','auth-mfa-otp');row.setAttribute('role','group');row.setAttribute('aria-label','Authentication Code');
+    const boxes=[];
+    function sync(){hidden.value=boxes.map(b=>b.value).join('');}
+    function fill(from,digits){
+      let i=from;
+      for(const d of digits){if(i>=boxes.length)break;boxes[i].value=d;i++;}
+      sync();boxes[Math.min(i,boxes.length-1)].focus();
+    }
+    for(let i=0;i<6;i++){
+      if(i===3)row.appendChild(el('span','auth-mfa-otp-sep'));
+      const box=document.createElement('input');
+      box.className='auth-mfa-digit';box.type='text';box.inputMode='numeric';box.maxLength=1;
+      box.autocomplete=i===0?'one-time-code':'off';box.setAttribute('aria-label','Digit '+(i+1));
+      if(i===0)box.id='mainMfaDigit1';
+      box.addEventListener('input',function(){
+        const digits=box.value.replace(/[^0-9]/g,'');
+        if(digits.length>1){box.value='';fill(i,digits);return;}
+        box.value=digits;sync();
+        if(digits&&boxes[i+1])boxes[i+1].focus();
+      });
+      box.addEventListener('keydown',function(e){
+        if(e.key==='Backspace'&&!box.value&&boxes[i-1]){boxes[i-1].value='';sync();boxes[i-1].focus();e.preventDefault();}
+        else if(e.key==='ArrowLeft'&&boxes[i-1]){boxes[i-1].focus();e.preventDefault();}
+        else if(e.key==='ArrowRight'&&boxes[i+1]){boxes[i+1].focus();e.preventDefault();}
+      });
+      box.addEventListener('paste',function(e){
+        const text=((e.clipboardData||window.clipboardData)?.getData('text')||'').replace(/[^0-9]/g,'');
+        if(!text)return;e.preventDefault();fill(i,text);
+      });
+      box.addEventListener('focus',function(){box.select();});
+      boxes.push(box);row.appendChild(box);
+    }
+    return {row,first:boxes[0]};
+  }
   function renderMfa(json,account){
     if(typeof json.ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(json.ticket))throw new Error('Invalid verification response');
     if(json.enrollment&&(typeof json.setupKey!=='string'||!/^[A-Z2-7]{32}$/.test(json.setupKey)))throw new Error('Invalid enrollment response');
@@ -52,43 +89,60 @@
     const copy=el('div','auth-mfa-copy');
     copy.appendChild(el('p','auth-mfa-title',json.enrollment?'Set up Google Authenticator':'Google Authenticator'));
     copy.appendChild(el('p','auth-mfa-help',json.enrollment
-      ?'Scan this QR code in Google Authenticator, or enter the setup key manually.'
+      ?'Add this account to the app, then enter the code it shows.'
       :'Enter the 6-digit code from Google Authenticator.'));
     head.appendChild(copy);mfaPanel.appendChild(head);
 
     if(json.enrollment){
-      const setup=el('div','auth-mfa-setup');
-      const frame=el('div','auth-mfa-qr');
-      const canvas=document.createElement('canvas');frame.appendChild(canvas);setup.appendChild(frame);
-      const uri='otpauth://totp/'+encodeURIComponent('TitanX7 Main:'+account)+'?secret='+encodeURIComponent(json.setupKey)+'&issuer='+encodeURIComponent('TitanX7 Main')+'&algorithm=SHA1&digits=6&period=30';
-      if(window.NagaQRCode&&typeof window.NagaQRCode.toCanvas==='function')window.NagaQRCode.toCanvas(canvas,uri,{width:168,margin:1},function(err){if(err)frame.hidden=true;});
-      else frame.hidden=true;
+      // Two ways to add the account, one shown at a time: Scan QR code (default) | Enter key.
+      const seg=el('div','auth-mfa-seg');seg.setAttribute('role','tablist');
+      const panes={};const tabs={};
+      function show(name){
+        Object.keys(tabs).forEach(function(k){
+          const on=k===name;tabs[k].classList.toggle('is-active',on);tabs[k].setAttribute('aria-selected',on?'true':'false');
+          panes[k].hidden=!on;
+        });
+      }
+      [['scan','Scan QR code'],['key','Enter key']].forEach(function(pair){
+        const tab=el('button','auth-mfa-tab',pair[1]);tab.type='button';tab.setAttribute('role','tab');
+        tab.addEventListener('click',function(){show(pair[0]);});
+        tabs[pair[0]]=tab;seg.appendChild(tab);
+      });
+      mfaPanel.appendChild(seg);
 
-      const keyBox=el('div','auth-mfa-key');
-      keyBox.appendChild(el('span','auth-mfa-key-label','Setup key'));
-      const keyRow=el('div','auth-mfa-key-row');
-      // Groups of four are what authenticator apps show; the copy button copies the raw key.
+      const scan=el('div','auth-mfa-pane');scan.setAttribute('role','tabpanel');
+      const frame=el('div','auth-mfa-qr');
+      const canvas=document.createElement('canvas');frame.appendChild(canvas);scan.appendChild(frame);
+      const uri='otpauth://totp/'+encodeURIComponent('TitanX7 Main:'+account)+'?secret='+encodeURIComponent(json.setupKey)+'&issuer='+encodeURIComponent('TitanX7 Main')+'&algorithm=SHA1&digits=6&period=30';
+      let qrOk=!!(window.NagaQRCode&&typeof window.NagaQRCode.toCanvas==='function');
+      if(qrOk)window.NagaQRCode.toCanvas(canvas,uri,{width:172,margin:1},function(err){if(err){frame.hidden=true;show('key');}});
+      else frame.hidden=true;
+      panes.scan=scan;mfaPanel.appendChild(scan);
+
+      const keyPane=el('div','auth-mfa-pane auth-mfa-pane-key');keyPane.setAttribute('role','tabpanel');
+      const steps=el('ol','auth-mfa-steps');
+      steps.appendChild(el('li',null,'In the app, tap + and choose "Enter a setup key".'));
+      steps.appendChild(el('li',null,'Account: TitanX7 Main · Type: Time based'));
+      keyPane.appendChild(steps);
       // Two even rows of four groups, so the 32-character key never breaks mid-way.
       const keyText=el('code','auth-mfa-key-value');
       [json.setupKey.slice(0,16),json.setupKey.slice(16)].forEach(function(half){keyText.appendChild(el('span',null,half.replace(/(.{4})(?=.)/g,'$1 ')));});
-      keyRow.appendChild(keyText);
+      keyPane.appendChild(keyText);
       const copyBtn=el('button','auth-mfa-copy-btn');copyBtn.type='button';
-      copyBtn.setAttribute('aria-label','Copy setup key');
       copyBtn.appendChild(icon('auth-mfa-copy-icon',['M9 9h10v10H9z','M5 15V5h10']));
-      const copyLabel=el('span',null,'Copy');copyBtn.appendChild(copyLabel);
+      const copyLabel=el('span',null,'Copy key');copyBtn.appendChild(copyLabel);
       copyBtn.addEventListener('click',function(){
-        const done=function(){copyLabel.textContent='Copied';copyBtn.classList.add('is-copied');setTimeout(function(){copyLabel.textContent='Copy';copyBtn.classList.remove('is-copied');},1600);};
+        const done=function(){copyLabel.textContent='Copied';copyBtn.classList.add('is-copied');setTimeout(function(){copyLabel.textContent='Copy key';copyBtn.classList.remove('is-copied');},1600);};
         if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(json.setupKey).then(done,function(){});
       });
-      keyRow.appendChild(copyBtn);keyBox.appendChild(keyRow);setup.appendChild(keyBox);
-      mfaPanel.appendChild(setup);
+      keyPane.appendChild(copyBtn);
+      panes.key=keyPane;mfaPanel.appendChild(keyPane);
+      show(qrOk?'scan':'key');
     }
 
-    const label=el('label',null,'Authentication Code');label.htmlFor='mainMfaCode';mfaPanel.appendChild(label);
-    const wrap=el('div','auth-input-wrap');
-    wrap.appendChild(icon('auth-input-icon',['M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z','M8 10V7a4 4 0 0 1 8 0v3','M12 14v3']));
-    const code=document.createElement('input');code.id='mainMfaCode';code.className='form-control auth-mfa-code';code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;code.placeholder='6-digit code';
-    code.addEventListener('input',()=>{code.value=code.value.replace(/[^0-9]/g,'').slice(0,6);});wrap.appendChild(code);mfaPanel.appendChild(wrap);
+    const label=el('label','auth-mfa-label','Authentication Code');label.htmlFor='mainMfaDigit1';mfaPanel.appendChild(label);
+    const code=document.createElement('input');code.type='hidden';code.id='mainMfaCode';mfaPanel.appendChild(code);
+    const boxes=codeBoxes(code);mfaPanel.appendChild(boxes.row);
     form.insertBefore(mfaPanel,status);
 
     // Back sits under the primary action as a quiet text link, not between the field and the CTA.
@@ -99,7 +153,7 @@
     btn.insertAdjacentElement('afterend',mfaBack);
 
     if(buttonLabel)buttonLabel.textContent='Verify & Sign in';
-    setStatus('','');code.focus();
+    setStatus('','');boxes.first.focus();
   }
 
   if(form){
@@ -110,6 +164,7 @@
       try{
         const verifying=!!mfa;
         const account=usernameField.value.trim();
+        if(verifying&&!/^[0-9]{6}$/.test(document.getElementById('mainMfaCode').value))throw new Error('Please enter the 6-digit code.');
         const loginUrl=BO_AUTH.loginUrl();
         const verifyUrl=loginUrl.replace(/\/login$/, '/mfa/verify');
         if(verifying&&verifyUrl===loginUrl)throw new Error('Invalid verification endpoint');

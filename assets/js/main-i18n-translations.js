@@ -6949,5 +6949,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Authentication Code": "验证码",
   "6-digit code": "6 位验证码",
   "Verify & Sign in": "验证并登录",
-  "Back to sign in": "返回登录"
+  "Back to sign in": "返回登录",
+  "Add this account to the app, then enter the code it shows.": "请把此账号添加到 App，然后输入 App 显示的验证码。",
+  "Scan QR code": "扫描二维码",
+  "Enter key": "输入密钥",
+  "In the app, tap + and choose \"Enter a setup key\".": "在 App 中点 +，选择“输入设置密钥”。",
+  "Account: TitanX7 Main · Type: Time based": "账号：TitanX7 Main · 类型：基于时间",
+  "Copy key": "复制密钥",
+  "Please enter the 6-digit code.": "请输入 6 位验证码。"
 });

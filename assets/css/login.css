@@ -583,16 +583,14 @@ html[data-bo-theme="dark"] .auth-page{
    locked 16px rather than growing to 22px on mobile. */
 
 /* ── Google Authenticator step (admin-login.js renderMfa) ─────────────────────────────────────
-   Built by script after the password step. It used to be bare Bootstrap: a centred-less heading,
-   a raw canvas, Bootstrap's pink <code> key, a borderless 44px input without the icon gutter, and
-   a .btn-link "Back" that the charcoal button layers painted as an amber pill. Now: a header row
-   (shield tile + title + help), one setup well holding the QR on a white frame and the grouped key
-   with a Copy chip, the code field in the same .auth-input-wrap as the password step, and Back as
-   a quiet centred text link under the CTA. Every light rule has a dark twin below. */
+   Built by script after the password step (layout "E" from _mfa-login-options.html): a header row
+   (shield tile + title + help), a two-way segmented switch (Scan QR code | Enter key) over one well
+   that shows the chosen method, six digit boxes split 3 + 3, the amber CTA, and Back as a quiet
+   centred link under it. Every light rule has a dark twin below; the QR frame stays white. */
 .auth-mfa{margin-bottom:18px}
 .auth-mfa-head{
   display:flex;align-items:flex-start;gap:12px;
-  margin:0 0 16px;text-align:left;
+  margin:0;text-align:left;
 }
 .auth-mfa-badge{
   flex:0 0 40px;width:40px;height:40px;
@@ -610,34 +608,53 @@ html[data-bo-theme="dark"] .auth-page{
   margin:0;color:#57534E;
   font-size:12.5px;font-weight:500;line-height:1.55;
 }
-.auth-mfa-setup{
-  margin:0 0 18px;padding:16px;
+/* Sign-in (not enrollment): no switch under the header, so the code label takes the gap. */
+.auth-mfa-head + .auth-mfa-label{margin-top:18px}
+.auth-mfa-seg{
+  display:grid;grid-template-columns:1fr 1fr;gap:0;
+  margin:16px 0 12px;padding:4px;
+  border:1px solid #EADCC8;border-radius:10px;
+  background:#F5EBDC;
+}
+body.bo-login-body .auth-mfa .auth-mfa-tab{
+  height:34px;margin:0;padding:0 10px;
+  color:#57534E;font-size:13px;font-weight:700;line-height:1;
+  border:0;border-radius:7px;background:transparent;box-shadow:none;cursor:pointer;
+  transition:background .15s ease,color .15s ease;
+}
+body.bo-login-body .auth-mfa .auth-mfa-tab:hover{color:#18191C}
+body.bo-login-body .auth-mfa .auth-mfa-tab.is-active{
+  color:#18191C;background:#FFFCF7;box-shadow:0 1px 2px rgba(60,48,32,.12);
+}
+body.bo-login-body .auth-mfa .auth-mfa-tab:focus-visible{outline:2px solid #D97706;outline-offset:1px}
+.auth-mfa-pane{
+  min-height:214px;margin:0 0 18px;padding:16px;
+  display:grid;place-items:center;
   border:1px solid #EADCC8;border-radius:12px;
   background:#F5EBDC;
 }
+.auth-mfa-pane[hidden]{display:none}
 .auth-mfa-qr{
-  width:max-content;margin:0 auto 14px;padding:10px;
+  width:max-content;padding:10px;
   border:1px solid #EADCC8;border-radius:12px;
   background:#FFFFFF;line-height:0;
 }
-.auth-mfa-qr canvas{display:block;width:168px;height:168px}
-.auth-mfa-key{
-  padding-top:14px;
-  border-top:1px dashed #DCC9A8;
+.auth-mfa-qr[hidden]{display:none}
+.auth-mfa-qr canvas{display:block;width:172px;height:172px}
+.auth-mfa-pane-key{text-align:center}
+.auth-mfa-steps{
+  margin:0 0 12px;padding:0;list-style:none;
+  color:#57534E;font-size:12.5px;font-weight:500;line-height:1.7;
 }
-.auth-mfa-key-label{
-  display:block;margin:0 0 6px;color:#78716C;
-  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-}
-.auth-mfa-key-row{display:flex;align-items:center;gap:10px}
 .auth-mfa .auth-mfa-key-value{
-  flex:1 1 auto;min-width:0;padding:0;
+  display:block;margin:0 0 14px;padding:0;
   color:#18191C;background:transparent;
-  font:600 13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  letter-spacing:.04em;word-spacing:.15em;overflow-wrap:anywhere;
+  font:700 17px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.04em;word-spacing:.15em;
 }
+.auth-mfa .auth-mfa-key-value > span{display:block;white-space:nowrap}
 body.bo-login-body .auth-mfa .auth-mfa-copy-btn{
-  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  display:inline-flex;align-items:center;gap:6px;
   height:32px;padding:0 12px;margin:0;
   color:#6b360c;font-size:12px;font-weight:700;line-height:1;
   border:1px solid #DCC9A8;border-radius:8px;
@@ -646,18 +663,24 @@ body.bo-login-body .auth-mfa .auth-mfa-copy-btn{
 }
 body.bo-login-body .auth-mfa .auth-mfa-copy-btn:hover{border-color:#D97706;background:#FFF8EB;color:#B45309}
 body.bo-login-body .auth-mfa .auth-mfa-copy-btn.is-copied{border-color:#16A34A;color:#15803D;background:#F0FDF4}
-.auth-mfa .auth-mfa-key-value > span{display:block;white-space:nowrap}
 .auth-mfa-copy-icon{width:14px;height:14px}
-/* The code field: no trailing toggle here, so drop the right gutter; digits read best spaced. */
-.auth-mfa .auth-input-wrap .form-control.auth-mfa-code{
-  padding-right:16px;
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  font-size:16px;font-weight:700;letter-spacing:.32em;
+.auth-mfa .auth-mfa-label{display:block;margin-bottom:8px}
+/* Six digit boxes, 3 + 3 with a short rule between the halves. */
+.auth-mfa-otp{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 14px repeat(3,minmax(0,1fr));
+  gap:8px;align-items:center;
 }
-.auth-mfa .auth-input-wrap .form-control.auth-mfa-code::placeholder{
-  font-family:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
-  font-size:14px;letter-spacing:0;
+.auth-mfa-otp-sep{height:2px;border-radius:2px;background:#DCC9A8}
+body.bo-login-body .auth-mfa .auth-mfa-digit{
+  width:100%;height:50px;margin:0;padding:0;
+  text-align:center;color:#18191C;caret-color:#D97706;
+  font:800 20px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  border:1px solid #DCC9A8;border-radius:10px;
+  background:#FFFCF7;box-shadow:none;outline:0;
+  transition:border-color .15s ease,box-shadow .15s ease,background .15s ease;
 }
+body.bo-login-body .auth-mfa .auth-mfa-digit:hover{border-color:rgba(217,119,6,.55)}
+body.bo-login-body .auth-mfa .auth-mfa-digit:focus{border-color:#D97706;background:#FFF8EB;box-shadow:0 0 0 3px var(--login-ring)}
 body.bo-login-body .auth-mfa-back{
   display:flex;align-items:center;justify-content:center;gap:6px;
   width:100%;height:36px;margin:10px 0 0;padding:0;
@@ -671,14 +694,21 @@ body.bo-login-body .auth-mfa-back:focus-visible{outline:2px solid #D97706;outlin
 html[data-bo-theme="dark"] .auth-mfa-badge{border-color:#4A4C5A;background:rgba(245,158,11,.12);color:#F59E0B}
 html[data-bo-theme="dark"] .auth-mfa .auth-mfa-title{color:#F5F5F4}
 html[data-bo-theme="dark"] .auth-mfa .auth-mfa-help{color:#D4D4D8}
-html[data-bo-theme="dark"] .auth-mfa-setup{border-color:#4A4C5A;background:#2A2C36}
+html[data-bo-theme="dark"] .auth-mfa-seg{border-color:#4A4C5A;background:#2A2C36}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-tab{color:#A1A1AA}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-tab:hover{color:#F5F5F4}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-tab.is-active{color:#F5F5F4;background:#40424F;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+html[data-bo-theme="dark"] .auth-mfa-pane{border-color:#4A4C5A;background:#2A2C36}
 /* The QR frame stays white in dark mode on purpose: scanners need dark modules on a light field. */
 html[data-bo-theme="dark"] .auth-mfa-qr{border-color:#4A4C5A;background:#FFFFFF}
-html[data-bo-theme="dark"] .auth-mfa-key{border-top-color:#4A4C5A}
-html[data-bo-theme="dark"] .auth-mfa-key-label{color:#A1A1AA}
+html[data-bo-theme="dark"] .auth-mfa-steps{color:#D4D4D8}
 html[data-bo-theme="dark"] .auth-mfa .auth-mfa-key-value{color:#F5F5F4}
 html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn{border-color:#4A4C5A;background:#383A46;color:#F5F5F4}
 html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn:hover{border-color:#F59E0B;background:#383A46;color:#FBBF24}
 html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn.is-copied{border-color:#22C55E;background:rgba(34,197,94,.12);color:#4ADE80}
+html[data-bo-theme="dark"] .auth-mfa-otp-sep{background:#5A5C6A}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-digit{border-color:#4A4C5A;background:#40424F;color:#F5F5F4;caret-color:#F59E0B}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-digit:hover{border-color:rgba(245,158,11,.55)}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-digit:focus{border-color:#F59E0B;background:#383A46;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
 html[data-bo-theme="dark"] body.bo-login-body .auth-mfa-back{color:#D4D4D8}
 html[data-bo-theme="dark"] body.bo-login-body .auth-mfa-back:hover{color:#FBBF24;background:rgba(245,158,11,.10)}
