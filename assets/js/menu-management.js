@@ -15,7 +15,6 @@
   let returnToItemAfterGroup=false;
   const PANEL_KEY='bo_menu_mgmt_panel';
   const TREE_EXPAND_KEY='bo_menu_tree_expand_v1';
-  const MAIN_GROUP_KEYS=new Set(['root','main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
   const $=id=>document.getElementById(id);
   let expandedGroups=loadExpandedGroups();
 
@@ -46,8 +45,8 @@
   function sortRank(v){
     if(v==null||v==='') return Number.POSITIVE_INFINITY;
     const n=Number(v);
-    // 0 / NaN / non-finite → push to bottom; positive sorts ascend normally
-    if(!Number.isFinite(n)||n===0) return Number.POSITIVE_INFINITY;
+    // Match the Sidebar: zero is a valid configured sort order.
+    if(!Number.isFinite(n)) return Number.POSITIVE_INFINITY;
     return n;
   }
   /** Read sort without treating 0 as missing (unlike `x||fallback`). */
@@ -75,23 +74,8 @@
   function status(id,text,type){const e=$(id);if(!e)return;e.textContent=text||'';e.className='upload-status '+(type||'');}
   function groupName(k){if(!k)return 'Top-level';const g=groups.find(x=>String(x.groupKey)===String(k));return g?g.title:String(k).replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());}
 
-  function isMainGroupKey(key){
-    const k=String(key||'').trim().toLowerCase();
-    if(!k) return false;
-    return MAIN_GROUP_KEYS.has(k) || k.startsWith('main_');
-  }
-
-  function menuPanel(m){
-    const explicit=String((m&&(m.panel||m.side||m.scope))||'').trim().toUpperCase();
-    if(explicit==='MAIN'||explicit==='BO') return explicit;
-    const parent=String((m&&m.parentKey)||'').trim().toLowerCase();
-    const key=String((m&&m.menuKey)||'').trim().toLowerCase();
-    const url=String((m&&m.url)||'').trim().replace(/^\.\//,'').toLowerCase();
-    if(isMainGroupKey(parent)) return 'MAIN';
-    if(key.startsWith('main_')||key==='root_control') return 'MAIN';
-    if(url.startsWith('main-')||url==='root-control.html') return 'MAIN';
-    return 'BO';
-  }
+  function isMainGroupKey(key){ return BO_AUTH.isMainGroupKey(key); }
+  function menuPanel(m){ return BO_AUTH.menuPanel(m); }
 
   function filteredMenus(){
     return rows.filter(m=>menuPanel(m)===activePanel);
@@ -307,6 +291,7 @@
     const parts=[];
     if(groupList.length) parts.push(`${groupList.length} Group${groupList.length===1?'':'s'}`);
     parts.push(`${list.length} Menu${list.length===1?'':'s'}`);
+    parts.push(`${buildPanelRootEntries().length} Sidebar entries`);
     $('menuCountBadge').textContent=parts.join(' · ');
 
     const tableRows=roots.map(node=>{
@@ -349,7 +334,7 @@
     const j=await api(BO_AUTH.menuGroupListAllUrl(),{headers:{...BO_AUTH.authHeader()}});
     groups=j.data||[];
     renderGroupSelect();
-    try{localStorage.setItem('bo_menu_group_meta_v1',JSON.stringify(groups.filter(g=>Number(g.status)===1)));}catch(e){}
+    try{localStorage.setItem('bo_menu_group_meta_v1',JSON.stringify(groups));}catch(e){}
   }
 
   async function load(){
@@ -391,9 +376,9 @@
       if(nmMode==='group'){
         hint.textContent=editingGroup
           ? 'Rename or update this first-level sidebar category. Group Key stays locked so child menus keep their parent.'
-          : 'Add a collapsible first-level sidebar category (e.g. Finance, Merchants).';
+          : 'Add a first-level sidebar category. Assigned page menus become workspace tabs.';
       }else{
-        hint.textContent='Add a page under a group with route URL and permission key.';
+        hint.textContent='Add a page under a group to create a workspace tab; Top-level creates a sidebar entry.';
       }
     }
     const title=$('nmModalTitle');
@@ -441,15 +426,14 @@
   function buildPanelRootEntries(){
     const menus=filteredMenus().filter(m=>{
       if(Number(m.status)!==1) return false;
-      const url=String(m.url||'').trim();
-      return url && url!=='#';
+      return BO_AUTH.navigationPageEligible(m);
     });
     const top=[];
     const byParent={};
     menus.forEach(m=>{
       const pk=String(m.parentKey||'').trim();
       if(pk) (byParent[pk]=byParent[pk]||[]).push(m);
-      else top.push(m);
+      else if(Number(m.showInSidebar==null?1:m.showInSidebar)===1) top.push(m);
     });
     const metaMap=(typeof window!=='undefined'&&window.BO_MENU_GROUP_META)||{};
     const entries=[];
@@ -464,6 +448,7 @@
     Object.keys(byParent).forEach(key=>{
       const g=groups.find(x=>String(x.groupKey)===String(key));
       const meta=metaMap[key]||{};
+      if(g&&Number(g.status)!==1) return;
       let sort=readSort(g&&g.sortOrder,NaN);
       if(!Number.isFinite(sort)) sort=readSort(meta.sortOrder,NaN);
       if(!Number.isFinite(sort)){
@@ -505,7 +490,7 @@
       if(meta){
         meta.innerHTML=`<div><span>Panel</span><b>${esc(panelLabel)}</b></div>
           <div><span>Group key</span><code>${esc(key)}</code></div>
-          <div><span>Level</span><b>Collapsible container (no page URL)</b></div>`;
+          <div><span>Level</span><b>Sidebar category (child pages are workspace tabs)</b></div>`;
       }
       return;
     }
@@ -525,11 +510,12 @@
         .sort(sortByOrderThenTitle);
       const idx=siblings.findIndex(m=>m.__new);
       const shown=windowAround(siblings,idx,4);
-      let html=mockRow({icon:parent.icon||'bi-folder',title:parent.title});
-      html+=shown.map(m=>m.__new
-        ? mockRow({icon,title,isNew:true,badge:'NEW',indent:true,chevron:false})
-        : mockRow({icon:m.icon||'bi-circle',title:m.title,indent:true,chevron:false})
-      ).join('');
+      let html=mockRow({icon:parent.icon||'bi-folder',title:parent.title,chevron:false});
+      // This is a noninteractive preview: the category is one rail entry; peer pages
+      // are displayed horizontally inside its workspace, not as a nested sidebar.
+      html+='<div aria-label="Workspace tab preview" style="display:flex;gap:6px;overflow-x:auto;padding:8px 4px 4px;border-top:1px solid rgba(255,255,255,.18)">'+shown.map(m=>
+        '<span class="nm-mock-item'+(m.__new?' is-new':'')+'" style="flex:0 0 auto;white-space:nowrap;padding:0 8px;min-height:30px">'+esc(m.title)+(m.__new?' <em>NEW TAB</em>':'')+'</span>'
+      ).join('')+'</div>';
       box.innerHTML=html;
     }else{
       const list=buildPanelRootEntries().concat([{__new:true,kind:'item',title,icon,sortOrder:draftSort}])
@@ -544,6 +530,7 @@
     if(meta){
       meta.innerHTML=`<div><span>Panel</span><b>${esc(panelLabel)}</b></div>
         <div><span>Parent</span><b>${esc(parent?parent.title:'Top-level')}</b></div>
+        <div><span>Navigation</span><b>${parent?'Workspace tab':'Sidebar entry'}</b></div>
         <div><span>Permission key</span><code>${esc(key)}</code></div>
         <div><span>URL</span><code>${esc($('menuUrl')?.value.trim()||'—')}</code></div>`;
     }
@@ -685,6 +672,10 @@
       return;
     }
     const classified=menuPanel(payload);
+    if(payload.parentKey && isMainGroupKey(payload.parentKey)!==(classified==='MAIN')){
+      status('menuFormStatus','Choose a parent group in the same MAIN/BO panel as this menu.','error');
+      return;
+    }
     if(classified!==activePanel){
       status(
         'menuFormStatus',

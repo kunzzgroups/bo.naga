@@ -26,7 +26,6 @@
     main_brands_group:'Brand portfolio controls',
     main_admin_group:'MAIN administrator accounts and access'
   };
-  const MAIN_GROUP_KEYS=new Set(['main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
 
   let menuCache=[];
   let selectedIds=new Set();
@@ -48,15 +47,7 @@
     const saved=localStorage.getItem('bo_active_brand_id');return saved&&Number(saved)>0?String(Number(saved)):'';
   }
 
-  function isMainMenu(m){
-    const parent=String((m&&m.parentKey)||'').trim().toLowerCase();
-    const key=String((m&&m.menuKey)||'').trim().toLowerCase();
-    const url=String((m&&m.url)||'').trim().toLowerCase().replace(/^\.\//,'');
-    if(MAIN_GROUP_KEYS.has(parent)||parent.startsWith('main_')) return true;
-    if(key.startsWith('main_')||key.startsWith('main-')) return true;
-    if(/^main[-_]/.test(url)||url.startsWith('main-')) return true;
-    return false;
-  }
+  function isMainMenu(m){ return BO_AUTH.menuPanel(m)==='MAIN'; }
   function menusForScope(s){
     const wantMain=String(s||scope)==='main';
     return (menuCache||[]).filter(m=>isMainMenu(m)===wantMain);

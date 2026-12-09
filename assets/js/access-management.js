@@ -8,7 +8,7 @@
   const unbinds=[];
   const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
   window.__boAmUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
-  try{(JSON.parse(localStorage.getItem('bo_menu_group_meta_v1')||'[]')||[]).forEach(function(g){if(window.BO_MENU_GROUP_META&&g.groupKey)window.BO_MENU_GROUP_META[g.groupKey]={title:g.title,icon:g.icon,sortOrder:g.sortOrder};});}catch(e){}
+  try{(JSON.parse(localStorage.getItem('bo_menu_group_meta_v1')||'[]')||[]).forEach(function(g){if(window.BO_MENU_GROUP_META&&g.groupKey&&!window.BO_MENU_GROUP_META[g.groupKey])window.BO_MENU_GROUP_META[g.groupKey]={title:g.title,icon:g.icon,sortOrder:g.sortOrder,status:Number(g.status==null?1:g.status)};});}catch(e){}
   const page = document.body.dataset.accessPage;
   const isMerchantRolesPage = document.body.classList.contains('main-merchant-roles-page');
   const isMenuPermissionPage = page === 'menu-permission' || isMerchantRolesPage;
@@ -51,7 +51,6 @@
   let mpFilterQuery='';
   let mpScope=(isMerchantRolesPage||initialTenant)?'bo':'main'; // 'main' | 'bo'
   let mpOpenGroups=null; // null = all open (first render)
-  const MAIN_GROUP_KEYS=new Set(['main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
   const GROUP_DESC=[
     [/dashboard|overview/i,'Core metrics, operational overviews & monitor charts'],
     [/admin/i,'Administrator accounts, roles & security gates'],
@@ -111,7 +110,15 @@
       throw new Error(networkErrorMessage(e, 'Request failed'));
     }
   }
-  async function bootstrap(){try{await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});}catch(e){}}
+  async function bootstrap(){
+    // Tenant/MAIN permission views must never seed the platform catalogue.
+    if(!rootAdmin) return;
+    try{
+      const j=await api(BO_AUTH.menuListAllUrl(),{headers:{...BO_AUTH.authHeader()}});
+      if(!Array.isArray(j.data)||j.data.length) return;
+      await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
+    }catch(e){}
+  }
   function merchantScopeId(){
     if(!isMerchantRolesPage) return '';
     try{
@@ -163,15 +170,7 @@
     return Object.keys(groups).sort((a,b)=>{const ai=GROUP_ORDER.indexOf(a),bi=GROUP_ORDER.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b);}).map(key=>({key,rows:groups[key]}));
   }
 
-  function isMainMenu(m){
-    const parent=String((m&&m.parentKey)||'').trim().toLowerCase();
-    const key=String((m&&m.menuKey)||'').trim().toLowerCase();
-    const url=String((m&&m.url)||'').trim().toLowerCase().replace(/^\.\//,'');
-    if(MAIN_GROUP_KEYS.has(parent) || parent.startsWith('main_')) return true;
-    if(key.startsWith('main_') || key.startsWith('main-')) return true;
-    if(/^main[-_]/.test(url) || url.startsWith('main-')) return true;
-    return false;
-  }
+  function isMainMenu(m){ return BO_AUTH.menuPanel(m)==='MAIN'; }
   function menusForScope(scope){
     if(tenantAdmin)return String(scope||mpScope)==='main'?[]:(menuCache||[]);
     const wantMain=String(scope||mpScope)==='main';

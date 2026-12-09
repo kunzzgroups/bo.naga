@@ -6,7 +6,7 @@
     var u=(window.BO_AUTH&&typeof BO_AUTH.user==='function')?BO_AUTH.user():null;
     var set=new Set();
     if(isRoot(u)){ set.add('*'); return set; }
-    var menus=Array.isArray(u&&u.menus)?u.menus:[];
+    var menus=(window.BO_AUTH&&BO_AUTH.isMainPortalAccount(u)&&BO_AUTH.navigationMenus)?BO_AUTH.navigationMenus(u):(Array.isArray(u&&u.menus)?u.menus:[]);
     menus.forEach(function(m){ if(Number(m.status==null?1:m.status)!==1)return; var u0=base(m.url||m.href); if(u0)set.add(u0); });
     // Win/Lose Report and Provider Report are two tabs of the same Report workspace.
     // Granting either report entry keeps both workspace tabs visible; page access is

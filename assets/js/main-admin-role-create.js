@@ -26,7 +26,6 @@
     main_brands_group:'Brand portfolio controls',
     main_admin_group:'MAIN administrator accounts and access'
   };
-  const MAIN_GROUP_KEYS=new Set(['main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
 
   let menuCache=[];
   let selectedIds=new Set();
@@ -44,15 +43,7 @@
   async function api(url,opt){const res=await fetch(url,opt||{});const j=await res.json().catch(()=>({}));if(!res.ok||j.status==='error')throw new Error(j.message||'Request failed');return j;}
   function slugify(name){return String(name||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||('role_'+Date.now());}
 
-  function isMainMenu(m){
-    const parent=String((m&&m.parentKey)||'').trim().toLowerCase();
-    const key=String((m&&m.menuKey)||'').trim().toLowerCase();
-    const url=String((m&&m.url)||'').trim().toLowerCase().replace(/^\.\//,'');
-    if(MAIN_GROUP_KEYS.has(parent)||parent.startsWith('main_')) return true;
-    if(key.startsWith('main_')||key.startsWith('main-')) return true;
-    if(/^main[-_]/.test(url)||url.startsWith('main-')) return true;
-    return false;
-  }
+  function isMainMenu(m){ return BO_AUTH.menuPanel(m)==='MAIN'; }
   function menusForScope(s){
     const wantMain=String(s||scope)==='main';
     return (menuCache||[]).filter(m=>isMainMenu(m)===wantMain);

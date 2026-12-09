@@ -223,6 +223,9 @@
     // main-admin-role-create.html to menu-permission.html rather than to its detail page.
     if(p==='main-merchant-role-create.html') return 'main-merchant-roles.html';
     // Admin module drill-downs keep the Admin Details item highlighted.
+    if(p==='main-admin-role-create.html') return 'menu-permission.html';
+    if(p==='admin-user-create.html') return 'admin-user.html';
+    if(p==='role-create.html') return 'role.html';
     if(p==='main-admin-create.html' || p==='main-admin-edit.html' || p==='main-admin-credit.html'){
       return 'main-admin-detail.html';
     }
@@ -391,17 +394,50 @@
     if(Array.isArray(cachedGroups)) fillGroupMeta(cachedGroups);
   }catch(e){}
 
+  // Menu Management, permission matrix and portal navigation share one catalogue rule.
+  // MAIN parent/key/route indicators take precedence so a MAIN page cannot become a BO grant.
+  const MAIN_GROUP_KEYS = new Set(['root','main_reports_group','main_accounting_group','main_brands_group','main_admin_group']);
+  function isMainGroupKey(key){
+    const k=String(key||'').trim().toLowerCase();
+    return MAIN_GROUP_KEYS.has(k)||/^main[_-]/.test(k);
+  }
+  function menuPanel(m){
+    m=m||{};
+    const parent=String(m.parentKey||'').trim();
+    const key=String(m.menuKey||m.key||'').trim().toLowerCase();
+    const file=pageFile(m.url||m.href||'').toLowerCase();
+    // Root Control is a BO platform-only entry, never a MAIN permission option.
+    if(key==='root_control'||file==='root-control.html') return 'BO';
+    if(isMainGroupKey(parent)||/^main[_-]/.test(key)||/^main[_-]/.test(file)) return 'MAIN';
+    const explicit=String(m.panel||m.side||m.scope||'').trim().toUpperCase();
+    return explicit==='MAIN'?'MAIN':'BO';
+  }
+  // Existing Main workspaces intentionally hide their child links from the rail.
+  // Their configured, assigned pages are still peer tabs, not extra rail items.
+  const MAIN_WORKSPACE_TABS = {
+    main_2_admin:new Set(['main-admin-detail.html','menu-permission.html','main-admin-security.html']),
+    main_3_merchant:new Set(['main-merchant-detail.html','main-merchant-roles.html','main-merchant-security.html'])
+  };
+  function navigationPageEligible(m){
+    const file=pageFile(m.url||m.href||'').toLowerCase();
+    const key=String(m.menuKey||m.key||'').toLowerCase();
+    return !!(m.url||m.href)&&String(m.url||m.href)!=='#'&&!REPORT_SIDEBAR_REMOVED[file]&&
+      !['main-admin-credit.html','main-merchant-credit.html'].includes(file)&&
+      !['main_admin_credit','admin_credit','main_merchant_credit','merchant_credit'].includes(key);
+  }
+
   // Assigned, active page menus are the source of module navigation. Hidden
   // children remain hidden except the existing Merchant landing page.
   function navigationGroupPages(menus, key){
-    if(!key || (GROUP_META[key] && GROUP_META[key].status !== 1)) return [];
+    if(!key || (GROUP_META[key] && Number(GROUP_META[key].status) === 0)) return [];
     const seen = new Set();
     return menus.filter(function(m){
       if(m.parentKey !== key || m.status !== 1 || !m.url || m.url === '#') return false;
       const file = pageFile(m.url);
       if(!/^(?:\/)?[a-zA-Z0-9_-]+(?:\.html)?(?:[?#].*)?$/.test(m.url)) return false;
-      if(REPORT_SIDEBAR_REMOVED[file] || ['main-admin-credit.html','main-merchant-credit.html'].includes(file) || ['main_admin_credit','admin_credit','main_merchant_credit','merchant_credit'].includes(m.menuKey)) return false;
-      if(m.showInSidebar !== 1 && !(key === 'main_3_merchant' && m.menuKey === 'merchants')) return false;
+      if(!navigationPageEligible(m)) return false;
+      const workspace=MAIN_WORKSPACE_TABS[key];
+      if(m.showInSidebar !== 1 && !(workspace&&workspace.has(file)) && !(key==='main_3_merchant'&&m.menuKey==='merchants')) return false;
       return true;
     }).filter(function(m){
       if(pageFile(m.url) === 'bonus-category-title.html' && menus.some(n=>n.parentKey===key && pageFile(n.url)==='promotion.html' && n.showInSidebar===1)) return false;
@@ -410,8 +446,19 @@
     });
   }
   function navigationGroupForPage(menus, current){
-    const hit = menus.find(m=>m.parentKey && pageFile(m.url)===current && navigationGroupPages(menus,m.parentKey).some(n=>n.url===m.url));
+    const candidates=menus.filter(m=>m.parentKey && pageFile(m.url)===current && navigationGroupPages(menus,m.parentKey).some(n=>n.url===m.url));
+    const exact=candidates.find(m=>{try{return new URL(m.url,location.href).search===location.search;}catch(e){return false;}});
+    const hit=exact||candidates[0];
     return hit ? hit.parentKey : null;
+  }
+
+  function navigationTabActive(m, activeFile, pages){
+    if(pageFile(m.url)!==activeFile) return false;
+    try{
+      const search=new URL(m.url,location.href).search;
+      const exact=(pages||[]).find(n=>pageFile(n.url)===activeFile&&new URL(n.url,location.href).search===location.search);
+      return exact?exact.url===m.url:!search;
+    }catch(e){return false;}
   }
 
   // A section row whose links the module row now carries. Inline and !important because
@@ -545,7 +592,8 @@
       title: forcedTitle || String((m && (m.title || m.name)) || 'Menu'),
       url: url,
       icon: String((m && m.icon) || 'bi-circle'),
-      parentKey: String((m && m.parentKey) || ''),
+      parentKey: String((m && m.parentKey) || '').trim(),
+      panel: m && (m.panel || m.side || m.scope),
       sortOrder: Number((m && m.sortOrder) || 0),
       status: Number((m && (m.status == null ? 1 : m.status))),
       showInSidebar: Number((m && (m.showInSidebar == null ? 1 : m.showInSidebar)))
@@ -605,7 +653,7 @@
           u.roleName || '', u.brandId || '', u.mainPortalAccount === true, u.mainAdmin === true || Number(u.mainAdmin) === 1,
           menus.map(function(m){
             return [m && m.id, m && m.menuKey, m && m.title, m && m.url, m && m.icon,
-                    m && m.parentKey, m && m.sortOrder, m && m.status, m && m.showInSidebar];
+                    m && m.parentKey, m && m.sortOrder, m && m.status, m && m.showInSidebar, m && (m.panel||m.side||m.scope)];
           })
         ]);
       }catch(e){ return ''; }
@@ -651,9 +699,18 @@
         })
         .sort(function(a,b){ return a.sortOrder - b.sortOrder || a.title.localeCompare(b.title); });
     },
+    menuPanel: menuPanel,
+    isMainGroupKey: isMainGroupKey,
+    navigationPageEligible: navigationPageEligible,
+    navigationMenus: function(user){
+      user=user||this.user();
+      const menus=this.allowedMenus(user);
+      // Navigation only: do not alter actual role grants or backend page/API authorization.
+      return this.isMainPortalAccount(user)?menus.filter(m=>menuPanel(m)==='MAIN'):menus;
+    },
     landingPage: function(user){
       user = user || this.user();
-      const menus = this.allowedMenus(user);
+      const menus = this.navigationMenus(user);
       // ROOT-configured menu sort order is authoritative for every role, including MAIN/Boss.
       // Do not impose a frontend MAIN landing-page allowlist/order.
       const roleType = String((user && user.roleType) || '').toUpperCase();
@@ -1079,13 +1136,39 @@
       const currentTab = MODULE_TABS[current];
       const moduleKey = currentTab ? currentTab.module
         : (isSectionPage ? MODULE_TABS[MODULE_SECTION_PAGES[current]].module : null);
-      const menus = this.allowedMenus(user || this.user());
-      const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage());
+      const menus = this.navigationMenus(user || this.user());
+      const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage()) ||
+        (current==='payment-gateway.html'&&navigationGroupPages(menus,'transaction').length?'transaction':null);
       const groupPages = navigationGroupPages(menus, group);
-      if(!moduleKey && !group) return '';
-      if(!moduleKey){
-        const tabs = groupPages.map(m=>moduleTabHtml(m.title,m.url,pageFile(m.url)===sidebarActivePage(),m.menuKey));
-        return tabs.length < 2 ? '' : '<nav class="bo-module-tabs" role="tablist" aria-label="'+esc((GROUP_META[group]||{}).title||group)+' sections">'+tabs.join('')+'</nav>';
+      if(!group && (!moduleKey || menus.some(m=>m.parentKey&&pageFile(m.url)===current))) return '';
+      if(group){
+        const main=isMainGroupKey(group);
+        const pinKeys=modulePinKeyByFile(menus);
+        const groupFiles=new Set(groupPages.map(m=>pageFile(m.url)));
+        const owned=isSectionPage?this.ownedSectionLinks(pinKeys):null;
+        const activeFile=sidebarActivePage();
+        const tabs=[];
+        groupPages.forEach(m=>{
+          const f=pageFile(m.url),section=MODULE_TABS[f];
+          if(!main&&MODULE_SECTION_PAGES[f]&&MODULE_SECTION_PAGES[f]!==f&&groupFiles.has(MODULE_SECTION_PAGES[f])) return;
+          if(!main&&section&&section.sections){
+            if(owned&&owned.links.length&&f===MODULE_SECTION_PAGES[current]){
+              owned.links.forEach(l=>tabs.push(l.html));
+              if(state)state.adoptRow=owned.row;
+            }else{
+              section.sections.forEach(t=>tabs.push(moduleTabHtml(t.label,t.href,false,pinKeys[pageFile(t.href)])));
+            }
+            return;
+          }
+          tabs.push(moduleTabHtml(m.title,m.url,navigationTabActive(m,activeFile,groupPages),main?null:m.menuKey));
+        });
+        // The existing Transaction workspace deliberately also links to the separately
+        // assigned Payment Gateway page. Keep that documented exception only.
+        if(!main&&group==='transaction'&&!groupFiles.has('payment-gateway.html')){
+          const gateway=menus.find(m=>pageFile(m.url)==='payment-gateway.html'&&m.showInSidebar===1);
+          if(gateway)tabs.push(moduleTabHtml(gateway.title,gateway.url,activeFile==='payment-gateway.html',gateway.menuKey));
+        }
+        return tabs.length<2?'':'<nav class="bo-module-tabs" role="tablist" aria-label="'+esc((GROUP_META[group]||{}).title||group)+' sections">'+tabs.join('')+'</nav>';
       }
       const assigned = {};
       menus.forEach(function(m){
@@ -1144,7 +1227,7 @@
     // Merchant already owns a workspace tab row. Extend that row in place, retaining
     // its original controls, SPA links and visibility handlers.
     mergeMerchantWorkspaceTabs: function(content, user){
-      const menus = this.allowedMenus(user || this.user());
+      const menus = this.navigationMenus(user || this.user());
       const current = pageName();
       const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage());
       const row = content.querySelector('.mad-chrome > .mad-tabs[aria-label="Merchant sections"]');
@@ -1153,13 +1236,12 @@
       const landing = menus.some(m=>pageFile(m.url)==='main-merchant-detail.html' || ['main_merchant_detail','merchant_detail','merchant'].includes(m.menuKey));
       // The SMS approval page has a separate permission; do not expose the legacy
       // workspace links to a role which only has approval access.
-      if(row.hasAttribute('data-bo-merchant-approval-tabs')){
-        row.querySelectorAll('[data-bo-legacy-merchant-tab]').forEach(el=>{
+      if(this.isMainPortalAccount(user||this.user())){
+        row.querySelectorAll('a[href]:not([data-bo-dynamic-merchant-tab])').forEach(el=>{
           const file=pageFile(el.getAttribute('href'));
-          const owner=['ROOT','MAIN'].includes(String((user||this.user()).roleType||'').toUpperCase());
           const sensitive=['main-merchant-roles.html','main-merchant-security.html'].includes(file);
           const assigned=menus.some(m=>pageFile(m.url)===file);
-          const visible=(landing||assigned)&&(!sensitive||owner||assigned);
+          const visible=sensitive?assigned:(landing||assigned);
           el.hidden=!visible;el.style.display=visible?'':'none';
         });
       }
@@ -1173,7 +1255,7 @@
         wanted.forEach(m=>{
           const a=document.createElement('a');
           a.className='mad-tab'; a.setAttribute('role','tab');
-          a.setAttribute('href',m.url); a.setAttribute('data-bo-dynamic-merchant-tab',m.menuKey);
+          a.setAttribute('href',m.url); a.setAttribute('data-bo-spa-link',''); a.setAttribute('data-bo-dynamic-merchant-tab',m.menuKey);
           const active=pageFile(m.url)===current;
           a.setAttribute('aria-selected',String(active));
           if(active){ a.classList.add('is-active'); a.setAttribute('aria-current','page'); }
@@ -1183,10 +1265,38 @@
       }
       return true;
     },
+    mergeAdminWorkspaceTabs: function(content,user){
+      user=user||this.user();
+      if(!this.isMainPortalAccount(user)) return false;
+      const row=content.querySelector('.mad-chrome > .mad-tabs[aria-label="Admin sections"]');
+      if(!row) return false;
+      const menus=this.navigationMenus(user);
+      const group=navigationGroupForPage(menus,pageName())||navigationGroupForPage(menus,sidebarActivePage());
+      const pages=group?navigationGroupPages(menus,group):[];
+      const active=pageFile(sidebarActivePage());
+      const signature=JSON.stringify(pages.map(m=>[m.menuKey,m.title,m.url,navigationTabActive(m,active,pages)]));
+      if(row.dataset.boAdminTabSignature!==signature){
+        // Only this navigation row is rebuilt; page forms, tables and controls are untouched.
+        row.replaceChildren();
+        pages.forEach(m=>{
+          const a=document.createElement('a');
+          const on=navigationTabActive(m,active,pages);
+          a.className='mad-tab'+(on?' is-active':'');
+          a.setAttribute('href',m.url);a.setAttribute('data-bo-spa-link','');
+          a.setAttribute('role','tab');a.setAttribute('aria-selected',String(on));
+          if(on)a.setAttribute('aria-current','page');
+          a.textContent=m.title;row.appendChild(a);
+        });
+        row.dataset.boAdminTabSignature=signature;
+      }
+      row.hidden=pages.length<2;
+      row.style.display=pages.length<2?'none':'';
+      return true;
+    },
     renderModuleTabs: function(user){
       const content = document.querySelector('.report-main .report-content') || document.querySelector('.report-content');
       if(!content) return;
-      if(this.mergeMerchantWorkspaceTabs(content,user)){
+      if(this.mergeAdminWorkspaceTabs(content,user)||this.mergeMerchantWorkspaceTabs(content,user)){
         Array.from(content.children).filter(el=>el.classList.contains('bo-module-tabs')).forEach(el=>el.remove());
         return;
       }
@@ -1243,14 +1353,15 @@
       this.renderModuleTabs(user);
       if(!nav) return;
       user = user || this.user();
-      const sourceMenus = (Array.isArray(user && user.menus) ? user.menus : []).filter(m=>catalogMenuVisible(user,m));
+      const sourceMenus = this.navigationMenus(user);
       // A menu group/category is part of the assigned navigation hierarchy even when all
       // of its child pages are configured as hidden from the sidebar. Keep those assigned
       // parent groups so hiding every subcategory does not make the main category vanish.
       const activeAssignedChildrenByGroup = {};
       sourceMenus.map(normalizeMenu).forEach(function(m){
         const parent=String(m.parentKey||'').trim();
-        if(m.status !== 1 || !parent || !m.url || m.url === '#') return;
+        if(m.status !== 1 || !parent || !navigationPageEligible(m)) return;
+        if(GROUP_META[parent]&&Number(GROUP_META[parent].status)===0) return;
         if(!activeAssignedChildrenByGroup[parent]) activeAssignedChildrenByGroup[parent]=[];
         activeAssignedChildrenByGroup[parent].push(m);
       });
@@ -1264,13 +1375,8 @@
       const menus = sourceMenus.map(normalizeMenu)
         .filter(function(m){
           if(m.status !== 1 || m.showInSidebar !== 1 || !m.url || m.url === '#') return false;
-          // Admin / Merchant Credit Control pages are retired �?keep Adjust/Add Credit on list pages.
-          const file = String(m.url || '').split('/').pop().split('?')[0].toLowerCase();
-          const key = String(m.menuKey || '').toLowerCase();
-          if(file === 'main-admin-credit.html' || key === 'main_admin_credit' || key === 'admin_credit') return false;
-          if(file === 'main-merchant-credit.html' || key === 'main_merchant_credit' || key === 'merchant_credit') return false;
-          // Report: only Win/Lose Report + Provider Report remain in the sidebar.
-          if(REPORT_SIDEBAR_REMOVED[file]) return false;
+          if(m.parentKey&&GROUP_META[m.parentKey]&&Number(GROUP_META[m.parentKey].status)===0) return false;
+          if(!navigationPageEligible(m)) return false;
           return true;
         })
         .sort(function(a,b){ return a.sortOrder - b.sortOrder || a.title.localeCompare(b.title); });
@@ -1311,25 +1417,6 @@
         if(items.some(function(m){ return pageFile(m.url || '') === 'promotion.html'; })){
           items = items.filter(function(m){ return pageFile(m.url || '') !== 'bonus-category-title.html'; });
         }
-        // Report group: ensure both Win/Lose Report and Provider Report are present.
-        const keyLower=String(key||'').toLowerCase();
-        if(keyLower==='main_reports_group' || keyLower==='report' || /report/i.test(String(meta.title||''))){
-          const files=items.map(function(m){return String(m.url||'').split('/').pop().split('?')[0].toLowerCase();});
-          const hasProvider=files.indexOf('main_provider_report.html')!==-1;
-          const hasWinLose=files.indexOf('main-win-lose-report.html')!==-1 || files.indexOf('win-lose-report.html')!==-1;
-          if(hasProvider && !hasWinLose){
-            items=[{
-              id:null,
-              menuKey:'main_win_lose_report',
-              title:'Win/Lose Report',
-              url:'main-win-lose-report.html',
-              icon:'bi-graph-up-arrow',
-              parentKey:key,
-              sortOrder:0,
-              status:1
-            }].concat(items);
-          }
-        }
         const configuredSort=Number(meta.sortOrder);
         const minChild=items.length?Math.min.apply(null,items.map(function(x){return Number(x.sortOrder)||0;})):0;
         roots.push({
@@ -1342,55 +1429,6 @@
         });
       });
       roots.sort(function(a,b){ return Number(a.sortOrder||0)-Number(b.sortOrder||0)||String(a.title||'').localeCompare(String(b.title||'')); });
-
-      // Every page file a group owns, whether or not it is visible in the sidebar. A group
-      // can be assigned with its children hidden, and those hidden children still identify
-      // which module the group is.
-      function groupPageFiles(root){
-        const files=new Set();
-        root.items.forEach(function(m){ files.add(pageFile(m.url||'')); });
-        (activeAssignedChildrenByGroup[root.key]||[]).forEach(function(m){ files.add(pageFile(m.url||'')); });
-        return files;
-      }
-      // Which module (if any) owns this group? At least two of the module's pages, and the
-      // module's own anchor page, are required. The anchor is what keeps a database group that
-      // merely shares files with a module — a Wallet group holding Member Wallet + Wallet
-      // Ledger — as a normal group with its own submenu. The name fallback covers a group that
-      // holds one of a module's pages and is titled for that module.
-      // Would claiming this group for `key` leave any row it exposes with nowhere to live? Once a
-      // group is claimed, renderSidebar replaces its whole submenu with the one module row, so a
-      // visible page that has no tab of its own is reachable from neither the sidebar nor the row.
-      // A page is carried when it is registered itself, or when it is the second half of a section
-      // whose parent page is registered (MODULE_SECTION_PAGES - Bulk Adjustment's bonus page).
-      function groupRowsAllCarryTabs(root, key){
-        return (root.items||[]).every(function(m){
-          const file=pageFile(m.url||'');
-          const tab=MODULE_TABS[file];
-          if(tab && tab.module===key) return true;
-          const slot=MODULE_SECTION_PAGES[file];
-          const slotTab=slot ? MODULE_TABS[slot] : null;
-          return !!(slotTab && slotTab.module===key);
-        });
-      }
-      function groupModuleKey(root){
-        const files=groupPageFiles(root);
-        let best=null,bestHits=0;
-        Object.keys(MODULE_ANCHORS).forEach(function(key){
-          let hits=0;
-          files.forEach(function(f){ const tab=MODULE_TABS[f]; if(tab&&tab.module===key) hits++; });
-          if(hits>bestHits){ bestHits=hits; best=key; }
-        });
-        if(!best) return null;
-        if(bestHits>=2 && files.has(MODULE_ANCHORS[best])) return best;
-        // The name fallback is the loose path: a group holding exactly ONE of a module's pages and
-        // named after that module was claimed outright, and the key is only tested with a
-        // substring regex - so 'game' also matched a group called "Game Report", which would then
-        // have lost its other rows to a one-tab row. It now also has to be a claim that hides
-        // nothing. The primary test above is deliberately left alone: a group that satisfies it
-        // (two or more of the module's pages plus the anchor) cannot hide anything by construction.
-        if(bestHits===1 && groupRowsAllCarryTabs(root, best) && new RegExp(best,'i').test(String(root.key||'')+' '+String(root.title||''))) return best;
-        return null;
-      }
 
       const activePage=sidebarActivePage();
       const activeFile=pageFile(activePage);
@@ -1440,7 +1478,7 @@
           : (ownSlot && MODULE_TABS[ownSlot] ? MODULE_TABS[ownSlot].module : null);
         if(ownModule && MODULE_ANCHORS[ownModule]) resolvePrimary(pageFile(MODULE_ANCHORS[ownModule]));
       }
-      const allowedForTabs=this.allowedMenus(user);
+      const allowedForTabs=this.navigationMenus(user);
       let html='';
       roots.forEach(function(root){
         if(root.kind==='menu'){
@@ -1456,7 +1494,7 @@
           // hidden child as a sidebar submenu. If every child is inactive, this group is
           // never added to assignedGroupKeys and therefore is not rendered at all.
           const assignedChildren=activeAssignedChildrenByGroup[root.key]||[];
-          const target=assignedChildren.length ? assignedChildren[0] : null;
+          const target=navigationGroupPages(allowedForTabs,root.key)[0] || assignedChildren[0] || null;
           if(target){
             const targetActive=primaryGroupKey!=null && root.key===primaryGroupKey;
             html+='<div class="nav-group nav-group-empty" data-menu-group="'+esc(root.key)+'">'+
@@ -1471,7 +1509,7 @@
         // anchor, no chevron, no .nav-group-list, so the rail label, the active state and the
         // mobile tap already behave and the hover/click flyout handlers skip it.
         const tabPages=navigationGroupPages(allowedForTabs,root.key);
-        if((tabPages.length && root.items.every(m=>tabPages.some(n=>n.url===m.url))) || groupModuleKey(root)){
+        if(tabPages.length && root.items.every(m=>tabPages.some(n=>n.url===m.url))){
           const target=tabPages[0] || root.items[0];
           const targetActive=primaryGroupKey!=null && root.key===primaryGroupKey;
           html+='<div class="nav-group nav-group-empty" data-menu-group="'+esc(root.key)+'">'+
