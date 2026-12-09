@@ -1,10 +1,16 @@
 (() => {
   'use strict';
 
-  /* Auto Renew (Main panel): merchants whose permission has expired or expires soon,
-     with the amount to renew. Frontend only for now: rows come from SAMPLE_ROWS and
-     Accept only updates this page. When the backend endpoint exists, replace
-     fetchRenewals() and acceptRenewals() - nothing else needs to change. */
+  /* Auto Renew (Main panel): every merchant's permission period, with the amount to renew.
+     The list is built like the Merchant and Provider lists (main-merchant-detail.html /
+     main-provider-detail.html): a .mad-panel with the status pills, search and actions in
+     .mad-filter-bar, a .mad-table, and the .mad-footer with Show N / Showing x to y / pager.
+     The one addition is the checkbox column, because several renewals can be accepted at once.
+
+     Frontend only for now: rows come from SAMPLE_ROWS and Accept only updates this page.
+     When the backend endpoint exists, replace fetchRenewals() and acceptRenewals() - nothing
+     else needs to change. A row the backend reports as already paid for the coming cycle
+     carries `renewed: true` and `paidAt`; it is listed under Renewed. */
 
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({
@@ -20,6 +26,7 @@
     window.BO_MAIN_CURRENCY?.code?.() || sessionStorage.getItem('bo_main_report_currency') || 'MYR'
   ).toUpperCase();
   const SOON_DAYS = 7;
+  const PAGE = 10;
   const CYCLE_MONTHS = { MONTHLY: 1, QUARTERLY: 3, YEARLY: 12 };
   const CYCLE_LABEL = { MONTHLY: 'Monthly', QUARTERLY: 'Quarterly', YEARLY: 'Yearly' };
 
@@ -28,25 +35,50 @@
     d.setDate(d.getDate() + n);
     return ymd(d);
   }
+  const today = () => ymd(new Date());
 
-  // Sample rows, dated relative to today so the page always shows both states.
+  // Sample rows, dated relative to today so the page always shows every state.
   const SAMPLE_ROWS = [
-    { id: 'M-1042', merchantName: 'Golden Star Gaming', expiryDate: daysFromToday(-4), cycle: 'MONTHLY', amount: 18600 },
-    { id: 'M-1077', merchantName: 'Lucky Dragon Bet', expiryDate: daysFromToday(-1), cycle: 'MONTHLY', amount: 12000 },
-    { id: 'M-1031', merchantName: 'Royal Ace Casino', expiryDate: daysFromToday(2), cycle: 'QUARTERLY', amount: 9800 },
-    { id: 'M-1090', merchantName: 'Sky Win Club', expiryDate: daysFromToday(5), cycle: 'MONTHLY', amount: 8200 }
+    { id: 'M-1042', merchantName: 'Golden Star Gaming', owner: 'Jason Lim', expiryDate: daysFromToday(-6), cycle: 'MONTHLY', amount: 18600 },
+    { id: 'M-1077', merchantName: 'Lucky Dragon Bet', owner: 'Ah Kow', expiryDate: daysFromToday(-2), cycle: 'MONTHLY', amount: 12000 },
+    { id: 'M-1103', merchantName: 'Orchid Palace', owner: 'Mei Ling', expiryDate: daysFromToday(0), cycle: 'QUARTERLY', amount: 27500 },
+    { id: 'M-1031', merchantName: 'Royal Ace Casino', owner: 'Daniel Tan', expiryDate: daysFromToday(2), cycle: 'QUARTERLY', amount: 9800 },
+    { id: 'M-1090', merchantName: 'Sky Win Club', owner: 'Kelvin Ng', expiryDate: daysFromToday(4), cycle: 'MONTHLY', amount: 8200 },
+    { id: 'M-1118', merchantName: 'Tiger Fortune', owner: 'Ravi K.', expiryDate: daysFromToday(6), cycle: 'YEARLY', amount: 96000 },
+    { id: 'M-1066', merchantName: 'Blue Lotus 88', owner: 'Siti Aminah', expiryDate: daysFromToday(11), cycle: 'MONTHLY', amount: 7400 },
+    { id: 'M-1005', merchantName: 'Orient Pearl', owner: 'Wong K. H.', expiryDate: daysFromToday(26), cycle: 'YEARLY', amount: 84000, renewed: true, paidAt: daysFromToday(-1) },
+    { id: 'M-1012', merchantName: 'Jade Empire', owner: 'Lee Chong', expiryDate: daysFromToday(29), cycle: 'MONTHLY', amount: 11200, renewed: true, paidAt: daysFromToday(0) }
   ];
 
   const state = {
     rows: [],
-    selected: new Set()
+    selected: new Set(),
+    tab: 'due',
+    query: '',
+    page: 1,
+    autoPageSize: null
   };
 
+  /* overdue | soon | upcoming | renewed */
   function rowStatus(row) {
-    const today = ymd(new Date());
-    if (row.expiryDate < today) return 'Expired';
-    if (row.expiryDate <= daysFromToday(SOON_DAYS)) return 'Expiring';
-    return 'Active';
+    if (row.renewed) return 'renewed';
+    if (row.expiryDate < today()) return 'overdue';
+    if (row.expiryDate <= daysFromToday(SOON_DAYS)) return 'soon';
+    return 'upcoming';
+  }
+
+  function daysLeft(row) {
+    const a = new Date(row.expiryDate + 'T00:00:00');
+    const b = new Date(today() + 'T00:00:00');
+    return Math.round((a - b) / 86400000);
+  }
+
+  function dueLabel(row) {
+    if (row.renewed) return 'Renewed';
+    const n = daysLeft(row);
+    if (n < 0) return `${-n} day${n === -1 ? '' : 's'} overdue`;
+    if (n === 0) return 'Due today';
+    return `Due in ${n} day${n === 1 ? '' : 's'}`;
   }
 
   function nextExpiry(row) {
@@ -55,79 +87,175 @@
     return ymd(d);
   }
 
-  function selectedRows() {
-    return state.rows.filter((x) => state.selected.has(String(x.id)));
+  function initials(name) {
+    return String(name || '?').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   }
 
+  function inTab(row, tab) {
+    const s = rowStatus(row);
+    if (tab === 'all') return true;
+    if (tab === 'due') return s === 'overdue' || s === 'soon';
+    return s === tab;
+  }
+
+  function matchesQuery(row) {
+    const q = state.query;
+    if (!q) return true;
+    return `${row.merchantName} ${row.id} ${row.owner || ''}`.toLowerCase().includes(q);
+  }
+
+  const filteredRows = () => state.rows.filter((x) => inTab(x, state.tab) && matchesQuery(x));
+  const selectedRows = () => state.rows.filter((x) => state.selected.has(String(x.id)));
+  const sum = (rows) => rows.reduce((a, x) => a + Number(x.amount || 0), 0);
+
+  /* ---- Page size: the same "Show N" control as the Merchant list ------------------------ */
+  function isAutoPageSize(v) {
+    const s = String(v == null ? '-' : v).trim();
+    return s === '' || s === '-' || /^auto$/i.test(s);
+  }
+  /* "-" fits as many rows as the panel shows without scrolling (Merchant list's rule:
+     never add a row that would overflow). */
+  function measureAutoPageSize() {
+    const wrap = document.querySelector('.ar-workspace .mad-table-wrap');
+    if (!wrap) return PAGE;
+    const head = wrap.querySelector('thead');
+    const sample = [...wrap.querySelectorAll('tbody tr[data-ar-id]')].find((tr) => tr.getBoundingClientRect().height > 0);
+    const rowH = sample ? Math.max(36, Math.round(sample.getBoundingClientRect().height)) : 64;
+    const avail = Math.max(0, Math.floor(wrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0));
+    return Math.max(3, Math.min(200, Math.floor(avail / rowH) || PAGE));
+  }
+  function resolvePageSize() {
+    const raw = String($('arPageSize')?.value || PAGE).trim();
+    if (/^all$/i.test(raw)) return 10000;
+    if (isAutoPageSize(raw)) {
+      if (state.autoPageSize == null) state.autoPageSize = measureAutoPageSize();
+      return state.autoPageSize;
+    }
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : PAGE;
+  }
+
+  /* Same pager as main-merchant-detail.js pageButtons(): Previous, first, current ±2, last, Next. */
+  function pageButtons(current, total) {
+    total = Math.max(1, Number(total) || 1);
+    current = Math.max(1, Math.min(Number(current) || 1, total));
+    const pages = [];
+    const add = (n) => { if (n >= 1 && n <= total && !pages.includes(n)) pages.push(n); };
+    add(1);
+    for (let n = current - 2; n <= current + 2; n++) add(n);
+    add(total);
+    pages.sort((a, b) => a - b);
+    let html = `<button type="button" class="smart-page nav-text" data-page="${Math.max(1, current - 1)}" ${current <= 1 ? 'disabled' : ''}>Previous</button>`;
+    let prev = 0;
+    pages.forEach((n) => {
+      if (prev && n - prev > 1) html += '<span class="smart-page-ellipsis">…</span>';
+      html += `<button type="button" class="smart-page ${n === current ? 'active' : ''}" data-page="${n}" ${n === current ? 'aria-current="page"' : ''}>${n}</button>`;
+      prev = n;
+    });
+    html += `<button type="button" class="smart-page nav-text" data-page="${Math.min(total, current + 1)}" ${current >= total ? 'disabled' : ''}>Next</button>`;
+    return html;
+  }
+
+  let statusTimer = 0;
   function setStatus(msg, type = '') {
     const el = $('arStatus');
     if (!el) return;
+    clearTimeout(statusTimer);
     el.hidden = !msg;
     el.textContent = msg || '';
-    el.className = 'upload-status mprd-status-msg' + (type ? ' ' + type : '');
+    el.className = 'ar-status-msg' + (type ? ' ' + type : '');
+    if (msg) statusTimer = setTimeout(() => { el.hidden = true; }, 6000);
+  }
+
+  function renderCounts() {
+    document.querySelectorAll('[data-ar-count]').forEach((el) => {
+      el.textContent = String(state.rows.filter((x) => inTab(x, el.getAttribute('data-ar-count'))).length);
+    });
+    document.querySelectorAll('[data-ar-tab]').forEach((btn) => {
+      const on = btn.getAttribute('data-ar-tab') === state.tab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
   }
 
   function syncSelectionUi() {
-    const rows = state.rows;
-    const selected = selectedRows();
-    const total = selected.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const pageOpen = [...($('arRows')?.querySelectorAll('[data-ar-select]:not(:disabled)') || [])];
+    const onPage = pageOpen.filter((el) => state.selected.has(el.getAttribute('data-ar-select'))).length;
     const all = $('arSelectAll');
     if (all) {
-      all.checked = rows.length > 0 && selected.length === rows.length;
-      all.indeterminate = selected.length > 0 && selected.length < rows.length;
-      all.disabled = !rows.length;
+      all.checked = pageOpen.length > 0 && onPage === pageOpen.length;
+      all.indeterminate = onPage > 0 && onPage < pageOpen.length;
+      all.disabled = !pageOpen.length;
     }
-    if ($('arAcceptBtn')) $('arAcceptBtn').disabled = selected.length === 0;
-    if ($('arClearBtn')) $('arClearBtn').disabled = selected.length === 0;
-    const hint = $('arFormHint');
-    if (hint) {
-      if (!rows.length) hint.textContent = 'No merchant renewals due right now.';
-      else if (!selected.length) hint.textContent = 'Select the merchants that have paid, then Accept once.';
-      else hint.textContent = `${selected.length} merchant${selected.length > 1 ? 's' : ''} selected · total ${reportCurrency()} ${money(total)}.`;
+    const selected = selectedRows();
+    const accept = $('arAcceptBtn');
+    if (accept) {
+      accept.disabled = selected.length === 0;
+      accept.title = selected.length ? `Total ${reportCurrency()} ${money(sum(selected))}` : 'Select the merchants that have paid';
     }
+    const label = $('arAcceptLabel');
+    if (label) label.textContent = selected.length ? `Accept Selected (${selected.length})` : 'Accept Selected';
+    if ($('arClearBtn')) $('arClearBtn').hidden = selected.length === 0;
+    $('arRows')?.querySelectorAll('tr[data-ar-id]').forEach((tr) => {
+      tr.classList.toggle('is-selected', state.selected.has(tr.getAttribute('data-ar-id')));
+    });
+  }
+
+  function statusChip(row) {
+    const s = rowStatus(row);
+    /* Overdue gets its own class: the Merchant sheet tints the whole row's avatar red for
+       `.is-suspended`, which means "suspended merchant", not "late payment". */
+    const tone = { overdue: 'ar-is-overdue', soon: 'ar-is-soon', upcoming: 'ar-is-upcoming', renewed: 'is-active' }[s];
+    return `<span class="mad-status-chip ${tone}"><i class="mad-status-dot" aria-hidden="true"></i><span class="mad-status-chip-label">${esc(dueLabel(row))}</span></span>`;
   }
 
   function renderRows() {
     const body = $('arRows');
     if (!body) return;
-    const rows = state.rows;
-    const total = rows.reduce((a, x) => a + Number(x.amount || 0), 0);
-    if ($('arExpiredCount')) $('arExpiredCount').textContent = String(rows.filter((x) => rowStatus(x) === 'Expired').length);
-    if ($('arSoonCount')) $('arSoonCount').textContent = String(rows.filter((x) => rowStatus(x) === 'Expiring').length);
-    if ($('arTotal')) $('arTotal').textContent = money(total);
+    renderCounts();
 
-    const valid = new Set(rows.map((x) => String(x.id)));
+    const valid = new Set(state.rows.filter((x) => !x.renewed).map((x) => String(x.id)));
     [...state.selected].forEach((id) => { if (!valid.has(id)) state.selected.delete(id); });
 
-    if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="7" class="mad-empty">No merchant renewals due right now.</td></tr>';
-      syncSelectionUi();
-      return;
+    const rows = filteredRows();
+    const size = resolvePageSize();
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    state.page = Math.max(1, Math.min(state.page, pages));
+    const start = (state.page - 1) * size;
+    const slice = rows.slice(start, start + size);
+
+    if (!slice.length) {
+      const msg = state.query ? 'No merchants match your search.'
+        : state.tab === 'renewed' ? 'No renewals recorded yet.'
+          : 'No merchant renewals due right now.';
+      body.innerHTML = `<tr><td colspan="8" class="mad-empty">${esc(msg)}</td></tr>`;
+    } else {
+      body.innerHTML = slice.map((x) => {
+        const id = String(x.id);
+        const s = rowStatus(x);
+        const checked = state.selected.has(id) ? ' checked' : '';
+        const action = x.renewed
+          ? `<span class="ar-paid-note">Paid ${esc(x.paidAt || '')}</span>`
+          : `<button class="mad-merchant-icon-btn ar-accept-btn" data-ar-accept="${esc(id)}" type="button" data-tip="Accept payment" aria-label="Accept renewal for ${esc(x.merchantName)}"><i class="bi bi-check2-circle" aria-hidden="true"></i></button>`;
+        return `<tr class="mad-row is-${s}" data-ar-id="${esc(id)}">`
+          + `<td class="ar-check-col"><label class="ar-check"><input type="checkbox" class="ar-check-input" data-ar-select="${esc(id)}"${checked}${x.renewed ? ' disabled' : ''} aria-label="Select ${esc(x.merchantName)}"/><span class="ar-check-box" aria-hidden="true"></span></label></td>`
+          + `<td data-label="Merchant"><div class="mad-user"><span class="mad-avatar">${esc(initials(x.merchantName))}</span><div class="mad-user-copy"><b>${esc(x.merchantName)}</b></div></div></td>`
+          + `<td data-label="Status">${statusChip(x)}</td>`
+          + `<td data-label="Expiry" class="ar-date">${esc(x.renewed ? x.paidAt || '-' : x.expiryDate)}</td>`
+          + `<td data-label="Renews To" class="ar-date">${esc(x.renewed ? x.expiryDate : nextExpiry(x))}</td>`
+          + `<td data-label="Cycle">${esc(CYCLE_LABEL[x.cycle] || x.cycle || '-')}</td>`
+          + `<td data-label="Renew Amount"><span class="mad-money">${money(x.amount)}</span></td>`
+          + `<td data-label="Actions"><div class="mad-merchant-actions">${action}</div></td>`
+          + '</tr>';
+      }).join('');
     }
 
-    body.innerHTML = rows.map((x) => {
-      const id = String(x.id);
-      const st = rowStatus(x);
-      const checked = state.selected.has(id) ? ' checked' : '';
-      return `<tr data-ar-id="${esc(id)}">
-        <td class="mprd-check-col">
-          <label class="mad-row-check">
-            <input type="checkbox" class="mad-row-check-input" data-ar-select="${esc(id)}"${checked} aria-label="Select ${esc(x.merchantName)}"/>
-            <span class="mad-row-check-box" aria-hidden="true"></span>
-          </label>
-        </td>
-        <td>${esc(x.expiryDate)}</td>
-        <td><div class="mprd-merchant">${esc(x.merchantName)}<small>${esc(id)}</small></div></td>
-        <td><span class="mprd-status ${st === 'Expired' ? 'is-open' : ''}">${esc(st)}</span></td>
-        <td>${esc(CYCLE_LABEL[x.cycle] || x.cycle || '—')}</td>
-        <td class="num mprd-balance">${money(x.amount)}</td>
-        <td class="mprd-action-col">
-          <button type="button" class="mprd-row-del ar-row-accept" data-ar-accept="${esc(id)}" title="Accept renewal" aria-label="Accept renewal for ${esc(x.merchantName)}">
-            <i class="bi bi-check2-circle" aria-hidden="true"></i>
-          </button>
-        </td>
-      </tr>`;
-    }).join('');
+    if ($('arTableInfo')) {
+      $('arTableInfo').textContent = rows.length
+        ? `Showing ${start + 1} to ${start + slice.length} of ${rows.length} merchants`
+        : 'Showing 0 to 0 of 0 merchants';
+    }
+    if ($('arPager')) $('arPager').innerHTML = pageButtons(state.page, pages);
     syncSelectionUi();
   }
 
@@ -138,12 +266,12 @@
 
   /* Backend hook: renew these rows. Frontend only for now. */
   async function acceptRenewals(rows) {
-    return rows.map((x) => ({ id: x.id, newExpiryDate: nextExpiry(x) }));
+    return rows.map((x) => ({ id: x.id, newExpiryDate: nextExpiry(x), paidAt: today() }));
   }
 
   async function loadRenewals() {
     const body = $('arRows');
-    if (body) body.innerHTML = '<tr><td colspan="7" class="mad-empty">Loading...</td></tr>';
+    if (body) body.innerHTML = '<tr><td colspan="8" class="mad-empty">Loading renewals...</td></tr>';
     setStatus('');
     try {
       const rows = await fetchRenewals();
@@ -151,17 +279,25 @@
       state.rows = rows;
     } catch (e) {
       state.rows = [];
-      if (body) body.innerHTML = `<tr><td colspan="7" class="mad-empty text-danger">${esc(e.message || 'Unable to load renewals')}</td></tr>`;
+      renderCounts();
+      if (body) body.innerHTML = `<tr><td colspan="8" class="mad-empty text-danger">${esc(e.message || 'Unable to load renewals')}</td></tr>`;
       syncSelectionUi();
       return;
     }
     renderRows();
+    /* "-" measured before any row was painted used the 64px guess; measure once more from a real row. */
+    if (isAutoPageSize($('arPageSize')?.value)) {
+      requestAnimationFrame(() => {
+        const fit = measureAutoPageSize();
+        if (fit !== state.autoPageSize) { state.autoPageSize = fit; renderRows(); }
+      });
+    }
   }
 
   async function accept(ids) {
-    const targets = state.rows.filter((x) => ids.includes(String(x.id)));
+    const targets = state.rows.filter((x) => ids.includes(String(x.id)) && !x.renewed);
     if (!targets.length) return;
-    const total = targets.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const total = sum(targets);
     const label = targets.length === 1
       ? `Accept the renewal for ${targets[0].merchantName}? ${reportCurrency()} ${money(total)} has been paid and the permission moves to ${nextExpiry(targets[0])}.`
       : `Accept ${targets.length} renewals? Total paid: ${reportCurrency()} ${money(total)}.`;
@@ -171,21 +307,24 @@
     if (!ok) return;
 
     try {
-      await acceptRenewals(targets);
-      const done = new Set(targets.map((x) => String(x.id)));
-      state.rows = state.rows.filter((x) => !done.has(String(x.id)));
-      done.forEach((id) => state.selected.delete(id));
+      const result = await acceptRenewals(targets);
+      const byId = new Map((result || []).map((r) => [String(r.id), r]));
+      targets.forEach((x) => {
+        const r = byId.get(String(x.id)) || {};
+        x.expiryDate = r.newExpiryDate || nextExpiry(x);
+        x.paidAt = r.paidAt || today();
+        x.renewed = true;
+        state.selected.delete(String(x.id));
+      });
+      state.rows.sort((a, b) => String(a.expiryDate).localeCompare(String(b.expiryDate)));
       renderRows();
-      setStatus(`Accepted ${targets.length} renewal${targets.length > 1 ? 's' : ''} · ${reportCurrency()} ${money(total)}.`, 'success');
+      setStatus(`Accepted ${targets.length} renewal${targets.length > 1 ? 's' : ''} · ${reportCurrency()} ${money(total)}`, 'success');
     } catch (err) {
       setStatus(err.message || 'Unable to accept renewal.', 'error');
     }
   }
 
-  $('arForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    accept([...state.selected]);
-  });
+  $('arAcceptBtn')?.addEventListener('click', () => accept([...state.selected]));
   $('arClearBtn')?.addEventListener('click', () => {
     state.selected.clear();
     $('arRows')?.querySelectorAll('[data-ar-select]').forEach((el) => { el.checked = false; });
@@ -193,9 +332,12 @@
   });
   $('arSelectAll')?.addEventListener('change', (e) => {
     const on = !!e.target.checked;
-    state.selected.clear();
-    if (on) state.rows.forEach((x) => state.selected.add(String(x.id)));
-    $('arRows')?.querySelectorAll('[data-ar-select]').forEach((el) => { el.checked = on; });
+    $('arRows')?.querySelectorAll('[data-ar-select]:not(:disabled)').forEach((el) => {
+      el.checked = on;
+      const id = el.getAttribute('data-ar-select');
+      if (on) state.selected.add(id);
+      else state.selected.delete(id);
+    });
     syncSelectionUi();
   });
   $('arRows')?.addEventListener('change', (e) => {
@@ -209,6 +351,29 @@
   $('arRows')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-ar-accept]');
     if (btn) accept([btn.getAttribute('data-ar-accept')]);
+  });
+  document.querySelector('.ar-workspace .mad-pills')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ar-tab]');
+    if (!btn) return;
+    state.tab = btn.getAttribute('data-ar-tab');
+    state.page = 1;
+    renderRows();
+  });
+  $('arSearch')?.addEventListener('input', (e) => {
+    state.query = String(e.target.value || '').trim().toLowerCase();
+    state.page = 1;
+    renderRows();
+  });
+  $('arPageSize')?.addEventListener('change', () => {
+    state.autoPageSize = null;
+    state.page = 1;
+    renderRows();
+  });
+  $('arPager')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-page]');
+    if (!b || b.disabled) return;
+    state.page = Number(b.getAttribute('data-page')) || 1;
+    renderRows();
   });
 
   async function bootstrap() {

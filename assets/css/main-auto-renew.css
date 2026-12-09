@@ -1,12 +1,189 @@
-/* Auto Renew (main-auto-renew.html). The page reuses the Repayments Due table
-   (main-merchant-repayments.css); this sheet only recolours the row action, which
-   there is a red "void" button and here is an "accept" button, and fits three stat
-   cards on one row where Repayments has two. */
-body.main-auto-renew-page .mprd-summary{grid-template-columns:repeat(3, minmax(0, 1fr));}
-@media (max-width: 900px){
-  body.main-auto-renew-page .mprd-summary{grid-template-columns:1fr;}
+/* Auto Renew (main-auto-renew.html).
+
+   The list is the Merchant / Provider list: .mad-panel, .mad-filter-bar, .mad-table, .mad-footer,
+   with their chips (.mad-status-chip), avatar, money and icon-button classes, all styled by
+   main-admin-detail-executive.css and the Merchant light lock in main-merchant-detail-executive.css
+   (this page carries data-access-page="main_merchant_detail" for exactly that). This sheet only adds
+   what those lists do not have:
+     - the checkbox column (several renewals can be accepted at once);
+     - two chip tones (due soon, upcoming) beside the Merchant chip's Active / Suspended;
+     - a column guard: the admin sheet resizes and hides `.mad-table` cells by position for the
+       ADMIN list's columns at 1536 / 1400 / 1280px and stacks the table into cards below 992px.
+       This table has other columns, so it keeps its own (the same guard Repayments Due needed).
+   Every light rule has a dark twin at the end. */
+
+/* ---- Checkbox column ------------------------------------------------------------------ */
+body.main-auto-renew-page .ar-check{
+  position:relative;
+  display:inline-grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  margin:0 auto;
+  cursor:pointer;
+  vertical-align:middle;
 }
-body.main-auto-renew-page .ar-row-accept:hover,
-body.main-auto-renew-page .ar-row-accept:focus-visible{background:rgba(217,119,6,.14);color:#B45309;}
-html[data-bo-theme="dark"] body.main-auto-renew-page .ar-row-accept:hover,
-html[data-bo-theme="dark"] body.main-auto-renew-page .ar-row-accept:focus-visible{background:rgba(245,158,11,.18);color:#F59E0B;}
+body.main-auto-renew-page .ar-check-input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  opacity:0;
+  cursor:pointer;
+}
+body.main-auto-renew-page .ar-check-input:disabled{cursor:not-allowed}
+body.main-auto-renew-page .ar-check-box{
+  width:18px;
+  height:18px;
+  border-radius:5px;
+  border:1.5px solid rgba(120,80,20,.38);
+  box-sizing:border-box;
+  display:grid;
+  place-items:center;
+  transition:background-color .12s ease,border-color .12s ease;
+}
+body.main-auto-renew-page .ar-check-input:disabled + .ar-check-box{opacity:.35}
+body.main-auto-renew-page .ar-check-input:checked + .ar-check-box,
+body.main-auto-renew-page .ar-check-input:indeterminate + .ar-check-box{background:#D97706;border-color:#D97706}
+body.main-auto-renew-page .ar-check-input:checked + .ar-check-box::after{
+  content:"";
+  width:5px;
+  height:9px;
+  margin-top:-2px;
+  border:solid #fff;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+body.main-auto-renew-page .ar-check-input:indeterminate + .ar-check-box::after{
+  content:"";
+  width:9px;
+  height:2px;
+  background:#fff;
+}
+body.main-auto-renew-page .ar-check-input:focus-visible + .ar-check-box{box-shadow:0 0 0 3px rgba(217,119,6,.35)}
+/* beats the Merchant lock and bo-table-zebra (both !important at html:not([...]) step) */
+html body.main-admin-detail-page.main-auto-renew-page[data-access-page] .ar-table.mad-table > tbody > tr.is-selected:nth-child(n) > td{background:#FCE9C8!important}
+
+/* ---- Row actions: the Merchant list's icon buttons (main-admin-detail-executive.css scopes
+   them to body.main-merchant-detail-page; the colours come from the main_merchant_detail lock) */
+body.main-auto-renew-page [hidden]{display:none!important}
+body.main-auto-renew-page .mad-merchant-actions{
+  display:inline-grid;
+  grid-auto-flow:column;
+  grid-auto-columns:40px;
+  column-gap:4px;
+  align-items:center;
+  width:max-content;
+  position:relative;
+  z-index:1;
+  overflow:visible;
+}
+body.main-auto-renew-page .mad-merchant-icon-btn{
+  position:relative;
+  width:40px;
+  height:40px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--bo-placeholder);
+  display:inline-grid;
+  place-items:center;
+  padding:0;
+  cursor:pointer;
+  font-size:15px;
+  box-sizing:border-box;
+  transition:background .16s var(--bo-ease),color .16s var(--bo-ease),transform .16s var(--bo-ease),box-shadow .16s var(--bo-ease);
+}
+body.main-auto-renew-page .mad-merchant-icon-btn:hover{transform:translateY(-1px)}
+body.main-auto-renew-page .mad-merchant-icon-btn:active{transform:translateY(0);box-shadow:none}
+body.main-auto-renew-page .mad-merchant-icon-btn[data-tip]::after{
+  content:attr(data-tip);
+  position:absolute;
+  right:0;
+  bottom:calc(100% + 10px);
+  transform:translateY(4px);
+  padding:6px 10px;
+  border-radius:8px;
+  background:#0F1F33;
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  line-height:1.2;
+  white-space:nowrap;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:opacity .14s ease,transform .14s ease,visibility .14s ease;
+  z-index:40;
+}
+body.main-auto-renew-page .mad-merchant-icon-btn[data-tip]:hover::after,
+body.main-auto-renew-page .mad-merchant-icon-btn[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translateY(0)}
+
+/* ---- Status chip tones (the Merchant chip has Active / Suspended only) ------------------ */
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip{cursor:default}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.is-active:hover{background:#EAF7F0!important}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-overdue{background:#FEE2E2;color:#B91C1C}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-overdue .mad-status-dot{background:#EF4444}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-soon{background:#FFF4E5;color:#B54708;border-color:#FEDF89}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-soon .mad-status-dot{background:#F79009}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-upcoming{background:rgba(120,80,20,.06);color:#52525B;border-color:#EADCC8}
+body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-upcoming .mad-status-dot{background:#A1A1AA}
+
+body.main-auto-renew-page .ar-table td.ar-date{font-variant-numeric:tabular-nums;white-space:nowrap}
+body.main-auto-renew-page .ar-table tr.is-overdue td.ar-date:nth-child(4){color:#B42318;font-weight:700}
+body.main-auto-renew-page .ar-paid-note{font-size:12px;font-weight:600;color:#71717A;white-space:nowrap}
+body.main-auto-renew-page .ar-table .ar-accept-btn:hover{color:#B45309;background:rgba(217,119,6,.12)}
+
+/* Search: a fixed width like the Merchant / Provider list search (220px there). bo-input-fill.css §5
+   forces .bo-search-control to width:100% at this four-id step, so the width is set at the same step. */
+html:not(#bo-filter-standard-off):not(#bo-charcoal-off):not(#bo-input-fill-legacy):not(#bo-search-standard-off) body.main-auto-renew-page .mad-filter-bar .bo-search-control{width:240px!important;max-width:100%!important;flex:0 0 auto!important}
+
+/* the inline result line next to the search */
+body.main-auto-renew-page .ar-status-msg{font-size:12px;font-weight:700;white-space:nowrap}
+body.main-auto-renew-page .ar-status-msg.success{color:#027A48}
+body.main-auto-renew-page .ar-status-msg.error{color:#B42318}
+
+/* ---- Column guard ------------------------------------------------------------------------
+   checkbox 52px and actions 96px are fixed; status / expiry / renews to / cycle / amount take an
+   equal 13% each, and the merchant column takes the rest (a little wider, for name + avatar), so the
+   columns spread evenly across the panel instead of the merchant column swallowing the spare width. */
+html body.main-admin-detail-page.main-auto-renew-page .ar-table{table-layout:fixed!important;width:100%!important;min-width:980px!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table thead{display:table-header-group!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table tbody{display:table-row-group!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table tr{display:table-row!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table th,
+html body.main-admin-detail-page.main-auto-renew-page .ar-table td{display:table-cell!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table td::before{content:none!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(1){width:52px!important;min-width:0!important;max-width:none!important;text-align:center!important;padding-left:16px!important;padding-right:4px!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(2){width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(3){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(4){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(5){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(6){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(7){width:13%!important;min-width:0!important;max-width:none!important;text-align:right!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(8){width:96px!important;min-width:0!important;max-width:none!important;text-align:center!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table td.mad-empty{width:auto!important;text-align:center!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table .mad-merchant-actions{justify-content:center}
+
+/* ---- Dark ------------------------------------------------------------------------------ */
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-check-box{border-color:rgba(255,255,255,.4)}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-check-input:checked + .ar-check-box,
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-check-input:indeterminate + .ar-check-box{background:#F59E0B;border-color:#F59E0B}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-check-input:checked + .ar-check-box::after{border-color:#18191C}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-check-input:indeterminate + .ar-check-box::after{background:#18191C}
+html[data-bo-theme="dark"] body.main-admin-detail-page.main-auto-renew-page[data-access-page] .ar-table.mad-table > tbody > tr.is-selected:nth-child(n) > td{background:#4A3F2E!important}
+html[data-bo-theme="dark"] body.main-auto-renew-page .mad-merchant-icon-btn{background:transparent;border:0}
+html[data-bo-theme="dark"] body.main-auto-renew-page .mad-merchant-icon-btn[data-tip]::after{background:#40424E;color:#F5F5F4;border:1px solid rgba(245,158,11,.22);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.is-active:hover{background:rgba(16,185,129,.14)!important}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-overdue{background:rgba(239,68,68,.14);color:#FCA5A5}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-overdue .mad-status-dot{background:#F87171}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-soon{background:rgba(247,144,9,.16);color:#FEC84B;border-color:rgba(247,144,9,.32)}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-soon .mad-status-dot{background:#FDB022}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-upcoming{background:rgba(255,255,255,.05);color:#D4D4D8;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_merchant_detail"] .ar-table .mad-status-chip.ar-is-upcoming .mad-status-dot{background:#A1A1AA}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-table tr.is-overdue td.ar-date:nth-child(4){color:#FDA29B}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-paid-note{color:#A8A29E}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-table .ar-accept-btn:hover{color:#FBBF24;background:rgba(245,158,11,.16)}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-status-msg.success{color:#6CE9A6}
+html[data-bo-theme="dark"] body.main-auto-renew-page .ar-status-msg.error{color:#FDA29B}
