@@ -58,6 +58,16 @@
   var roleRequest=0;
   async function loadRoles(brandId) {
     var seq=++roleRequest;
+
+    fill('newAdminRole',
+      '<option value="">Select role</option>');
+
+    fill('newAdminPermissionGroup',
+      '<option value="">Select permission group</option>');
+
+    syncSelect('newAdminRole');
+    syncSelect('newAdminPermissionGroup');
+
     try {
       var user = (window.BO_AUTH && BO_AUTH.user()) || {};
       if(tenant(user)) brandId=Number(user.brandId || user.adminBrandId);
@@ -75,7 +85,14 @@
           ? rows.filter(function (r) { return Number(r.brandId) === Number(brandId) && ['MASTER', 'ROOT'].indexOf(String(r.roleType || '').toUpperCase()) === -1; })
           : rows.filter(function (r) { return r.brandId == null && String(r.roleType || '').toUpperCase() === 'MASTER'; });
       } else {
-        rows = rows.filter(function (r) { return ['MASTER', 'ROOT'].indexOf(String(r.roleType || 'CUSTOM').toUpperCase()) === -1; });
+        rows = rows.filter(function (r) {
+          return Number(brandId) > 0 &&
+            Number(r.brandId) === Number(brandId) &&
+            Number(r.status) === 1 &&
+            ['MASTER', 'ROOT', 'MAIN'].indexOf(
+              String(r.roleType || 'CUSTOM').toUpperCase()
+            ) === -1;
+        });
       }
       var html = rows.map(function (r) {
         return '<option value="' + esc(r.id) + '">' + esc(r.name || r.code) + (r.merchantTemplate===true ? ' (Full Merchant Access)' : (r.roleType === 'BRAND_OWNER' ? ' (Owner)' : '')) + '</option>';
@@ -91,28 +108,103 @@
     }
   }
 
+  var brandScopeReady = false;
+
   async function loadBrands() {
     var sel = document.getElementById('newAdminBrand');
     if (!sel) return;
+
+    brandScopeReady = false;
     var user = (window.BO_AUTH && BO_AUTH.user()) || {};
-    if (tenant(user) || !user.masterAdmin) {
-      var bid = user.brandId || user.adminBrandId || '';
-      sel.innerHTML = '<option value="' + esc(bid) + '">' + esc(auTr('Current Branding')) +(bid ? ' (#' + esc(bid) + ')' : '') + '</option>';
-      sel.disabled = true;
-      sel.value=String(bid);syncSelect('newAdminBrand');
-      await loadRoles(bid);
-      return;
-    }
+
     try {
-      var res = await fetch(API_CONFIG.BASE_URL + (API_CONFIG.ENDPOINTS.BRAND_LIST || '/admin/brands'),
-        { headers: Object.assign({}, BO_AUTH.authHeader()) });
-      var json = await res.json().catch(function () { return {}; });
-      var rows = Array.isArray(json.data) ? json.data : [];
+      if (!window.BO_BRAND || !BO_BRAND.context) {
+        throw new Error('Brand context is unavailable');
+      }
+
+      var json = await BO_BRAND.context(true);
+
+      if (!json || json.status !== 'success' || !json.data ||
+          !Array.isArray(json.data.brands)) {
+        throw new Error('Unable to load authorized branding');
+      }
+
+      var ctx = json.data;
+      var rows = ctx.brands.filter(function (b) {
+        return Number(b.id) > 0;
+      });
+
+      var ownScope = tenant(user) || !user.masterAdmin;
+
+      if (ownScope) {
+        var bid = Number(ctx.adminBrandId || user.brandId || 0);
+
+        rows = rows.filter(function (b) {
+          return Number(b.id) === bid;
+        });
+
+        if (!bid || rows.length !== 1) {
+          throw new Error('Current branding is unavailable');
+        }
+
+        sel.disabled = true;
+      } else {
+        if (ctx.master !== true) {
+          throw new Error('Brand scope permission required');
+        }
+
+        sel.disabled = false;
+      }
+
+      if (!rows.length) {
+        throw new Error('No authorized branding available');
+      }
+
       sel.innerHTML = '<option value="">Select branding scope</option>' +
-        rows.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name || x.code) + ' (#' + esc(x.id) + ')</option>'; }).join('');
-      await loadRoles(sel.value ? Number(sel.value) : (user.rootAdmin ? null : (window.BO_BRAND && BO_BRAND.activeId ? BO_BRAND.activeId() : null)));
+        rows.map(function (b) {
+          return '<option value="' + esc(b.id) + '">' +
+            esc(b.name || b.code) + ' (#' + esc(b.id) +
+            ')</option>';
+        }).join('');
+
+      var selected = ownScope
+        ? Number(ctx.adminBrandId || user.brandId)
+        : Number(ctx.activeBrandId || 0);
+
+      if (!user.rootAdmin || ownScope) {
+        if (!rows.some(function (b) {
+          return Number(b.id) === selected;
+        })) {
+          throw new Error('Active branding is unavailable');
+        }
+
+        sel.value = String(selected);
+      }
+
+      syncSelect('newAdminBrand');
+      brandScopeReady = true;
+
+      await loadRoles(sel.value ? Number(sel.value) : null);
+
     } catch (e) {
-      await loadRoles(null);
+      brandScopeReady = false;
+
+      sel.innerHTML =
+        '<option value="">Unable to load branding</option>';
+
+      fill('newAdminRole',
+        '<option value="">Select role</option>');
+
+      fill('newAdminPermissionGroup',
+        '<option value="">Select permission group</option>');
+
+      syncSelect('newAdminBrand');
+      syncSelect('newAdminRole');
+      syncSelect('newAdminPermissionGroup');
+
+      if (submit) submit.disabled = true;
+
+      say(e.message || 'Unable to load branding', 'error');
     }
   }
 
@@ -212,7 +304,20 @@
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
     await bootReady;await formReady;
+
     if(submit&&submit.disabled)return;
+
+    if(!brandScopeReady){
+      say('Branding scope is unavailable. Reload the page.','error');
+      return;
+    }
+
+    var currentUser = BO_AUTH.user() || {};
+
+    if(!currentUser.rootAdmin && !val('newAdminBrand')){
+      say('Please select a branding scope.','error');
+      return;
+    }
     if(!val('newAdminRole')){say('Please select an assignable role.','error');return;}
     var pass = val('newAdminPassword');
     var confirm = val('newAdminConfirmPassword');

@@ -111,7 +111,14 @@
       throw new Error(networkErrorMessage(e, 'Request failed'));
     }
   }
-  async function bootstrap(){try{await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});}catch(e){}}
+  async function bootstrap(){
+    try{
+      const url=BO_AUTH.menuListAllUrl?BO_AUTH.menuListAllUrl():BO_AUTH.menuListUrl();
+      const j=await api(url,{headers:{...BO_AUTH.authHeader()}});
+      if(Array.isArray(j.data)&&j.data.length) return;
+      await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ACCESS_BOOTSTRAP,{headers:{...BO_AUTH.authHeader()}});
+    }catch(e){}
+  }
   function merchantScopeId(){
     if(!isMerchantRolesPage) return '';
     try{
@@ -477,6 +484,7 @@
       if(save) save.disabled=!roleId;
     }
     syncDeleteRoleButton();
+    syncRenameRoleButton();
   }
   function setGroupOpen(group,open){
     if(!group) return;
@@ -576,6 +584,82 @@
       : 'System roles cannot be deleted';
   }
 
+  function canRenameMerchantRole(role){if(!role||tenantAdmin||role.brandId!=null)return false;const rt=String(role.roleType||'').toUpperCase();return isMerchantRolesPage?(rootAdmin||masterAdmin||mainAdmin)&&rt==='BRAND_OWNER':(rootAdmin||mainAdmin||(masterAdmin&&Number(role.systemRole)!==1))&&rt!=='ROOT'&&rt!=='BRAND_OWNER';}
+  function syncRenameRoleButton(){
+    const btn=document.getElementById('menuPermissionRenameRoleBtn');if(!btn)return;
+    const id=document.getElementById('menuPermissionRoleId')?.value||'';
+    const role=roleCache.find(r=>String(r.id)===id);
+    btn.hidden=!role;btn.disabled=!canRenameMerchantRole(role);
+  }
+  /* Rename happens in place (no dialog): the pencil swaps the role select for a text input with
+     Save / Cancel beside it (.mp-role-row.is-renaming). Enter saves, Esc cancels. On an API error the
+     editor stays open with the typed name so it can be corrected. */
+  let renamingRole=false;
+  function renameEls(){
+    return {
+      row:document.querySelector('.mp-role-row'),
+      editor:document.getElementById('menuPermissionRenameEditor'),
+      input:document.getElementById('menuPermissionRenameInput'),
+      save:document.getElementById('menuPermissionRenameSave'),
+      cancel:document.getElementById('menuPermissionRenameCancel'),
+      btn:document.getElementById('menuPermissionRenameRoleBtn')
+    };
+  }
+  function renameTargetRole(){
+    const id=document.getElementById('menuPermissionRoleId')?.value||'';
+    return roleCache.find(r=>String(r.id)===id)||null;
+  }
+  function openRoleRename(){
+    const el=renameEls(),role=renameTargetRole();
+    if(!el.row||!el.editor||!el.input||!canRenameMerchantRole(role))return;
+    el.input.value=roleOptionLabel(role);
+    el.input.classList.remove('is-invalid');
+    el.editor.hidden=false;
+    el.row.classList.add('is-renaming');
+    el.input.focus();el.input.select();
+  }
+  function closeRoleRename(restoreFocus){
+    const el=renameEls();
+    if(!el.row||!el.editor)return;
+    el.row.classList.remove('is-renaming');
+    el.editor.hidden=true;
+    if(el.input) el.input.classList.remove('is-invalid');
+    if(restoreFocus&&el.btn&&!el.btn.hidden) el.btn.focus();
+  }
+  async function saveRoleRename(){
+    if(renamingRole)return;
+    const el=renameEls(),role=renameTargetRole();
+    if(!el.input||!role||!canRenameMerchantRole(role)){closeRoleRename(false);return;}
+    const status=document.getElementById('menuPermissionStatus');
+    const id=String(role.id);
+    const oldName=roleOptionLabel(role);
+    const name=String(el.input.value||'').trim();
+    if(name===oldName){closeRoleRename(true);return;}
+    if(!name||name.length>80){
+      el.input.classList.add('is-invalid');el.input.focus();
+      msg(status,'Role name must contain 1–80 characters.','error');
+      return;
+    }
+    renamingRole=true;
+    [el.input,el.save,el.cancel].forEach(x=>{if(x)x.disabled=true;});
+    try{
+      const result=await api(API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS.ROLE_DELETE+'/'+encodeURIComponent(id)+'/rename',{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json'},body:JSON.stringify({name})});
+      if(!result.data||String(result.data.id)!==id)throw new Error('Role rename response is invalid.');
+      Object.assign(role,result.data);
+      // Keep unsaved menu edits and the active role intact.
+      updateMenuPermissionChrome();
+      closeRoleRename(true);
+      msg(status,'Role name updated successfully.','success');
+    }catch(e){
+      el.input.classList.add('is-invalid');
+      msg(status,e.message,'error');
+    }finally{
+      renamingRole=false;
+      [el.input,el.save,el.cancel].forEach(x=>{if(x)x.disabled=false;});
+      if(el.row&&el.row.classList.contains('is-renaming')) el.input.focus();
+      syncRenameRoleButton();
+    }
+  }
   async function deleteSelectedRole(){
     const status=document.getElementById('menuPermissionStatus');
     const roleId=document.getElementById('menuPermissionRoleId')?.value||'';
@@ -862,6 +946,9 @@
   listen(document,'click',e=>{
     if(e.target.closest('#openRoleModalBtn'))openCreate();
     const edit=e.target.closest('[data-edit-role]');if(edit)openEdit(edit.dataset.editRole);
+    if(e.target.closest('#menuPermissionRenameRoleBtn')){e.preventDefault();openRoleRename();return;}
+    if(e.target.closest('#menuPermissionRenameSave')){e.preventDefault();saveRoleRename();return;}
+    if(e.target.closest('#menuPermissionRenameCancel')){e.preventDefault();closeRoleRename(true);return;}
     if(e.target.closest('#menuPermissionDeleteRoleBtn')){
       e.preventDefault();
       deleteSelectedRole();
@@ -875,7 +962,13 @@
       if(group) setGroupOpen(group,!group.classList.contains('is-open'));
     }
   });
-  listen(document,'keydown',e=>{if(e.key!=='Escape')return;if(document.getElementById('roleCreateModal')?.classList.contains('show'))closeModal();});
+  listen(document,'keydown',e=>{
+    if(e.target&&e.target.id==='menuPermissionRenameInput'){
+      if(e.key==='Enter'){e.preventDefault();saveRoleRename();return;}
+      if(e.key==='Escape'){e.preventDefault();closeRoleRename(true);return;}
+    }
+    if(e.key!=='Escape')return;if(document.getElementById('roleCreateModal')?.classList.contains('show'))closeModal();
+  });
 
   function viewerRoleLabel(){
     const user = (window.BO_AUTH && typeof BO_AUTH.user === 'function') ? (BO_AUTH.user() || {}) : {};
