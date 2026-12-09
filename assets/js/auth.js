@@ -581,6 +581,17 @@
     const key=String(m.menuKey||m.key||'').toLowerCase().replace(/^(?:\d+_)+/,'');
     return key!=='game_sub_category' && !['game-sub-category.html','game-sub-category-edit.html'].includes(pageFile(m.url||m.href||'').toLowerCase());
   }
+  /* Same rule as Menu Management's iconClass(): the icon field may be saved as "clock",
+     "bi clock" or "bi-clock". Menu Management showed all three, the sidebar showed only
+     the last, so a menu saved as "clock" had an empty icon slot in the sidebar. */
+  function sidebarIconName(v){
+    let s=String(v==null?'':v).trim();
+    if(!s) return 'bi-circle';
+    s=s.replace(/^bi\s+/i,'').split(/\s+/)[0];
+    if(!s.startsWith('bi-')) s='bi-'+s.replace(/^bi-?/i,'');
+    s=s.toLowerCase().replace(/[^a-z0-9-]/g,'');
+    return /^bi-[a-z0-9-]+$/.test(s) ? s : 'bi-circle';
+  }
   function normalizeMenu(m){
     const menuKey = String((m && (m.menuKey || m.key)) || '');
     const url = canonicalMenuUrl(menuKey, (m && (m.url || m.href)) || '#');
@@ -591,7 +602,7 @@
       menuKey: menuKey,
       title: forcedTitle || String((m && (m.title || m.name)) || 'Menu'),
       url: url,
-      icon: String((m && m.icon) || 'bi-circle'),
+      icon: sidebarIconName(m && m.icon),
       parentKey: String((m && m.parentKey) || '').trim(),
       panel: m && (m.panel || m.side || m.scope),
       sortOrder: Number((m && m.sortOrder) || 0),
