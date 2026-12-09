@@ -161,7 +161,7 @@ html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-c
 html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(4){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
 html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(5){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
 html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(6){width:13%!important;min-width:0!important;max-width:none!important;text-align:left!important}
-html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(7){width:13%!important;min-width:0!important;max-width:none!important;text-align:right!important}
+html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(7){width:13%!important;min-width:0!important;max-width:none!important;text-align:center!important}
 html body.main-admin-detail-page.main-auto-renew-page .ar-table :is(th,td):nth-child(8){width:96px!important;min-width:0!important;max-width:none!important;text-align:center!important}
 html body.main-admin-detail-page.main-auto-renew-page .ar-table td.mad-empty{width:auto!important;text-align:center!important}
 html body.main-admin-detail-page.main-auto-renew-page .ar-table .mad-merchant-actions{justify-content:center}
