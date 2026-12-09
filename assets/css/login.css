@@ -581,3 +581,104 @@ html[data-bo-theme="dark"] .auth-page{
    avatar value 12px instead of two different invented ones. .upload-status is a small notice
    surface and takes 8px like the other small surfaces. The small-screen .auth-card keeps the
    locked 16px rather than growing to 22px on mobile. */
+
+/* ── Google Authenticator step (admin-login.js renderMfa) ─────────────────────────────────────
+   Built by script after the password step. It used to be bare Bootstrap: a centred-less heading,
+   a raw canvas, Bootstrap's pink <code> key, a borderless 44px input without the icon gutter, and
+   a .btn-link "Back" that the charcoal button layers painted as an amber pill. Now: a header row
+   (shield tile + title + help), one setup well holding the QR on a white frame and the grouped key
+   with a Copy chip, the code field in the same .auth-input-wrap as the password step, and Back as
+   a quiet centred text link under the CTA. Every light rule has a dark twin below. */
+.auth-mfa{margin-bottom:18px}
+.auth-mfa-head{
+  display:flex;align-items:flex-start;gap:12px;
+  margin:0 0 16px;text-align:left;
+}
+.auth-mfa-badge{
+  flex:0 0 40px;width:40px;height:40px;
+  display:grid;place-items:center;
+  border:1px solid #EADCC8;border-radius:12px;
+  background:#FFE8CC;color:#B45309;
+}
+.auth-mfa-badge-icon{width:22px;height:22px}
+.auth-mfa-copy{min-width:0}
+.auth-mfa .auth-mfa-title{
+  margin:0 0 3px;color:#18191C;
+  font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.3;
+}
+.auth-mfa .auth-mfa-help{
+  margin:0;color:#57534E;
+  font-size:12.5px;font-weight:500;line-height:1.55;
+}
+.auth-mfa-setup{
+  margin:0 0 18px;padding:16px;
+  border:1px solid #EADCC8;border-radius:12px;
+  background:#F5EBDC;
+}
+.auth-mfa-qr{
+  width:max-content;margin:0 auto 14px;padding:10px;
+  border:1px solid #EADCC8;border-radius:12px;
+  background:#FFFFFF;line-height:0;
+}
+.auth-mfa-qr canvas{display:block;width:168px;height:168px}
+.auth-mfa-key{
+  padding-top:14px;
+  border-top:1px dashed #DCC9A8;
+}
+.auth-mfa-key-label{
+  display:block;margin:0 0 6px;color:#78716C;
+  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+}
+.auth-mfa-key-row{display:flex;align-items:center;gap:10px}
+.auth-mfa .auth-mfa-key-value{
+  flex:1 1 auto;min-width:0;padding:0;
+  color:#18191C;background:transparent;
+  font:600 13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.04em;word-spacing:.15em;overflow-wrap:anywhere;
+}
+body.bo-login-body .auth-mfa .auth-mfa-copy-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 12px;margin:0;
+  color:#6b360c;font-size:12px;font-weight:700;line-height:1;
+  border:1px solid #DCC9A8;border-radius:8px;
+  background:#FFFCF7;box-shadow:none;cursor:pointer;
+  transition:border-color .15s ease,background .15s ease,color .15s ease;
+}
+body.bo-login-body .auth-mfa .auth-mfa-copy-btn:hover{border-color:#D97706;background:#FFF8EB;color:#B45309}
+body.bo-login-body .auth-mfa .auth-mfa-copy-btn.is-copied{border-color:#16A34A;color:#15803D;background:#F0FDF4}
+.auth-mfa .auth-mfa-key-value > span{display:block;white-space:nowrap}
+.auth-mfa-copy-icon{width:14px;height:14px}
+/* The code field: no trailing toggle here, so drop the right gutter; digits read best spaced. */
+.auth-mfa .auth-input-wrap .form-control.auth-mfa-code{
+  padding-right:16px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:16px;font-weight:700;letter-spacing:.32em;
+}
+.auth-mfa .auth-input-wrap .form-control.auth-mfa-code::placeholder{
+  font-family:ui-sans-serif,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  font-size:14px;letter-spacing:0;
+}
+body.bo-login-body .auth-mfa-back{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;height:36px;margin:10px 0 0;padding:0;
+  color:#57534E;font-size:13px;font-weight:700;text-decoration:none;
+  border:0;border-radius:8px;background:transparent;box-shadow:none;cursor:pointer;
+}
+body.bo-login-body .auth-mfa-back:hover{color:#B45309;background:rgba(217,119,6,.08)}
+body.bo-login-body .auth-mfa-back:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+.auth-mfa-back-icon{width:16px;height:16px}
+
+html[data-bo-theme="dark"] .auth-mfa-badge{border-color:#4A4C5A;background:rgba(245,158,11,.12);color:#F59E0B}
+html[data-bo-theme="dark"] .auth-mfa .auth-mfa-title{color:#F5F5F4}
+html[data-bo-theme="dark"] .auth-mfa .auth-mfa-help{color:#D4D4D8}
+html[data-bo-theme="dark"] .auth-mfa-setup{border-color:#4A4C5A;background:#2A2C36}
+/* The QR frame stays white in dark mode on purpose: scanners need dark modules on a light field. */
+html[data-bo-theme="dark"] .auth-mfa-qr{border-color:#4A4C5A;background:#FFFFFF}
+html[data-bo-theme="dark"] .auth-mfa-key{border-top-color:#4A4C5A}
+html[data-bo-theme="dark"] .auth-mfa-key-label{color:#A1A1AA}
+html[data-bo-theme="dark"] .auth-mfa .auth-mfa-key-value{color:#F5F5F4}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn{border-color:#4A4C5A;background:#383A46;color:#F5F5F4}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn:hover{border-color:#F59E0B;background:#383A46;color:#FBBF24}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa .auth-mfa-copy-btn.is-copied{border-color:#22C55E;background:rgba(34,197,94,.12);color:#4ADE80}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa-back{color:#D4D4D8}
+html[data-bo-theme="dark"] body.bo-login-body .auth-mfa-back:hover{color:#FBBF24;background:rgba(245,158,11,.10)}

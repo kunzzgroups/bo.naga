@@ -10,6 +10,7 @@
 
   let mfa = null;
   let mfaPanel = null;
+  let mfaBack = null;
   const usernameField = document.getElementById('adminUsername');
   const passwordField = document.getElementById('adminPassword');
   const buttonLabel = btn && btn.querySelector('span');
@@ -17,12 +18,25 @@
   function resetMfa(){
     mfa = null;
     if(mfaPanel) {mfaPanel.remove();mfaPanel=null;}
+    if(mfaBack) {mfaBack.remove();mfaBack=null;}
     for(const input of [usernameField,passwordField]) {
       input.disabled=false;input.closest('.auth-field').hidden=false;
     }
     passwordField.value='';
     if(buttonLabel)buttonLabel.textContent=originalLabel;
   }
+  // Small DOM helpers for the verification step: every node is built with textContent,
+  // never innerHTML, because the setup key and account come from the server / the user.
+  const SVG_NS='http://www.w3.org/2000/svg';
+  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+  function icon(cls,paths){
+    const svg=document.createElementNS(SVG_NS,'svg');
+    svg.setAttribute('class',cls);svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');
+    svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+    paths.forEach(function(d){const p=document.createElementNS(SVG_NS,'path');p.setAttribute('d',d);svg.appendChild(p);});
+    return svg;
+  }
+  const SHIELD=['M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z','m8.8 12 2.2 2.2 4.4-4.4'];
   function renderMfa(json,account){
     if(typeof json.ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(json.ticket))throw new Error('Invalid verification response');
     if(json.enrollment&&(typeof json.setupKey!=='string'||!/^[A-Z2-7]{32}$/.test(json.setupKey)))throw new Error('Invalid enrollment response');
@@ -31,22 +45,59 @@
       input.disabled=true;input.closest('.auth-field').hidden=true;
     }
     passwordField.value='';
-    mfaPanel=document.createElement('div');mfaPanel.className='auth-field';
-    const heading=document.createElement('p');heading.className='fw-semibold';
-    heading.textContent=json.enrollment?'Set up Google Authenticator':'Google Authenticator';mfaPanel.appendChild(heading);
+    mfaPanel=el('div','auth-field auth-mfa');
+
+    const head=el('div','auth-mfa-head');
+    const badge=el('span','auth-mfa-badge');badge.appendChild(icon('auth-mfa-badge-icon',SHIELD));head.appendChild(badge);
+    const copy=el('div','auth-mfa-copy');
+    copy.appendChild(el('p','auth-mfa-title',json.enrollment?'Set up Google Authenticator':'Google Authenticator'));
+    copy.appendChild(el('p','auth-mfa-help',json.enrollment
+      ?'Scan this QR code in Google Authenticator, or enter the setup key manually.'
+      :'Enter the 6-digit code from Google Authenticator.'));
+    head.appendChild(copy);mfaPanel.appendChild(head);
+
     if(json.enrollment){
-      const help=document.createElement('p');help.textContent='Scan this QR code in Google Authenticator, or enter the setup key manually.';mfaPanel.appendChild(help);
-      const canvas=document.createElement('canvas');canvas.className='d-block mx-auto mb-2';mfaPanel.appendChild(canvas);
-      const key=document.createElement('code');key.className='d-block text-break mb-3';key.textContent=json.setupKey;mfaPanel.appendChild(key);
+      const setup=el('div','auth-mfa-setup');
+      const frame=el('div','auth-mfa-qr');
+      const canvas=document.createElement('canvas');frame.appendChild(canvas);setup.appendChild(frame);
       const uri='otpauth://totp/'+encodeURIComponent('TitanX7 Main:'+account)+'?secret='+encodeURIComponent(json.setupKey)+'&issuer='+encodeURIComponent('TitanX7 Main')+'&algorithm=SHA1&digits=6&period=30';
-      if(window.NagaQRCode&&typeof window.NagaQRCode.toCanvas==='function')window.NagaQRCode.toCanvas(canvas,uri,{width:190,margin:2},function(err){if(err)canvas.hidden=true;});
-      else canvas.hidden=true;
+      if(window.NagaQRCode&&typeof window.NagaQRCode.toCanvas==='function')window.NagaQRCode.toCanvas(canvas,uri,{width:168,margin:1},function(err){if(err)frame.hidden=true;});
+      else frame.hidden=true;
+
+      const keyBox=el('div','auth-mfa-key');
+      keyBox.appendChild(el('span','auth-mfa-key-label','Setup key'));
+      const keyRow=el('div','auth-mfa-key-row');
+      // Groups of four are what authenticator apps show; the copy button copies the raw key.
+      // Two even rows of four groups, so the 32-character key never breaks mid-way.
+      const keyText=el('code','auth-mfa-key-value');
+      [json.setupKey.slice(0,16),json.setupKey.slice(16)].forEach(function(half){keyText.appendChild(el('span',null,half.replace(/(.{4})(?=.)/g,'$1 ')));});
+      keyRow.appendChild(keyText);
+      const copyBtn=el('button','auth-mfa-copy-btn');copyBtn.type='button';
+      copyBtn.setAttribute('aria-label','Copy setup key');
+      copyBtn.appendChild(icon('auth-mfa-copy-icon',['M9 9h10v10H9z','M5 15V5h10']));
+      const copyLabel=el('span',null,'Copy');copyBtn.appendChild(copyLabel);
+      copyBtn.addEventListener('click',function(){
+        const done=function(){copyLabel.textContent='Copied';copyBtn.classList.add('is-copied');setTimeout(function(){copyLabel.textContent='Copy';copyBtn.classList.remove('is-copied');},1600);};
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(json.setupKey).then(done,function(){});
+      });
+      keyRow.appendChild(copyBtn);keyBox.appendChild(keyRow);setup.appendChild(keyBox);
+      mfaPanel.appendChild(setup);
     }
-    const label=document.createElement('label');label.htmlFor='mainMfaCode';label.textContent='Authentication Code';mfaPanel.appendChild(label);
-    const code=document.createElement('input');code.id='mainMfaCode';code.className='form-control';code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;
-    code.addEventListener('input',()=>{code.value=code.value.replace(/[^0-9]/g,'').slice(0,6);});mfaPanel.appendChild(code);
-    const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-link p-0 mt-2';cancel.textContent='Back to sign in';cancel.addEventListener('click',()=>{resetMfa();setStatus('','');});mfaPanel.appendChild(cancel);
+
+    const label=el('label',null,'Authentication Code');label.htmlFor='mainMfaCode';mfaPanel.appendChild(label);
+    const wrap=el('div','auth-input-wrap');
+    wrap.appendChild(icon('auth-input-icon',['M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z','M8 10V7a4 4 0 0 1 8 0v3','M12 14v3']));
+    const code=document.createElement('input');code.id='mainMfaCode';code.className='form-control auth-mfa-code';code.type='text';code.inputMode='numeric';code.autocomplete='one-time-code';code.maxLength=6;code.pattern='[0-9]{6}';code.required=true;code.placeholder='6-digit code';
+    code.addEventListener('input',()=>{code.value=code.value.replace(/[^0-9]/g,'').slice(0,6);});wrap.appendChild(code);mfaPanel.appendChild(wrap);
     form.insertBefore(mfaPanel,status);
+
+    // Back sits under the primary action as a quiet text link, not between the field and the CTA.
+    mfaBack=el('button','auth-mfa-back');mfaBack.type='button';
+    mfaBack.appendChild(icon('auth-mfa-back-icon',['M19 12H5','m11 6-6 6 6 6']));
+    mfaBack.appendChild(el('span',null,'Back to sign in'));
+    mfaBack.addEventListener('click',()=>{resetMfa();setStatus('','');});
+    btn.insertAdjacentElement('afterend',mfaBack);
+
     if(buttonLabel)buttonLabel.textContent='Verify & Sign in';
     setStatus('','');code.focus();
   }

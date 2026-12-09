@@ -6937,3 +6937,17 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
 Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Showing {count}/{max} columns": "已显示 {count}/{max} 列"
 });
+
+/* Login: Google Authenticator step (admin-login.js renderMfa). */
+Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
+  "Set up Google Authenticator": "设置 Google 身份验证器",
+  "Google Authenticator": "Google 身份验证器",
+  "Scan this QR code in Google Authenticator, or enter the setup key manually.": "请用 Google 身份验证器扫描此二维码，或手动输入设置密钥。",
+  "Enter the 6-digit code from Google Authenticator.": "请输入 Google 身份验证器中的 6 位验证码。",
+  "Setup key": "设置密钥",
+  "Copy setup key": "复制设置密钥",
+  "Authentication Code": "验证码",
+  "6-digit code": "6 位验证码",
+  "Verify & Sign in": "验证并登录",
+  "Back to sign in": "返回登录"
+});
