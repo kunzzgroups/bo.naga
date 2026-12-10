@@ -1,0 +1,112 @@
+/* Renew Report (main-renew-report.html).
+
+   The list is the Admin / Merchant list: .mad-panel, .mad-filter-bar, .mad-table, .mad-footer, with
+   their avatar, meta line and money classes, all styled by main-admin-detail-executive.css and the
+   Merchant light lock in main-merchant-detail-executive.css (this page carries
+   data-access-page="main_merchant_detail" for exactly that, like Auto Renew). This sheet only adds:
+     - the date range in the filter bar (the picker itself is the shared .ref-range-* one);
+     - a column guard: the admin sheet resizes and hides `.mad-table` cells by position for the ADMIN
+       list's columns at 1536 / 1400 / 1280px and stacks the table into cards below 992px. This table
+       has other columns, so it keeps its own (the same guard Auto Renew and Repayments Due need).
+   Every light rule has a dark twin at the end. */
+
+body.main-renew-report-page [hidden]{display:none!important}
+
+/* ---- Filter bar --------------------------------------------------------------------------- */
+html body.main-renew-report-page .rr-workspace .mad-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body.main-renew-report-page .rr-workspace .rr-date-field{flex:0 0 auto!important;width:250px!important;min-width:0!important;max-width:100%!important;margin:0!important}
+html body.main-renew-report-page .rr-workspace .rr-date-field .ref-range-trigger{width:100%!important}
+html body.main-renew-report-page .rr-workspace .rr-date-field #rrDateLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Search: a fixed width like the Merchant / Provider list search. bo-input-fill.css §5 forces
+   .bo-search-control to width:100% at this four-id step, so the width is set at the same step. */
+html:not(#bo-filter-standard-off):not(#bo-charcoal-off):not(#bo-input-fill-legacy):not(#bo-search-standard-off) body.main-renew-report-page .mad-filter-bar .bo-search-control{width:240px!important;max-width:100%!important;flex:0 0 auto!important}
+
+/* Merchant / Submit By: name only, no avatar (merchant id under the name) */
+body.main-renew-report-page .rr-table .rr-name{min-width:0}
+body.main-renew-report-page .rr-table .rr-name b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- Cells -------------------------------------------------------------------------------- */
+/* Date: the day only; hovering (or focusing) it shows the date with the submit time, in the same
+   dark tooltip as the row's icon buttons. */
+body.main-renew-report-page .rr-table td.rr-when{overflow:visible}
+body.main-renew-report-page .rr-table td.rr-when b.rr-day{position:relative;display:inline-block;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:default;outline:none;border-bottom:1px dashed transparent;transition:border-color .14s ease}
+body.main-renew-report-page .rr-table td.rr-when b.rr-day:hover,
+body.main-renew-report-page .rr-table td.rr-when b.rr-day:focus-visible{border-bottom-color:rgba(120,80,20,.45)}
+body.main-renew-report-page .rr-table td.rr-when b.rr-day::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);transform:translateY(4px);padding:6px 10px;border-radius:8px;background:#0F1F33;color:#fff;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,transform .14s ease,visibility .14s ease;z-index:40}
+body.main-renew-report-page .rr-table td.rr-when b.rr-day:hover::after,
+body.main-renew-report-page .rr-table td.rr-when b.rr-day:focus-visible::after{opacity:1;visibility:visible;transform:translateY(0)}
+body.main-renew-report-page .rr-table td.rr-period{white-space:nowrap;font-variant-numeric:tabular-nums}
+body.main-renew-report-page .rr-table .rr-arrow{color:#A8A29E;margin:0 4px}
+body.main-renew-report-page .rr-table .mad-money{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---- Checkbox column (the Auto Renew checkbox) ------------------------------------------ */
+body.main-renew-report-page .rr-check{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:0 auto;cursor:pointer;vertical-align:middle}
+body.main-renew-report-page .rr-check-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+body.main-renew-report-page .rr-check-input:disabled{cursor:not-allowed}
+body.main-renew-report-page .rr-check-box{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(120,80,20,.38);box-sizing:border-box;display:grid;place-items:center;transition:background-color .12s ease,border-color .12s ease}
+body.main-renew-report-page .rr-check-input:disabled + .rr-check-box{opacity:.35}
+body.main-renew-report-page .rr-check-input:checked + .rr-check-box,
+body.main-renew-report-page .rr-check-input:indeterminate + .rr-check-box{background:#D97706;border-color:#D97706}
+body.main-renew-report-page .rr-check-input:checked + .rr-check-box::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+body.main-renew-report-page .rr-check-input:indeterminate + .rr-check-box::after{content:"";width:9px;height:2px;background:#fff}
+body.main-renew-report-page .rr-check-input:focus-visible + .rr-check-box{box-shadow:0 0 0 3px rgba(217,119,6,.35)}
+/* beats the Merchant lock and bo-table-zebra (both !important at html:not([...]) step) */
+html body.main-admin-detail-page.main-renew-report-page[data-access-page] .rr-table.mad-table > tbody > tr.is-selected:nth-child(n) > td{background:#FCE9C8!important}
+
+/* ---- Row action: the Merchant list's icon button (geometry; its colours, the red delete tone
+   and the tooltip colour come from the main_merchant_detail lock) ---------------------------- */
+body.main-renew-report-page .mad-merchant-actions{display:inline-grid;grid-auto-flow:column;grid-auto-columns:40px;column-gap:4px;align-items:center;width:max-content;position:relative;z-index:1;overflow:visible}
+body.main-renew-report-page .mad-merchant-icon-btn{position:relative;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:var(--bo-placeholder);display:inline-grid;place-items:center;padding:0;cursor:pointer;font-size:15px;box-sizing:border-box;transition:background .16s var(--bo-ease),color .16s var(--bo-ease),transform .16s var(--bo-ease),box-shadow .16s var(--bo-ease)}
+body.main-renew-report-page .mad-merchant-icon-btn:hover{transform:translateY(-1px)}
+body.main-renew-report-page .mad-merchant-icon-btn:active{transform:translateY(0);box-shadow:none}
+body.main-renew-report-page .mad-merchant-icon-btn[data-tip]::after{content:attr(data-tip);position:absolute;right:0;bottom:calc(100% + 10px);transform:translateY(4px);padding:6px 10px;border-radius:8px;background:#0F1F33;color:#fff;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,transform .14s ease,visibility .14s ease;z-index:40}
+body.main-renew-report-page .mad-merchant-icon-btn[data-tip]:hover::after,
+body.main-renew-report-page .mad-merchant-icon-btn[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:translateY(0)}
+
+/* ---- Column guard ------------------------------------------------------------------------
+   checkbox | date | merchant | cycle | period | amount | submit by | delete by | action.
+   fixed widths measured from the widest content (date 118, cycle 88, period 214, amount 138,
+   submit by 130, delete by 140, action 88); the merchant column takes the rest. */
+html body.main-admin-detail-page.main-renew-report-page .rr-table{table-layout:fixed!important;width:100%!important;min-width:1180px!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table thead{display:table-header-group!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table tbody{display:table-row-group!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table tr{display:table-row!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table th,
+html body.main-admin-detail-page.main-renew-report-page .rr-table td{display:table-cell!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table td::before{content:none!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(1){width:52px!important;min-width:0!important;max-width:none!important;text-align:center!important;padding-left:16px!important;padding-right:4px!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(2){width:118px!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(3){width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(4){width:88px!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(5){width:214px!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(6){width:138px!important;min-width:0!important;max-width:none!important;text-align:right!important;padding-right:20px!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(7){width:130px!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(8){width:140px!important;min-width:0!important;max-width:none!important;text-align:left!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table :is(th,td):nth-child(9){width:88px!important;min-width:0!important;max-width:none!important;text-align:center!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table td.mad-empty{width:auto!important;text-align:center!important;padding-right:16px!important}
+html body.main-admin-detail-page.main-renew-report-page .rr-table .mad-merchant-actions{justify-content:center}
+
+/* ---- Deleted rows: kept in the report, greyed, struck amount; not selectable ---------------- */
+body.main-renew-report-page .rr-table tr.rr-is-deleted td:not(:nth-child(8)){opacity:.55}
+body.main-renew-report-page .rr-table tr.rr-is-deleted .mad-money{text-decoration:line-through}
+body.main-renew-report-page .rr-table .rr-deleted-by b{font-weight:700;color:#B42318;white-space:nowrap}
+body.main-renew-report-page .rr-table .rr-deleted-by .mad-user-meta{white-space:nowrap;font-variant-numeric:tabular-nums}
+body.main-renew-report-page .rr-table .rr-none{color:#A8A29E}
+body.main-renew-report-page .rr-table .rr-deleted-tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;background:#FEE2E2;color:#B91C1C;white-space:nowrap}
+
+/* ---- Dark ------------------------------------------------------------------------------ */
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table .rr-arrow{color:#78716C}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-check-box{border-color:rgba(255,255,255,.4)}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-check-input:checked + .rr-check-box,
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-check-input:indeterminate + .rr-check-box{background:#F59E0B;border-color:#F59E0B}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-check-input:checked + .rr-check-box::after{border-color:#18191C}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-check-input:indeterminate + .rr-check-box::after{background:#18191C}
+html[data-bo-theme="dark"] body.main-admin-detail-page.main-renew-report-page[data-access-page] .rr-table.mad-table > tbody > tr.is-selected:nth-child(n) > td{background:#4A3F2E!important}
+html[data-bo-theme="dark"] body.main-renew-report-page .mad-merchant-icon-btn{background:transparent;border:0}
+html[data-bo-theme="dark"] body.main-renew-report-page .mad-merchant-icon-btn[data-tip]::after{background:#40424E;color:#F5F5F4;border:1px solid rgba(245,158,11,.22);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table .rr-deleted-by b{color:#FDA29B}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table .rr-none{color:#78716C}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table .rr-deleted-tag{background:rgba(239,68,68,.14);color:#FCA5A5}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table td.rr-when b.rr-day:hover,
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table td.rr-when b.rr-day:focus-visible{border-bottom-color:rgba(245,158,11,.5)}
+html[data-bo-theme="dark"] body.main-renew-report-page .rr-table td.rr-when b.rr-day::after{background:#40424E;color:#F5F5F4;border:1px solid rgba(245,158,11,.22);box-shadow:0 12px 28px rgba(0,0,0,.5)}

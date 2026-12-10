@@ -7002,5 +7002,19 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Billing is not available on the server yet, so these fields cannot be saved.": "服务器暂不支持收费周期，这几栏目前无法保存。",
   "Fee per Cycle must be a valid non-negative amount.": "每期费用必须是不小于 0 的有效金额。",
   "Merchant created, but the billing cycle was not saved. Set it again from Edit Merchant.": "商户已创建，但收费周期没有保存，请到编辑商户里重新设置。",
-  "Billing cycle cannot be saved yet because the server does not support it. Undo the billing change to save the rest.": "服务器暂不支持收费周期，无法保存。请先撤回收费周期的修改，再保存其他内容。"
+  "Billing cycle cannot be saved yet because the server does not support it. Undo the billing change to save the rest.": "服务器暂不支持收费周期，无法保存。请先撤回收费周期的修改，再保存其他内容。",
+  "Renew Report": "续费报表",
+  "Submitted At": "提交时间",
+  "Period": "续费期间",
+  "Search merchant or submitter": "搜索商户或提交人",
+  "No renewals submitted in this period.": "这段时间没有提交的续费。",
+  "No renewals match your search.": "没有符合搜索的续费。",
+  "Loading renewals...": "正在加载续费...",
+  "Billing cycle": "收费周期",
+  "Submitted renewals": "已提交的续费",
+  "Delete Selected": "删除所选",
+  "Delete Renewal": "删除续费",
+  "Select all renewals": "全选续费",
+  "Submit By": "提交人",
+  "Delete By": "删除人"
 });
