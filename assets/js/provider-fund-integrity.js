@@ -2,7 +2,45 @@ document.addEventListener('DOMContentLoaded',function(){
   const $=id=>document.getElementById(id);const body=$('fundBody');if(!body)return;
   const fields=['id','brand_id','member_id','provider_code','reference_no','operation_type','status','phase','accounting_currency','amount','remote_amount','local_debit','local_credit','main_amount','bonus_amount','session_id','evidence_reference','reviewed_by','updated_at'];
   const endpoint=String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/player-provider-session';
-  let requestId=0,busy=false;
+  let requestId=0,busy=false,root=false,rows=[],hasMore=false,pageStack=[null];
+  const outcomes=new Map();
+  function rememberOutcome(id,message){outcomes.set(String(id),message);if(outcomes.size>500)outcomes.delete(outcomes.keys().next().value);}
+  const eligibleJournal=row=>row.journalRecoveryEligible===true||row.journalRecoveryEligible===1;
+  function setControls(){
+    $('fundRefresh').disabled=busy;for(const id of ['fundMember','fundReference','fundStatus'])$(id).disabled=busy;
+    $('fundRecoverPage').hidden=!root;
+    $('fundRecoverPage').disabled=busy||!root||!rows.some(eligibleJournal);
+    $('fundPrevious').disabled=busy||pageStack.length===1;
+    $('fundNext').disabled=busy||!hasMore;
+    $('fundPage').textContent='Page '+pageStack.length;
+    for(const el of body.querySelectorAll('button'))el.disabled=busy;
+  }
+  async function recoverJournal(row,reference){
+    const res=await fetch(endpoint+'/fund-integrity/recover/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify(root?{}:{referenceNo:reference})});
+    const json=await res.json();
+    if(!res.ok||json.status!=='success'||!['RESOLVED','COMMITTED','NOT_SENT'].includes(json.data?.status))throw new Error(json.message||'Recovery not confirmed; original order retained.');
+    return json.data;
+  }
+  async function runJournal(row){
+    if(busy||!eligibleJournal(row))return;
+    let reference=null;
+    if(!root){reference=window.prompt('Enter the exact original system order number: '+row.reference_no);if(reference==null)return;if(reference!==String(row.reference_no)){window.alert('Order reference does not match.');return;}}
+    busy=true;setControls();$('fundMessage').textContent='Recovering '+row.reference_no+'...';
+    try{const result=await recoverJournal(row,reference);rememberOutcome(row.id,result.status+' · '+result.phase);}
+    catch(e){rememberOutcome(row.id,e.message||'Recovery not confirmed. Check the original order.');window.alert(outcomes.get(String(row.id)));}
+    finally{busy=false;await load();$('fundMessage').textContent=row.reference_no+' · '+(outcomes.get(String(row.id))||'Recovery complete');}
+  }
+  async function recoverPage(){
+    if(busy||!root)return;
+    const candidates=rows.filter(eligibleJournal);if(!candidates.length)return;
+    if(!window.confirm('Recover '+candidates.length+' eligible orders on this page? Unproved orders remain protected.'))return;
+    busy=true;setControls();let completed=0,review=0;
+    try{for(let i=0;i<candidates.length;i++){
+      const row=candidates[i];$('fundMessage').textContent='Recovering '+(i+1)+' / '+candidates.length+' · '+row.reference_no;
+      try{const result=await recoverJournal(row,null);rememberOutcome(row.id,result.status+' · '+result.phase);completed++;}
+      catch(e){rememberOutcome(row.id,e.message||'Recovery not confirmed');review++;}
+    }}finally{busy=false;await load();window.alert('Recovery batch: '+completed+' completed, '+review+' retained for review. No unknown transfer was replayed.');}
+  }
   function eligible(row){return row.status==='REVIEW' && row.operation_type==='WITHDRAW' && ['WITHDRAW_DISPATCH','CONFIRMED_NO_DEBIT','NOT_DISPATCHED'].includes(row.phase) && row.remote_amount==null && Number(row.session_id)>0 && Number(row.local_credit||0)===0;}
   async function requeue(row,button){
     if(busy||!eligible(row))return;
@@ -17,22 +55,6 @@ document.addEventListener('DOMContentLoaded',function(){
       const json=await res.json();if(!res.ok||json.status!=='success')throw new Error(json.message||'Verified requeue refused. Check the order, session age and ledger.');
       window.alert('Verified session queued. No balance was manually credited. Refresh and verify the new withdrawal and ledger.');
     }catch(e){window.alert(e.message||'Verified requeue failed');}
-    finally{busy=false;button.disabled=false;await load();}
-  }
-  function depositEligible(row){return row.status==='REVIEW' && ['LAUNCH','DEPOSIT'].includes(row.operation_type) && row.phase==='DEPOSIT_DISPATCH' && row.remote_amount==null && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0;}
-  async function resolveNoCredit(row,button){
-    if(busy||!depositEligible(row))return;
-    const evidence=window.prompt('Enter independent provider confirmation ticket/order reference proving that this exact deposit was finally rejected and NOT credited. Do not enter credentials.');
-    if(evidence==null)return;
-    if(!/^[A-Za-z0-9_.:/-]{3,120}$/.test(evidence.trim())){window.alert('Invalid confirmation reference.');return;}
-    const exact=window.prompt('Only proceed if the provider independently confirms NO CREDIT and NO pending transaction/game for '+row.reference_no+' (brand '+row.brand_id+', member '+row.member_id+', provider '+row.provider_code+'). A zero balance or HTTP 200 alone is NOT evidence. Type the exact original reference to attest.');
-    if(exact!==String(row.reference_no))return;
-    busy=true;button.disabled=true;$('fundMessage').textContent='Checking verified deposit rejection...';
-    try{
-      const res=await fetch(endpoint+'/verified-no-credit/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify({confirmation:'NO_CREDIT_NO_PENDING_GAME',evidenceReference:evidence.trim(),referenceNo:exact})});
-      const json=await res.json();if(!res.ok||json.status!=='success')throw new Error(json.message||'Verified resolution refused. Reconcile original order, session and ledgers.');
-      window.alert('Verified rejected deposit resolved. No balance was credited or debited.');
-    }catch(e){window.alert(e.message||'Verified deposit resolution failed');}
     finally{busy=false;button.disabled=false;await load();}
   }
   function reversalEligible(row){return row.status==='REVIEW' && ['LAUNCH','DEPOSIT'].includes(row.operation_type) && ((row.phase==='DEPOSIT_DISPATCH'&&row.remote_amount==null)||(row.phase==='DEPOSIT_REMOTE_CONFIRMED'&&row.remote_amount!=null)) && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0 && Number(row.amount)>0;}
@@ -58,42 +80,44 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   function emergencyEligible(row){return row.status==='REVIEW' && row.operation_type==='LAUNCH' && row.phase==='DEPOSIT_REMOTE_CONFIRMED' && row.session_id==null && row.remote_amount!=null && Number(row.amount)>0 && Number(row.remote_amount)===Number(row.amount) && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0;}
   function orphanVerifyEligible(row){return emergencyEligible(row)||(row.status==='REVIEW' && row.operation_type==='LAUNCH' && row.phase==='LAUNCH_REVERSAL_DISPATCH' && row.session_id==null && row.remote_amount!=null && Number(row.amount)>0 && Number(row.remote_amount)===Number(row.amount) && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0);}
-  async function emergencyReverse(row,button){
-    if(busy||!emergencyEligible(row))return;
-    const username=window.prompt('Confirm the exact original provider player in the provider BO. Verify no active/pending game, no bet, no other funds or transfers. Type original player username.');
-    if(username==null||!username.trim()||username.trim().length>80)return;
-    const exact=window.prompt('Emergency reversal sends ONE withdrawal for the original locked '+row.amount+' '+row.accounting_currency+' to the operator. No member wallet credit: original debit was rolled back. A timeout remains REVIEW; never retry. Type '+row.reference_no+' to confirm the original player and no pending game.');
-    if(exact!==String(row.reference_no))return;
-    busy=true;button.disabled=true;$('fundMessage').textContent='Checking remote amount and attempting one guarded reversal...';
-    try{
-      const res=await fetch(endpoint+'/emergency-launch-reversal/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify({confirmation:'ORIGINAL_PLAYER_NO_PENDING_GAME_EXACT_AMOUNT',referenceNo:exact,providerUsername:username.trim(),amount:String(row.amount)})});
-      const json=await res.json();if(!res.ok||json.status!=='success'||json.data?.status!=='RESOLVED')throw new Error(json.message||'Reversal not confirmed. Keep REVIEW; do not retry.');
-      window.alert('Original provider funds reversed and journal resolved. No duplicate main/bonus credit. Reference: '+json.data.reversalReference);
-    }catch(e){window.alert(e.message||'Recovery uncertain; do not retry.');}
-    finally{busy=false;button.disabled=false;await load();}
-  }
-  function localReleaseEligible(row){return row.status==='REVIEW'&&row.operation_type==='WITHDRAW'&&row.phase==='WITHDRAW_LOCAL_READY'&&row.session_id==null&&Number(row.amount)>0&&row.remote_amount!=null&&Number(row.remote_amount)===Number(row.amount)&&row.local_credit!=null&&Number(row.local_credit)===0&&/^MANUAL-SHA256:[a-f0-9]{64}$/.test(String(row.evidence_reference||''));}
-  async function localRelease(row,button){
-    if(busy||!localReleaseEligible(row))return;
-    const exact=window.prompt('The original withdrawal was confirmed for '+row.amount+' '+row.accounting_currency+'. Post only this original amount to the member main wallet, using the original reference; NO new provider request. Type '+row.reference_no+' to confirm.');
-    if(exact!==String(row.reference_no))return;
-    busy=true;button.disabled=true;$('fundMessage').textContent='Completing original confirmed local return...';
-    try{
-      const res=await fetch(endpoint+'/release-confirmed-manual-withdrawal/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify({confirmation:'CONFIRMED_WITHDRAWAL_LOCAL_CREDIT_ONLY',referenceNo:exact,amount:String(row.amount)})});
-      const json=await res.json();if(!res.ok||json.status!=='success'||json.data?.status!=='COMMITTED')throw new Error(json.message||'Local release refused; retain REVIEW.');
-      window.alert('Original confirmed amount credited once. No provider withdrawal sent.');
-    }catch(e){window.alert(e.message||'Local release failed; retain REVIEW.');}
-    finally{busy=false;button.disabled=false;await load();}
+  function actionButton(text,handler,css='btn-outline-secondary'){
+    const b=document.createElement('button');b.type='button';b.className='btn btn-sm '+css+' ms-1';b.textContent=text;b.addEventListener('click',()=>handler(b));return b;
   }
   async function load(){const current=++requestId;$('fundMessage').textContent='Loading...';$('fundRefresh').disabled=true;
-    try{const q=new URLSearchParams({status:$('fundStatus').value,limit:'500'});if($('fundMember').value)q.set('memberId',$('fundMember').value);
+    try{
+      const q=new URLSearchParams({status:$('fundStatus').value,limit:'50'});
+      if($('fundMember').value)q.set('memberId',$('fundMember').value);
+      if($('fundReference').value.trim())q.set('referenceNo',$('fundReference').value.trim());
+      const before=pageStack[pageStack.length-1];if(before!=null)q.set('beforeId',String(before));
       const res=await fetch(endpoint+'/fund-integrity?'+q,{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
-      const json=await res.json();if(current!==requestId)return;if(!res.ok||json.status!=='success')throw new Error('Access denied or fund journal unavailable');
-      body.replaceChildren();for(const row of json.data||[]){const tr=document.createElement('tr');for(const key of fields){const td=document.createElement('td');td.textContent=row[key]==null?'—':String(row[key]);tr.append(td);}
-        const action=document.createElement('td');if(eligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-secondary';b.textContent='Verified requeue';b.addEventListener('click',()=>requeue(row,b));action.append(b);}else{if(depositEligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-secondary';b.textContent='Verified no credit';b.addEventListener('click',()=>resolveNoCredit(row,b));action.append(b);}if(reversalEligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-secondary ms-1';b.textContent='Verified external reversal';b.addEventListener('click',()=>resolveReversed(row,b));action.append(b);}if(orphanVerifyEligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-secondary ms-1';b.textContent='Verified failed-launch reversal';b.addEventListener('click',()=>resolveReversed(row,b,true));action.append(b);}if(emergencyEligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-danger ms-1';b.textContent='Emergency release (reverse)';b.addEventListener('click',()=>emergencyReverse(row,b));action.append(b);}if(localReleaseEligible(row)){const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline-success ms-1';b.textContent='Release confirmed funds';b.addEventListener('click',()=>localRelease(row,b));action.append(b);}if(!depositEligible(row)&&!reversalEligible(row)&&!orphanVerifyEligible(row)&&!emergencyEligible(row)&&!localReleaseEligible(row))action.textContent='—';}tr.append(action);body.append(tr);}
-      $('fundMessage').textContent=(json.data||[]).length+' records (maximum 500; filter by member for targeted review).';
-    }catch(e){if(current===requestId){body.replaceChildren();$('fundMessage').textContent=e.message||'Unable to load fund journal';}}
-    finally{if(current===requestId)$('fundRefresh').disabled=false;}
+      const json=await res.json();if(current!==requestId)return;if(!res.ok||json.status!=='success')throw new Error(json.message||'Access denied or fund journal unavailable');
+      root=json.root===true;rows=Array.isArray(json.data)?json.data:[];hasMore=json.hasMore===true;
+      body.replaceChildren();
+      for(const row of rows){
+        const tr=document.createElement('tr');for(const key of fields){const td=document.createElement('td');td.textContent=row[key]==null?'—':String(row[key]);tr.append(td);}
+        const action=document.createElement('td');
+        if(eligibleJournal(row))action.append(actionButton('Recover',()=>runJournal(row),'btn-outline-success'));
+        // Legacy external attestations remain ROOT-only, explicitly separate from
+        // automatic recovery. Never invent external proof from the system order.
+        if(root){
+          const more=document.createElement('details');more.className='d-inline-block ms-2';const summary=document.createElement('summary');summary.textContent='Manual evidence';more.append(summary);
+          if(eligible(row))more.append(actionButton('Verified requeue',b=>requeue(row,b)));
+          if(reversalEligible(row))more.append(actionButton('Verified external reversal',b=>resolveReversed(row,b)));
+          if(orphanVerifyEligible(row))more.append(actionButton('Verified failed-launch reversal',b=>resolveReversed(row,b,true)));
+          if(more.children.length>1)action.append(more);
+        }
+        const result=outcomes.get(String(row.id));if(result){const msg=document.createElement('div');msg.className='small text-secondary mt-1';msg.textContent=result;action.append(msg);}
+        if(!action.children.length)action.textContent='—';tr.append(action);body.append(tr);
+      }
+      $('fundMessage').textContent=rows.length+' records on this page. '+(root?'ROOT direct recovery enabled.':'Exact order confirmation required.');
+    }catch(e){if(current===requestId){rows=[];hasMore=false;root=false;body.replaceChildren();$('fundMessage').textContent=e.message||'Unable to load fund journal';}}
+    finally{if(current===requestId)setControls();}
   }
-  $('fundRefresh').addEventListener('click',load);$('fundStatus').addEventListener('change',load);load();
+  function reset(){if(busy)return;pageStack=[null];load();}
+  $('fundRefresh').addEventListener('click',reset);$('fundStatus').addEventListener('change',reset);
+  $('fundReference').addEventListener('keydown',e=>{if(e.key==='Enter')reset();});$('fundMember').addEventListener('keydown',e=>{if(e.key==='Enter')reset();});
+  $('fundRecoverPage').addEventListener('click',recoverPage);
+  $('fundPrevious').addEventListener('click',()=>{if(!busy&&pageStack.length>1){pageStack.pop();load();}});
+  $('fundNext').addEventListener('click',()=>{if(!busy&&hasMore&&rows.length){pageStack.push(rows[rows.length-1].id);load();}});
+  load();
 });
