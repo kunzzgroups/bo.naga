@@ -496,7 +496,7 @@
     }
     if(!rows.length){
       resetEvenFill();
-      tbody.innerHTML = '<tr><td colspan="9" class="mad-empty">No administrators found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="mad-empty">No administrators found.</td></tr>';
       syncSelectionUi();
       return;
     }
@@ -528,7 +528,8 @@
       const youBadge = current ? '<span class="mad-you">You</span>' : '';
       return '<tr class="mad-row' + (canDelete ? ' is-suspended-row' : '') + (current ? ' is-self' : '') + '">' +
         '<td data-label="Username"><div class="mad-user">' + selectHtml + '<span class="mad-avatar' + (current ? ' is-self' : '') + '">' + esc(initials(row)) + '</span><div class="mad-user-copy"><b>' + esc(row.displayName || row.username || '-') + '</b>' + youBadge + (email ? '<div class="mad-user-meta"><span class="mad-email">' + esc(email) + '</span></div>' : '') + '</div></div></td>' +
-        '<td data-label="Role"><span class="mad-role ' + roleTone(rn) + '">' + esc(rn) + '</span> ' + mfaBadge(row) + '</td>' +
+        '<td data-label="Role"><span class="mad-role ' + roleTone(rn) + '">' + esc(rn) + '</span></td>' +
+        '<td data-label="2FA">' + mfaBadge(row) + '</td>' +
         '<td data-label="Credit Balance">' + creditHtml + '</td>' +
         '<td class="mad-detail" data-label="Last Active">' + esc(relativeTime(lastActive(row))) + '</td>' +
         '<td data-label="Status">' + (protectedRoot
@@ -583,7 +584,7 @@
   }
   async function loadAdmins(){
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="9" class="mad-empty">Loading administrators...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="mad-empty">Loading administrators...</td></tr>';
     try{
       await ensureNativeCreditUnit();
       const json = await apiJson(BO_AUTH.adminListUrl(), { headers: { ...BO_AUTH.authHeader() } });
@@ -598,7 +599,7 @@
       currentPage = 1;
       if(pageNoEl) pageNoEl.innerHTML = pageButtons(1, 1);
       if(infoEl) infoEl.textContent = 'Showing 0 to 0 of 0 administrators';
-      tbody.innerHTML = '<tr><td colspan="9" class="mad-empty text-danger">' + esc(err.message || 'Load admin failed') + '</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="mad-empty text-danger">' + esc(err.message || 'Load admin failed') + '</td></tr>';
     }
   }
 

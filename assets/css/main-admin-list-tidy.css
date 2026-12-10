@@ -3,32 +3,35 @@
    main-admin-detail-executive.css sizes this table through a stack of breakpoint rules (1536 / 1400 /
    1280 / 1200px) that the Merchant list, Auto Renew and Renew Report share by class. Left alone, the
    Admin list showed:
-     - Role / 2FA: the two chips on one line for a short role ("Manager  2FA Enabled") and on two
-       lines for a long one ("Main Account" / "2FA Enabled");
+     - Role / 2FA in one column: the two chips on one line for a short role and on two lines for a
+       long one (now two columns, Role and 2FA, one chip each);
      - Actions: a three-column grid, so a fourth icon (Reset Authenticator) wrapped onto a second
        line and made that row taller;
      - header and cell alignments that disagreed (Last Active centred, Actions header centred over
        right-aligned icons).
    This sheet, linked last and scoped to this page alone (data-access-page="main_admin_detail" is
    only on this list; the Create / Edit pages have no .mad-table), gives every row the same shape:
-   the two chips always stacked, every action icon on one line in fixed slots that line up row to
-   row, every column aligned like its header, and columns that share the width.
+   Role and 2FA in their own columns, every action icon on one line, centred, every column aligned like its header, and columns that share the width.
    Desktop only: below 992px the list turns into cards (main-admin-detail-executive.css), untouched. */
 
 @media (min-width: 992px){
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table{table-layout:fixed!important;width:100%!important;min-width:1200px!important}
 
-  /* Column shares: actions fixed (room for five 34px icons: add credit, password, edit, reset
-     authenticator, delete), username takes the rest. */
+  /* Columns: Username | Role | 2FA | Credit Balance | Last Active | Status | Created By | Last Login |
+     Last Logout | Actions. Actions is fixed (room for five 34px icons: add credit, password, edit, reset
+     authenticator, delete); Username takes the rest. */
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(1){width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:20px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(2){width:12%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(3){width:10%!important;min-width:0!important;max-width:none!important;text-align:right!important;padding-left:12px!important;padding-right:16px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(4){width:10%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(5){width:9%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(6){width:8%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(7){width:8%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(8){width:8%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(9){width:212px!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:20px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(2){width:10.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(3){width:9.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(4){width:8.5%!important;min-width:0!important;max-width:none!important;text-align:right!important;padding-left:12px!important;padding-right:20px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(5){width:8.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(6){width:10%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(7){width:7%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(8){width:7.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(9){width:7.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(10){width:204px!important;min-width:0!important;max-width:none!important;text-align:center!important;padding-left:12px!important;padding-right:12px!important}
+  /* Headers on one line. bo-ui-standard.css forces header wrapping at three id steps; the table carries
+     its kill-switch id (bo-th-wrap-off-3) so this rule can keep them on one line. */
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th{white-space:nowrap!important}
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td.mad-empty{width:auto!important;text-align:center!important}
 
@@ -42,18 +45,22 @@
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Username"] .mad-user-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   /* Every row the same height, content centred in it. */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table tbody tr.mad-row > td{height:72px!important;vertical-align:middle!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table tbody tr.mad-row > td{height:64px!important;vertical-align:middle!important}
 
-  /* Role / 2FA: always two lines, role chip over the 2FA chip, both left-aligned. */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"]{white-space:normal!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-role,
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-status{display:flex!important;width:max-content!important;max-width:100%!important;margin:0!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-role + .mad-status{margin-top:5px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-role{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Role and 2FA: two columns, one chip each, on one line; a long role name is cut with "...". */
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(td[data-label="Role"],td[data-label="2FA"]){white-space:nowrap!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(td[data-label="Role"],td[data-label="2FA"]) > :is(.mad-role,.mad-status){display:inline-flex!important;white-space:nowrap!important;max-width:100%!important;margin:0!important;vertical-align:middle}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-role{display:inline-block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* Actions: one line, fixed 34px slots from the left, so +, key and pencil sit in the same place on
-     every row and a fourth icon (Reset Authenticator / Delete) takes the next slot instead of
-     wrapping. */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:start!important;align-items:center!important;width:auto!important;flex-wrap:nowrap!important}
+  /* Actions: centred under the header, all icons on one line (a fourth or fifth icon, Reset
+     Authenticator / Delete, joins the line instead of wrapping). */
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:center!important;align-items:center!important;width:auto!important;flex-wrap:nowrap!important}
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions > .mad-icon-btn{width:34px!important;height:34px!important;margin:0!important}
 }
+
+/* All widths: the older sheet aligns columns by position (3 = Credit Balance, 4 = Last Active, 9 = Actions).
+   With 2FA now column 3, align every column by what it holds instead, header and cells alike. */
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(3),td[data-label="2FA"]),
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(5),td[data-label="Last Active"]){text-align:left!important}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(4),td[data-label="Credit Balance"]){text-align:right!important}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(10),td[data-label="Actions"]){text-align:center!important}
