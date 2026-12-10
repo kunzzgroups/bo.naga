@@ -6973,5 +6973,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "In {n} days": "还有 {n} 天",
   "Billing is not available on the server yet, so these fields cannot be saved.": "服务器暂不支持收费周期，这几栏目前无法保存。",
   "Fee per Cycle must be a valid non-negative amount.": "每期费用必须是不小于 0 的有效金额。",
-  "Merchant created, but the billing cycle was not saved. Set it again from Edit Merchant.": "商户已创建，但收费周期没有保存，请到编辑商户里重新设置。"
+  "Merchant created, but the billing cycle was not saved. Set it again from Edit Merchant.": "商户已创建，但收费周期没有保存，请到编辑商户里重新设置。",
+  "Billing cycle cannot be saved yet because the server does not support it. Undo the billing change to save the rest.": "服务器暂不支持收费周期，无法保存。请先撤回收费周期的修改，再保存其他内容。"
 });

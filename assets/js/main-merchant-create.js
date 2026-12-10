@@ -304,6 +304,8 @@
  }
  function billingPayload(){return {billingStartDate:$('merchantBillingStart')?.value||null,billingCycle:$('merchantBillingCycle')?.value||'MONTHLY',billingFee:Number($('merchantBillingFee')?.value||0)};}
  ['merchantBillingStart','merchantBillingCycle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderBilling);el.addEventListener('change',renderBilling);}});
+ // A click anywhere in the date box opens the calendar, not only on its small icon.
+ $('merchantBillingStart')?.addEventListener('click',e=>{try{e.currentTarget.showPicker();}catch(x){}});
  renderBilling();
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';
