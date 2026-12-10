@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded',function(){
           if(orphanVerifyEligible(row))more.append(actionButton('Verified failed-launch reversal',b=>resolveReversed(row,b,true)));
           if(more.children.length>1)action.append(more);
         }
-        const result=outcomes.get(String(row.id));if(result){const msg=document.createElement('div');msg.className='small text-secondary mt-1';msg.textContent=result;action.append(msg);}
+        const result=row.last_recovery_reason||outcomes.get(String(row.id));if(result){const msg=document.createElement('div');msg.className='small text-secondary mt-1';msg.textContent=result;action.append(msg);if(row.last_recovery_at){const time=document.createElement('div');time.className='small text-secondary';time.textContent='Last check: '+String(row.last_recovery_at);action.append(time);}}
         if(!action.children.length)action.textContent='—';tr.append(action);body.append(tr);
       }
       $('fundMessage').textContent=rows.length+' records on this page. '+(root?'ROOT direct recovery enabled.':'Exact order confirmation required.');
