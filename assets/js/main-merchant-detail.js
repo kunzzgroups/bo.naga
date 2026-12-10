@@ -1300,11 +1300,16 @@
  }
  /* Billing Cycle: the merchant's recurring fee. It has its own endpoint, like Feature Access,
     so a server without it leaves the merchant save untouched:
-    GET/POST /admin/merchants/{id}/billing  {billingStartDate:'YYYY-MM-DD'|null, billingCycle:'MONTHLY'|'FIRST_OF_MONTH', billingFee:number}.
+    GET/POST /admin/merchants/{id}/billing  {billingStartDate:'YYYY-MM-DD'|null, billingCycle:'MONTHLY'|'FIRST_OF_MONTH'|'QUARTERLY'|'YEARLY', billingFee:number|null}.
     Monthly: every due date is counted from the start date itself and clamped to the month's last day:
     a 31 Jan start bills 28 Feb, then 31 Mar (adding a month to the previous due date would drift).
-    1st Of Month: due on the 1st of every month, from the first 1st on or after the start date. */
- const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH'];
+    1st Of Month: due on the 1st of every month, from the first 1st on or after the start date.
+    Quarterly / Yearly: every 3 / 12 months from the start date, clamped the same way. */
+ const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH','QUARTERLY','YEARLY'];
+ // Months between due dates. Quarterly / Yearly count from the start date like Monthly (31 Jan → 30 Apr → 31 Jul).
+ const BILLING_STEP={MONTHLY:1,FIRST_OF_MONTH:1,QUARTERLY:3,YEARLY:12};
+ // Which default price (Merchants list → Monthly Price) a merchant on each cycle pays when its fee is empty.
+ const BILLING_DEFAULT_KEY={MONTHLY:'price',FIRST_OF_MONTH:'price',QUARTERLY:'quarterlyPrice',YEARLY:'yearlyPrice'};
  let billingSupported=false, initialBillingSnapshot='';
  const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
  function billingDue(start,cycle){
@@ -1312,8 +1317,9 @@
   let y=+m[1],mo=+m[2]-1,day=+m[3];
   // 1st Of Month: bills on the 1st; a start that is not the 1st first bills on the next month's 1st.
   if(cycle==='FIRST_OF_MONTH'){if(day!==1)mo++;day=1;}
+  const step=BILLING_STEP[cycle]||1;
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const at=k=>{const t=mo+k,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
   let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
   const p=n=>String(n).padStart(2,'0');
   return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
@@ -1409,16 +1415,19 @@
   return {set};
  }
  const billingDate=setupBillingDate(renderBilling);
- $('madBillingCycle')?.addEventListener('change',renderBilling);
+ $('madBillingCycle')?.addEventListener('change',()=>{renderBilling();renderMonthlyPriceCap();});
 
- /* Monthly Price (list toolbar → modal): the default fee every merchant pays each month,
-    always in MYR (the only currency billed). A merchant whose Fee per Cycle is empty pays it; one
-    with its own fee is listed under Custom Prices and can be put back on the default.
+ /* Monthly Price (list toolbar → modal): the default fee every merchant pays, one per billing
+    cycle (month / quarter / year), always in MYR (the only currency billed). A merchant whose Fee per
+    Cycle is empty pays the default for its cycle (Monthly and 1st Of Month both pay the monthly one);
+    one with its own fee is listed under Custom Prices and can be put back on the default.
     A new price applies on save: a merchant who has not paid yet pays the new price, a merchant who
     has already paid pays it from the next payment.
-    GET  /admin/merchants/monthly-price → {price, overrides:[{merchantId,code,name,fee}],
-                                           history:[{changedAt,changedBy,oldPrice,newPrice}]}
-    POST /admin/merchants/monthly-price {price} → the same shape
+    GET  /admin/merchants/monthly-price → {price, quarterlyPrice, yearlyPrice,
+                                           overrides:[{merchantId,code,name,cycle,fee}],
+                                           history:[{changedAt,changedBy,cycle,oldPrice,newPrice}]}
+         (price is the monthly one; a missing cycle means MONTHLY)
+    POST /admin/merchants/monthly-price {price, quarterlyPrice, yearlyPrice} → the same shape
     POST /admin/merchants/{id}/monthly-price/reset → that merchant pays the default again.
     Without the endpoint the modal still opens, says so, and cannot save. */
  const MP_PATH='/admin/merchants/monthly-price';
@@ -1426,13 +1435,19 @@
  // Fixed "10 Sep 2026" form: the browser's en-GB short month gives "Sept", which the Chinese date translation does not match.
  const MP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const mpDay=v=>{const d=parseDate(v);return d?String(d.getDate()).padStart(2,'0')+' '+MP_MON[d.getMonth()]+' '+d.getFullYear():'-';};
- const mpPriceText=()=>mp&&mp.price!=null&&mp.price!==''&&Number.isFinite(Number(mp.price))?'MYR '+money(mp.price):'';
+ const MP_FIELDS=[{key:'price',input:'madMonthlyPriceInput'},{key:'quarterlyPrice',input:'madQuarterlyPriceInput'},{key:'yearlyPrice',input:'madYearlyPriceInput'}];
+ const MP_UNIT={MONTHLY:'/ month',FIRST_OF_MONTH:'/ month',QUARTERLY:'/ quarter',YEARLY:'/ year'};
+ const MP_CYCLE_NAME={MONTHLY:'Monthly',FIRST_OF_MONTH:'1st Of Month',QUARTERLY:'Quarterly',YEARLY:'Yearly'};
+ const mpCycle=c=>MP_UNIT[String(c||'').toUpperCase()]?String(c).toUpperCase():'MONTHLY';
+ const mpNum=v=>v!=null&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
+ const mpPriceText=(key='price')=>{const n=mpNum(mp?.[key]);return n==null?'':'MYR '+money(n);};
  function mpStatus(msg,type){const el=$('madMonthlyPriceStatus');if(!el)return;el.textContent=msg?billingTr(msg):'';el.className='mad-mp-status'+(type?' is-'+type:'');}
  function renderMonthlyPriceCap(){
   const t=mpPriceText(),cap=$('madMonthlyPriceCap');
   if(cap){cap.hidden=!t;cap.textContent=t;}
-  const fee=$('madBillingFee');
-  if(fee)fee.placeholder=t?billingTr('Default ({price})').replace('{price}',t):billingTr('Default price');
+  // The edit form's Fee per Cycle shows the default for the cycle chosen there.
+  const fee=$('madBillingFee'),d=mpPriceText(BILLING_DEFAULT_KEY[$('madBillingCycle')?.value]||'price');
+  if(fee)fee.placeholder=d?billingTr('Default ({price})').replace('{price}',d):billingTr('Default price');
  }
  function renderMonthlyPriceCustom(){
   const list=$('madMonthlyPriceCustomList'),count=$('madMonthlyPriceCustomCount');if(!list)return;
@@ -1440,17 +1455,16 @@
   if(count)count.textContent=String(custom.length);
   list.innerHTML=custom.length?custom.map(o=>{
    const code=o.code||o.name||('#'+o.merchantId),name=o.name&&o.name!==code?o.name:'';
-   return `<div class="mad-mp-row"><span class="mad-mp-who"><b>${esc(code)}</b>${name?`<small>${esc(name)}</small>`:''}</span><span class="mad-mp-amt">MYR ${esc(money(o.fee))}</span><button type="button" class="mad-mp-reset" data-mad-mp-reset="${esc(o.merchantId)}">${esc(billingTr('Use Default'))}</button></div>`;
+   return `<div class="mad-mp-row"><span class="mad-mp-who"><b>${esc(code)}</b>${name?`<small>${esc(name)}</small>`:''}</span><span class="mad-mp-amt">MYR ${esc(money(o.fee))} <small>${esc(billingTr(MP_UNIT[mpCycle(o.cycle)]))}</small></span><button type="button" class="mad-mp-reset" data-mad-mp-reset="${esc(o.merchantId)}">${esc(billingTr('Use Default'))}</button></div>`;
   }).join(''):`<p class="mad-mp-empty">${esc(billingTr(mpSupported?'Every merchant pays the default price.':'Not available yet.'))}</p>`;
  }
  function renderMonthlyPriceModal(){
-  const input=$('madMonthlyPriceInput');
-  if(input)input.value=mp&&mp.price!=null&&mp.price!==''&&Number.isFinite(Number(mp.price))?Number(mp.price).toFixed(2):'';
+  MP_FIELDS.forEach(f=>{const input=$(f.input),n=mpNum(mp?.[f.key]);if(input)input.value=n==null?'':n.toFixed(2);});
   renderMonthlyPriceCustom();
   const hist=$('madMonthlyPriceHistory');
   if(hist){
    const rowsH=Array.isArray(mp?.history)?mp.history:[];
-   hist.innerHTML=rowsH.length?rowsH.map(h=>`<li><span class="mad-mp-when"><b>${esc(mpDay(h.changedAt))}</b><small>${esc(h.changedBy||'-')}</small></span><span class="mad-mp-change">${h.oldPrice==null||h.oldPrice===''?esc(billingTr('First set'))+' ':'MYR '+esc(money(h.oldPrice))+' → '}<b>MYR ${esc(money(h.newPrice))}</b></span></li>`).join(''):`<li class="mad-mp-empty">${esc(billingTr(mpSupported?'No changes yet.':'Not available yet.'))}</li>`;
+   hist.innerHTML=rowsH.length?rowsH.map(h=>`<li><span class="mad-mp-when"><b>${esc(mpDay(h.changedAt))} <span class="mad-mp-cyc">${esc(billingTr(MP_CYCLE_NAME[mpCycle(h.cycle)]))}</span></b><small>${esc(h.changedBy||'-')}</small></span><span class="mad-mp-change">${h.oldPrice==null||h.oldPrice===''?esc(billingTr('First set'))+' ':'MYR '+esc(money(h.oldPrice))+' → '}<b>MYR ${esc(money(h.newPrice))}</b></span></li>`).join(''):`<li class="mad-mp-empty">${esc(billingTr(mpSupported?'No changes yet.':'Not available yet.'))}</li>`;
   }
   const note=$('madMonthlyPriceNote');
   if(note){note.hidden=mpSupported;note.textContent=mpSupported?'':billingTr('Monthly Price is not available on the server yet, so it cannot be saved.');}
@@ -1476,12 +1490,17 @@
  }
  async function saveMonthlyPrice(){
   if(mpBusy||!mpSupported)return;
-  const raw=String($('madMonthlyPriceInput')?.value??'').trim(),price=Number(raw);
-  if(raw===''||!Number.isFinite(price)||price<0){mpStatus('Enter a valid non-negative price.','error');$('madMonthlyPriceInput')?.focus();return;}
+  // All three are required: every cycle needs a default for merchants without their own fee.
+  const body={};
+  for(const f of MP_FIELDS){
+   const raw=String($(f.input)?.value??'').trim(),n=Number(raw);
+   if(raw===''||!Number.isFinite(n)||n<0){mpStatus('Enter a valid non-negative price.','error');$(f.input)?.focus();return;}
+   body[f.key]=Math.round(n*100)/100;
+  }
   mpBusy=true;const save=$('madMonthlyPriceSave');if(save)save.disabled=true;mpStatus('Saving...');
   try{
-   const d=await api(MP_PATH,{method:'POST',headers:hdr(),body:JSON.stringify({price:Math.round(price*100)/100})});
-   mp=d&&typeof d==='object'?d:Object.assign({},mp,{price});
+   const d=await api(MP_PATH,{method:'POST',headers:hdr(),body:JSON.stringify(body)});
+   mp=d&&typeof d==='object'?d:Object.assign({},mp,body);
    renderMonthlyPriceCap();mpBusy=false;closeMonthlyPrice();
   }catch(e){mpStatus(e.message,'error');}
   finally{mpBusy=false;if(save)save.disabled=!mpSupported;}
@@ -1500,7 +1519,7 @@
  }
  $('madMonthlyPriceBtn')?.addEventListener('click',openMonthlyPrice);
  $('madMonthlyPriceSave')?.addEventListener('click',saveMonthlyPrice);
- $('madMonthlyPriceInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveMonthlyPrice();}});
+ MP_FIELDS.forEach(f=>$(f.input)?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveMonthlyPrice();}}));
  $('madMonthlyPriceModal')?.addEventListener('click',e=>{
   const reset=e.target.closest('[data-mad-mp-reset]');if(reset){resetMonthlyPriceCustom(reset);return;}
   // Close on the X / Cancel, or a click on the dimmed area outside the panel.

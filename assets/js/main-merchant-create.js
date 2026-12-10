@@ -285,17 +285,23 @@
  /* Billing Cycle (same rule as the Edit Merchant page). Monthly: every due date is counted from the
     start date itself and clamped to the month's last day, so a 31 Jan start bills 28 Feb, then 31 Mar.
     1st Of Month: due on the 1st of every month, from the first 1st on or after the start date.
+    Quarterly / Yearly: every 3 / 12 months from the start date, clamped the same way.
     Saved after the merchant exists, through POST /admin/merchants/{id}/billing; a server without
     that endpoint still creates the merchant and says the billing cycle was not saved. */
- const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH'];
+ const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH','QUARTERLY','YEARLY'];
+ // Months between due dates. Quarterly / Yearly count from the start date like Monthly (31 Jan → 30 Apr → 31 Jul).
+ const BILLING_STEP={MONTHLY:1,FIRST_OF_MONTH:1,QUARTERLY:3,YEARLY:12};
+ // Which default price (Merchants list → Monthly Price) a merchant on each cycle pays when its fee is empty.
+ const BILLING_DEFAULT_KEY={MONTHLY:'price',FIRST_OF_MONTH:'price',QUARTERLY:'quarterlyPrice',YEARLY:'yearlyPrice'};
  const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
  function billingDue(start,cycle){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(start||''));if(!m)return null;
   let y=+m[1],mo=+m[2]-1,day=+m[3];
   // 1st Of Month: bills on the 1st; a start that is not the 1st first bills on the next month's 1st.
   if(cycle==='FIRST_OF_MONTH'){if(day!==1)mo++;day=1;}
+  const step=BILLING_STEP[cycle]||1;
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const at=k=>{const t=mo+k,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
   let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
   const p=n=>String(n).padStart(2,'0');
   return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
@@ -373,11 +379,15 @@
  setupBillingDate(renderBilling);
  // Show the default Monthly Price (Merchants list → Monthly Price) as the fee placeholder; an
  // empty fee pays it. A server without that endpoint leaves the plain "Default price" hint.
- api('/admin/merchants/monthly-price',{headers:hdr()}).then(d=>{
-  const fee=$('merchantBillingFee'),n=Number(d?.price);
-  if(fee&&d&&d.price!=null&&d.price!==''&&Number.isFinite(n))fee.placeholder=billingTr('Default ({price})').replace('{price}','MYR '+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
- }).catch(()=>{});
- $('merchantBillingCycle')?.addEventListener('change',renderBilling);
+ // The placeholder follows the chosen cycle: Quarterly shows the quarterly default, and so on.
+ let billingDefaults=null;
+ function renderBillingFeeDefault(){
+  const fee=$('merchantBillingFee');if(!fee)return;
+  const v=billingDefaults?.[BILLING_DEFAULT_KEY[$('merchantBillingCycle')?.value]||'price'],n=Number(v);
+  fee.placeholder=v!=null&&v!==''&&Number.isFinite(n)?billingTr('Default ({price})').replace('{price}','MYR '+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})):billingTr('Default price');
+ }
+ api('/admin/merchants/monthly-price',{headers:hdr()}).then(d=>{billingDefaults=d&&typeof d==='object'?d:null;renderBillingFeeDefault();}).catch(()=>{});
+ $('merchantBillingCycle')?.addEventListener('change',()=>{renderBilling();renderBillingFeeDefault();});
  renderBilling();
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';

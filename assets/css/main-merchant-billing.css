@@ -300,7 +300,8 @@ html body .mad-mp-btn .mad-mp-cap:not([hidden]){
    .modal-clean.mad-modal, as for Add Currency; only the size and the inside are set here. */
 html body .mad-mp-modal .mad-mp-panel{width:min(860px,calc(100vw - 32px))!important;max-width:none}
 /* Two columns: default price + custom prices on the left, price history on the right. */
-.mad-mp-cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+/* Left column is a fixed 360px (prices + custom list need no more); the history takes the rest. */
+.mad-mp-cols{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
 .mad-mp-col{display:flex;flex-direction:column;gap:20px;min-width:0}
 .mad-mp-col-side{align-self:stretch;padding-left:24px;border-left:1px solid #EADCC8}
 .mad-mp-col-side .mad-mp-history{max-height:340px}
@@ -312,7 +313,11 @@ html body .mad-mp-modal .mad-mp-body{display:flex;flex-direction:column;gap:20px
 .mad-mp-sect{display:flex;flex-direction:column;gap:12px}
 .mad-mp-sect h3{display:flex;align-items:center;gap:8px;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#78716C}
 .mad-mp-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(217,119,6,.12);color:#B45309;font-size:11px;letter-spacing:0}
+.mad-mp-fields{display:flex;flex-direction:column;gap:12px}
 .mad-mp-field{display:flex;flex-direction:column;gap:8px;margin:0}
+/* Cycle tag in Price History, and the cycle unit after a custom price. */
+.mad-mp-cyc{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(217,119,6,.12);color:#B45309;font-size:10.5px;font-weight:800;vertical-align:1px}
+.mad-mp-amt small{color:#78716C;font-size:11px;font-weight:700}
 .mad-mp-label{font-size:12.5px;font-weight:700;color:#27272A}
 .mad-mp-group{display:flex;height:44px;border:1px solid #DCC9A8;border-radius:10px;background:#FFF8EB;overflow:hidden}
 .mad-mp-group:focus-within{border-color:#D97706;box-shadow:0 0 0 3px rgba(217,119,6,.16)}
@@ -371,7 +376,9 @@ html[data-bo-theme="dark"] .mad-mp-change small,
 html[data-bo-theme="dark"] .mad-mp-empty,
 html[data-bo-theme="dark"] .mad-mp-status{color:#A1A1AA}
 html[data-bo-theme="dark"] .mad-mp-change{color:#D6D3D1}
-html[data-bo-theme="dark"] .mad-mp-count{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] .mad-mp-count,
+html[data-bo-theme="dark"] .mad-mp-cyc{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] .mad-mp-amt small{color:#A1A1AA}
 html[data-bo-theme="dark"] .mad-mp-group{border-color:rgba(255,255,255,.12);background:#2A2C36}
 html[data-bo-theme="dark"] .mad-mp-group:focus-within{border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
 html[data-bo-theme="dark"] .mad-mp-addon{border-color:rgba(255,255,255,.12);background:#30323C;color:#A1A1AA}
