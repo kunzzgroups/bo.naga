@@ -290,3 +290,43 @@ html[data-bo-theme="dark"] .main-side-account-role{color:#F59E0B}
    flashed next to the new rail card. Hidden from the first paint, like the rail's old title above; the script still finds and moves the node (display:none
    does not hide it from querySelector), and the pending-operation counters that share the host are not touched. Once moved the chip is no longer inside the topbar. */
 html[data-bo-shell="main"] .report-topbar [data-bo-profile] .bo-account-link{display:none!important;}
+
+/* ONE RAIL ON EVERY MAIN PAGE. Measured across all 46 Main pages with the same account, the rail came in four slightly different
+   builds, so it grew or shrank by a pixel or two on every page change (owner: 在切换sidebar的时候 ... 不会有在切换的时候出现尺寸变大一点或者缩小一点):
+     - brand row side padding 14px on 11 pages (accounting, reports, profile...) against 16px on 39 - card 2px left and 4px wider, toggle 2px right;
+     - the nav list 10px 10px 8px / gap 4px on 8 pages (dashboard, roles...) against 12px 10px 10px / gap 3px on 42 - rows 2px higher, 1px further apart;
+     - row padding 11px top/bottom on 9 pages against 10px on 33;
+     - the account name tracked -0.2px on 26 pages and normal on 24.
+   The majority value of each is restated here, the sheet every Main page loads. BO files opened by a MAIN account are meant to get the same values from the
+   `.main-rail-brand` block in assets/css/bo-shell.css (the BO shell's metrics may only live there; not done yet - Main pages first). Row and brand padding are expanded-rail only
+   (the collapsed rail centres its icons its own way); the list spacing and the collapsed footer's sides hold in both states. */
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-brand{
+  padding-left:16px!important;
+  padding-right:16px!important;
+}
+html[data-bo-shell="main"] body.report-body .report-shell .report-sidebar .report-nav{
+  padding:12px 10px 10px!important;
+  gap:3px!important;
+}
+/* Collapsed rail: the account footer's sides were 8px on 5 pages (dashboard, roles...) and 10px on 40, so the collapsed Logout
+   (and the account card stacked above it) was 4px wider there. Sides only - its height stays the per-page value bo-ui-standard.css
+   pins to meet the page's sticky action bar. */
+html[data-bo-shell="main"] body.report-body.sidebar-mini .report-shell .report-sidebar .bo-sidebar-account-footer{
+  padding-left:10px!important;
+  padding-right:10px!important;
+}
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav > a,
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav .nav-group-btn{
+  padding:10px 4px 10px 12px!important;
+  min-height:42px!important;
+  line-height:16.8px!important;
+}
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav > a > span,
+html[data-bo-shell="main"] body.report-body:not(.sidebar-mini) .report-shell .report-sidebar .report-nav .nav-group-btn > span{
+  line-height:16.8px!important;
+  /* bo-charcoal-shell.css set the labels 900 / -0.14px on the 14 Main pages that load it; the other 31 draw 800 / normal. */
+  font-size:14px!important;
+  font-weight:800!important;
+  letter-spacing:normal!important;
+}
+html[data-bo-shell="main"] .main-rail-brand .main-side-account-link .main-side-account-name{letter-spacing:-0.2px!important;}

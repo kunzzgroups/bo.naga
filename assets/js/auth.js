@@ -2228,7 +2228,7 @@
       if(!mainPortal && !isMainAccount && !/^main[-_]/i.test(file) && file !== 'menu-permission') return;
       var css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = 'assets/css/main-sidebar-account.css?v=3af600d1';
+      css.href = 'assets/css/main-sidebar-account.css?v=23deb8c6';
       /* The card's script runs only once its sheet has arrived. Both were requested at once, and
          the script often won the race, so on BO pages a MAIN account saw the card mounted bare
          for a moment - a blue underlined "Jie KeMain Account" in the rail header - before the
