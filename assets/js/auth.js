@@ -2243,6 +2243,11 @@
       };
       css.onload = mountJs;
       css.onerror = mountJs;
+      /* The card lives in the rail, which survives a page swap, so its sheet must too. Without
+         this mark bo-spa.js seed() tracks the injected link as a sheet of the page it was found on
+         and convergeSheets() disables it on the next swap to a BO page that does not link it -
+         leaving the card bare (blue underlined "Jie KeMain Account") until a full reload. */
+      css.setAttribute('data-bo-keep', '');
       (document.head || document.documentElement).appendChild(css);
     }catch(e){}
   })();
