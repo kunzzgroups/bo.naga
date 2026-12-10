@@ -267,15 +267,21 @@ html:not(#bo-charcoal-off) body.sidebar-mini .report-shell .report-sidebar .repo
    account card (main portal host, main-* page, or a MAIN account), so the Main rows' own
    metrics are restated here under that marker: expanded 10px 4px 10px 12px with a 22px line
    (42px row, label at x=22), collapsed 10px 12px (42px row, icon at x=25). BO accounts never get
-   the marker and keep the BO rows. */
+   the marker and keep the BO rows.
+   The row height is restated too: bo-ui-standard.css gives group rows (`.nav-group .nav-group-btn`)
+   min-height:44px, so on a BO page a MAIN account's single-page rows were 42px and its group rows
+   44px - uneven spacing the owner pointed at on index.html (5,6,7号的sidebar尺寸和其他的不一致).
+   Main's own pages draw every row at 42px. */
 html:not(#bo-charcoal-off):not(#bo-main-rail) body.report-body:not(.sidebar-mini):has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav > a,
 html:not(#bo-charcoal-off):not(#bo-main-rail) body.report-body:not(.sidebar-mini):has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav .nav-group-btn{
   padding:10px 4px 10px 12px!important;
   line-height:22px!important;
+  min-height:42px!important;
 }
 html:not(#bo-charcoal-off):not(#bo-main-rail) body.sidebar-mini:has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav > a,
 html:not(#bo-charcoal-off):not(#bo-main-rail) body.sidebar-mini:has(.report-brand.main-rail-brand) .report-shell .report-sidebar .report-nav .nav-group-btn{
   padding:10px 12px!important;
+  min-height:42px!important;
 }
 
 /* 0e. Logout block. The wallet family pads the sidebar footer 10px 10px 12px, which
