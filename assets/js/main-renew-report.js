@@ -112,7 +112,6 @@
   const state = {
     selected: new Set(),
     rows: [],
-    cycle: 'all',
     query: '',
     page: 1,
     autoPageSize: null,
@@ -124,8 +123,7 @@
     if (!q) return true;
     return `${row.merchantName} ${row.merchantId} ${row.submittedBy} ${row.deletedBy || ''} ${row.id}`.toLowerCase().includes(q);
   }
-  const inCycle = (row, cycle) => cycle === 'all' || row.cycle === cycle;
-  const filteredRows = () => state.rows.filter((x) => inCycle(x, state.cycle) && matchesQuery(x));
+  const filteredRows = () => state.rows.filter(matchesQuery);
   const isDeleted = (row) => !!row.deletedBy;
   const sum = (rows) => rows.filter((x) => !isDeleted(x)).reduce((a, x) => a + Number(x.amount || 0), 0);
 
@@ -175,25 +173,9 @@
     return html;
   }
 
-  function renderCounts() {
-    const searched = state.rows.filter(matchesQuery);
-    document.querySelectorAll('[data-rr-count]').forEach((el) => {
-      const c = el.getAttribute('data-rr-count');
-      el.textContent = String(searched.filter((x) => inCycle(x, c)).length);
-    });
-    document.querySelectorAll('[data-rr-cycle]').forEach((btn) => {
-      const on = btn.getAttribute('data-rr-cycle') === state.cycle;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', String(on));
-      btn.querySelector('.mad-pill-count')?.classList.toggle('is-active-count', on);
-    });
-  }
-
   function renderRows() {
     const body = $('rrRows');
     if (!body) return;
-    renderCounts();
-
     const rows = filteredRows();
     const size = resolvePageSize();
     const pages = Math.max(1, Math.ceil(rows.length / size));
@@ -243,7 +225,7 @@
 
   /* The select-all box covers the rows on this page; the Delete button counts every selected row. */
   function renderSelection(slice) {
-    /* a row hidden by the cycle pill or the search is dropped from the selection, so Delete never
+    /* a row hidden by the search is dropped from the selection, so Delete never
        removes something the user cannot see */
     const visible = new Set(filteredRows().filter((x) => !isDeleted(x)).map((x) => x.id));
     [...state.selected].forEach((id) => { if (!visible.has(id)) state.selected.delete(id); });
@@ -313,7 +295,6 @@
     } catch (e) {
       if (seq !== state.loadSeq) return;
       state.rows = [];
-      renderCounts();
       if (body) body.innerHTML = `<tr><td colspan="${COLS}" class="mad-empty text-danger">${esc(e.message || 'Unable to load renewals')}</td></tr>`;
       return;
     }
@@ -352,13 +333,6 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
 
-  document.querySelector('.rr-workspace .mad-pills')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-rr-cycle]');
-    if (!btn) return;
-    state.cycle = btn.getAttribute('data-rr-cycle');
-    state.page = 1;
-    renderRows();
-  });
   $('rrSearch')?.addEventListener('input', (e) => {
     state.query = String(e.target.value || '').trim().toLowerCase();
     state.page = 1;
