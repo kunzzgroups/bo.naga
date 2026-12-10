@@ -547,6 +547,14 @@
         '</div></td>' +
       '</tr>';
     }).join('');
+    /* Action icons line up column by column: every row's icon box is as wide as the row with the most
+       icons, icons start at its left, and the box is centred under "Actions" (main-admin-list-tidy.css). */
+    const table = tbody.closest('table');
+    if(table){
+      let slots = 0;
+      tbody.querySelectorAll('.mad-actions').forEach(box => { slots = Math.max(slots, box.querySelectorAll('.mad-icon-btn').length); });
+      table.style.setProperty('--mad-action-slots', String(Math.max(slots, 3)));
+    }
     syncSelectionUi();
     scheduleEvenFill();
   }

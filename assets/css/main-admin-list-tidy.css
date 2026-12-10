@@ -52,9 +52,10 @@
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(td[data-label="Role"],td[data-label="2FA"]) > :is(.mad-role,.mad-status){display:inline-flex!important;white-space:nowrap!important;max-width:100%!important;margin:0!important;vertical-align:middle}
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Role"] > .mad-role{display:inline-block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* Actions: centred under the header, all icons on one line (a fourth or fifth icon, Reset
-     Authenticator / Delete, joins the line instead of wrapping). */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:center!important;align-items:center!important;width:auto!important;flex-wrap:nowrap!important}
+  /* Actions: all icons on one line, in 34px slots from the left, so each icon sits under the same icon
+     on every row. The box is as wide as the row with the most icons (main-admin-detail.js sets
+     --mad-action-slots on the table) and centred under the "Actions" header. */
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:start!important;align-items:center!important;width:calc(var(--mad-action-slots, 3) * 34px + (var(--mad-action-slots, 3) - 1) * 2px)!important;flex-wrap:nowrap!important}
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions > .mad-icon-btn{width:34px!important;height:34px!important;margin:0!important}
 }
 
