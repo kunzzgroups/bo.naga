@@ -220,6 +220,14 @@ html:not(#bo-charcoal-off) body.report-body .report-shell .report-sidebar .repor
 html:not(#bo-charcoal-off) body.report-body .report-shell .report-sidebar .report-nav a[data-menu-key]{
   padding-right:38px!important;
 }
+/* ...and one height. A page row (reports.css `.report-nav a{min-height:42px}`) and a group row
+   (bo-ui-standard.css `.report-sidebar .nav-group .nav-group-btn{min-height:44px!important}`)
+   stood 2px apart, so a rail mixing both - Dashboard / Auto Renew are pages, Admin / Report are
+   groups - was unevenly spaced. The owner asked for every row to match row 1 (Dashboard):
+   我要2，3，4，5，6，7，8的sidebar 尺寸全部跟着1号的. Every account, every BO page. */
+html:not(#bo-charcoal-off) body.report-body .report-shell .report-sidebar .report-nav .nav-group-btn{
+  min-height:42px!important;
+}
 /* ...but only a row that actually holds a pin needs it. Module rows (a.nav-group-direct) and Dashboard carry
    data-menu-key with no pin button, and since the rail is auto-numbered ("1. [icon] Label", bo-global-quicknav.css)
    the dead 28px clipped "Game Management". Expanded rail only - the collapsed rail keeps its centring rule above. */
