@@ -194,7 +194,7 @@
         return `<tr class="mad-row${sel ? ' is-selected' : ''}${gone ? ' rr-is-deleted' : ''}" data-rr-id="${esc(x.id)}">`
         + `<td class="rr-check-col"><label class="rr-check"><input type="checkbox" class="rr-check-input" data-rr-pick="${esc(x.id)}" aria-label="Select ${esc(x.merchantName)}"${sel ? ' checked' : ''}${gone ? ' disabled' : ''}/><span class="rr-check-box" aria-hidden="true"></span></label></td>`
         + `<td data-label="Date" class="rr-when" data-main-i18n-skip><b class="rr-day" tabindex="0" data-tip="${esc(dayLabel(x.submittedAt))} ${esc(timeLabel(x.submittedAt))}" aria-label="${esc(dayLabel(x.submittedAt))} ${esc(timeLabel(x.submittedAt))}">${esc(dayLabel(x.submittedAt))}</b></td>`
-        + `<td data-label="Merchant"><div class="rr-name" data-main-i18n-skip><b>${esc(x.merchantName || '-')}</b><div class="mad-user-meta">${esc(x.merchantId || '')}</div></div></td>`
+        + `<td data-label="Merchant"><div class="rr-name" data-main-i18n-skip><b>${esc(x.merchantName || '-')}</b></div></td>`
         + `<td data-label="Cycle">${esc(CYCLE_LABEL[x.cycle] || x.cycle || '-')}</td>`
         + `<td data-label="Period" class="rr-period nowrap" data-main-i18n-skip>${esc(dayLabel(x.periodFrom))} <span class="rr-arrow" aria-hidden="true">→</span> ${esc(dayLabel(x.periodTo))}</td>`
         + `<td data-label="Amount"><span class="mad-money">${esc(x.currency || 'MYR')} ${money(x.amount)}</span></td>`
