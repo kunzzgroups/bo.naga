@@ -384,7 +384,10 @@
  function renderBillingFeeDefault(){
   const fee=$('merchantBillingFee');if(!fee)return;
   const v=billingDefaults?.[BILLING_DEFAULT_KEY[$('merchantBillingCycle')?.value]||'price'],n=Number(v);
-  fee.placeholder=v!=null&&v!==''&&Number.isFinite(n)?billingTr('Default ({price})').replace('{price}','MYR '+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})):billingTr('Default price');
+  // Amount alone (a "Default (...)" hint did not fit the field); the hover text explains it.
+  const d=v!=null&&v!==''&&Number.isFinite(n)?n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+  fee.placeholder=d||billingTr('Default price');
+  fee.title=d?billingTr('Leave empty to use the default price: {price}').replace('{price}','MYR '+d):billingTr('Leave empty to use the default price');
  }
  api('/admin/merchants/monthly-price',{headers:hdr()}).then(d=>{billingDefaults=d&&typeof d==='object'?d:null;renderBillingFeeDefault();}).catch(()=>{});
  $('merchantBillingCycle')?.addEventListener('change',()=>{renderBilling();renderBillingFeeDefault();});

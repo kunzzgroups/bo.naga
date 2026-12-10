@@ -6972,6 +6972,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Yearly": "每年",
   "Default price": "默认价格",
   "Default ({price})": "默认（{price}）",
+  "Leave empty to use the default price: {price}": "留空就按默认价格收：{price}",
+  "Leave empty to use the default price": "留空就按默认价格收",
   /* Merchants list: Monthly Price drawer */
   "Monthly Price": "月费",
   "Default fee for every merchant by billing cycle, charged in MYR.": "每个商户按收费周期默认收的费用，一律收马币。",

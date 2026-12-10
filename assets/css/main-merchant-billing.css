@@ -36,12 +36,17 @@
 
 /* Billing Start Date. The merchant sheet sizes every .ref-date-field as a 260px report
    filter (flex:0 0 260px), which inside this column-flex field made the box 260px tall;
-   here it fills its grid column like the other three fields. */
+   here it fills its grid column like the other three fields. The same sheet also sets
+   min-width:240px, which pushed the box into the Billing Cycle select on narrow screens. */
 html body .mac-billing-block .ref-date-field.mac-billing-date{
   flex:none!important;
   width:100%!important;
+  min-width:0!important;
   max-width:none!important;
 }
+/* A long date label shortens with "..." instead of widening the box. */
+.mac-billing-date-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mac-billing-date-trigger .ref-range-icon{flex:none}
 html body .mac-billing-block .mac-billing-date .ref-range-wrap{
   position:relative;
   width:100%;
@@ -393,3 +398,18 @@ html[data-bo-theme="dark"] body .mad-mp-reset:hover,html[data-bo-theme="dark"] b
 html[data-bo-theme="dark"] body .mad-mp-reset.is-armed,html[data-bo-theme="dark"] body .mad-mp-reset.is-armed.bo-ui-button{border-color:#F59E0B!important;background:#F59E0B!important;color:#2A2C36!important}
 html[data-bo-theme="dark"] .mad-mp-status.is-error{color:#FCA5A5}
 html[data-bo-theme="dark"] .mad-mp-status.is-success{color:#4ADE80}
+
+/* Edit Merchant: the 4-column rows (Merchant Profile, Admin Master, Credit & Fee Policy, Billing
+   Cycle) break at the same widths as Add Merchant: 2 columns at 1200px and below, 1 column at 800px
+   and below. The edit sheet broke at 1100 / 720, so at ~1180px Edit kept four cramped columns
+   while Add already showed two. Same ID-level selectors as main-admin-detail-executive.css, later. */
+@media (max-width:1200px){
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-4,
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-credit{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:800px){
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-2,
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-3,
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-4,
+  body.main-merchant-detail-page #madEditWorkspace .mac-fields-row-credit{grid-template-columns:1fr}
+}

@@ -1446,8 +1446,11 @@
   const t=mpPriceText(),cap=$('madMonthlyPriceCap');
   if(cap){cap.hidden=!t;cap.textContent=t;}
   // The edit form's Fee per Cycle shows the default for the cycle chosen there.
-  const fee=$('madBillingFee'),d=mpPriceText(BILLING_DEFAULT_KEY[$('madBillingCycle')?.value]||'price');
-  if(fee)fee.placeholder=d?billingTr('Default ({price})').replace('{price}',d):billingTr('Default price');
+  // The grey hint is the default amount alone: the field is ~110px wide at common screen sizes and
+  // "Default (54,000.00)" did not fit (the MYR box beside it already shows the currency). The hover
+  // text says what an empty fee means.
+  const fee=$('madBillingFee'),dn=mpNum(mp?.[BILLING_DEFAULT_KEY[$('madBillingCycle')?.value]||'price']),d=dn==null?'':money(dn);
+  if(fee){fee.placeholder=d||billingTr('Default price');fee.title=d?billingTr('Leave empty to use the default price: {price}').replace('{price}','MYR '+d):billingTr('Leave empty to use the default price');}
  }
  function renderMonthlyPriceCustom(){
   const list=$('madMonthlyPriceCustomList'),count=$('madMonthlyPriceCustomCount');if(!list)return;

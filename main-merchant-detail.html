@@ -28,7 +28,7 @@
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/main-merchant-reset-actions.css?v=2a5816b1" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
-<link href="assets/css/main-merchant-billing.css?v=5b99e2fe" rel="stylesheet"/>
+<link href="assets/css/main-merchant-billing.css?v=31a8a767" rel="stylesheet"/>
 <style>body.main-merchant-detail-page #madEditDeploymentLink[hidden]{display:none!important}</style>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
@@ -214,19 +214,19 @@
                 <span class="mac-label">Created By</span>
                 <input class="form-control" id="madViewCreatedBy" readonly/>
               </label>
-              <label class="mac-field" for="madEditStatus">
-                <span class="mac-label">Status</span>
-                <select class="form-control" id="madEditStatus">
+              <div class="mac-field">
+                <span class="mac-label" id="madEditStatusCaption">Status</span>
+                <select class="form-control" id="madEditStatus" aria-labelledby="madEditStatusCaption">
                   <option value="1">Active</option>
                   <option value="0">Suspended</option>
                 </select>
-              </label>
-              <label class="mac-field mac-field-role" for="madEditMasterRole">
-                <span class="mac-label">Role</span>
-                <select class="form-control" id="madEditMasterRole">
+              </div>
+              <div class="mac-field mac-field-role">
+                <span class="mac-label" id="madEditMasterRoleCaption">Role</span>
+                <select class="form-control" id="madEditMasterRole" aria-labelledby="madEditMasterRoleCaption">
                   <option value="" data-role-type="BRAND_OWNER">Brand Owner</option>
                 </select>
-              </label>
+              </div>
             </div>
             <div class="mac-fields mac-fields-row mac-fields-row-2 mac-fields-row-master-pass">
               <label class="mac-field" for="madEditMasterPassword">
@@ -252,13 +252,13 @@
         <div class="mac-subblock">
           <h4 class="mac-subblock-title"><span class="mac-subblock-dot" aria-hidden="true"></span> Credit &amp; Fee Policy</h4>
           <div class="mac-fields mac-fields-row mac-fields-row-4 mac-fields-row-credit">
-            <label class="mac-field" for="madEditCreditMode">
-              <span class="mac-label">Credit Mode</span>
-              <select class="form-control" id="madEditCreditMode">
+            <div class="mac-field">
+              <span class="mac-label" id="madEditCreditModeCaption">Credit Mode</span>
+              <select class="form-control" id="madEditCreditMode" aria-labelledby="madEditCreditModeCaption">
                 <option value="WHOLE">Whole Provider</option>
                 <option value="PER_PROVIDER">Per Provider</option>
               </select>
-            </label>
+            </div>
             <div class="mac-field mac-field-currency">
               <span class="mac-label">Primary Currency <b>*</b></span>
               <div class="mac-currency-control">
@@ -346,27 +346,27 @@
         <div class="mac-subblock" id="madFeatureAccessBlock">
           <h4 class="mac-subblock-title"><span class="mac-subblock-dot" aria-hidden="true"></span> Feature Access</h4>
           <div class="mac-fields mac-fields-row mac-fields-row-3">
-            <label class="mac-field" for="madFeatureSocialPlugin">
-              <span class="mac-label">Social Plugin</span>
-              <select class="form-control" id="madFeatureSocialPlugin">
+            <div class="mac-field">
+              <span class="mac-label" id="madFeatureSocialPluginCaption">Social Plugin</span>
+              <select class="form-control" id="madFeatureSocialPlugin" aria-labelledby="madFeatureSocialPluginCaption">
                 <option value="1">Enabled</option>
                 <option value="0">Disabled</option>
               </select>
-            </label>
-            <label class="mac-field" for="madFeatureLeaderboard">
-              <span class="mac-label">Leaderboard</span>
-              <select class="form-control" id="madFeatureLeaderboard">
+            </div>
+            <div class="mac-field">
+              <span class="mac-label" id="madFeatureLeaderboardCaption">Leaderboard</span>
+              <select class="form-control" id="madFeatureLeaderboard" aria-labelledby="madFeatureLeaderboardCaption">
                 <option value="1">Enabled</option>
                 <option value="0">Disabled</option>
               </select>
-            </label>
-            <label class="mac-field" for="madFeatureVip">
-              <span class="mac-label">VIP</span>
-              <select class="form-control" id="madFeatureVip">
+            </div>
+            <div class="mac-field">
+              <span class="mac-label" id="madFeatureVipCaption">VIP</span>
+              <select class="form-control" id="madFeatureVip" aria-labelledby="madFeatureVipCaption">
                 <option value="1">Enabled</option>
                 <option value="0">Disabled</option>
               </select>
-            </label>
+            </div>
           </div>
         </div>
         <div class="mac-subblock mac-audit-block">
@@ -446,7 +446,7 @@
               <button type="button" class="mac-link-btn" id="madProviderClearAll">Clear</button>
             </div>
           </div>
-          <label class="mac-field" for="madProviderCurrencyFilter"><span class="mac-label">Provider currency</span><select class="form-control" id="madProviderCurrencyFilter" aria-label="Filter active providers by currency"><option value="">Primary currency</option><option value="MYR">MYR</option><option value="SGD">SGD</option></select></label>
+          <div class="mac-field"><span class="mac-label" id="madProviderCurrencyFilterCaption">Provider currency</span><select class="form-control" id="madProviderCurrencyFilter" aria-label="Filter active providers by currency"><option value="">Primary currency</option><option value="MYR">MYR</option><option value="SGD">SGD</option></select></div>
           <label class="mac-provider-search" for="madProviderSearch">
             <i class="bi bi-search" aria-hidden="true"></i>
             <input id="madProviderSearch" type="search" placeholder="Search providers" autocomplete="off"/>
@@ -745,7 +745,7 @@
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/login-as-actions.js?v=c52bb854"></script>
-<script src="assets/js/main-merchant-detail.js?v=6b73fe5d"></script>
+<script src="assets/js/main-merchant-detail.js?v=5c26d502"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -756,7 +756,7 @@
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
 <script src="assets/js/main-sidebar-account.js?v=39104aac"></script>
-<script src="assets/js/main-i18n-translations.js?v=5cc80b8e"></script>
+<script src="assets/js/main-i18n-translations.js?v=52ce862c"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=1ac573c3"></script><script src="assets/js/bo-spa.js?v=37eabf60"></script>
 </body>
