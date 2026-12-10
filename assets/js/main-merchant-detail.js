@@ -1345,7 +1345,8 @@
  }
  /* Billing Start Date: the project's own single-date calendar (same markup and behaviour as
     Merchant Settlement's Payment Date), not the browser's native date picker. The value lives
-    in the hidden #madBillingStart input as YYYY-MM-DD; '' means "not billed yet". */
+    in the hidden #madBillingStart input as YYYY-MM-DD; '' means "not billed yet". Today is filled amber
+    while nothing is chosen; clicking the chosen day again clears the date. */
  function setupBillingDate(onChange){
   const input=$('madBillingStart'),trigger=$('madBillingStartTrigger'),pop=$('madBillingStartPicker'),label=$('madBillingStartLabel');
   if(!input||!trigger||!pop)return {set(){}};
@@ -1370,9 +1371,11 @@
    $('madBillingCalYearGrid').classList.toggle('show',st.mode==='years');
    $('madBillingCalDayView').classList.toggle('hide',st.mode!=='days');
    const start=new Date(y,m,1).getDay(),total=new Date(y,m+1,0).getDate(),prevLast=new Date(y,m,0).getDate();
+   const now=ymd(new Date());
+   $('madBillingCalDays').classList.toggle('has-selection',!!input.value);
    let html='';
    for(let i=0;i<start;i++)html+='<button type="button" class="muted" disabled>'+(prevLast-start+i+1)+'</button>';
-   for(let d=1;d<=total;d++){const v=ymd(new Date(y,m,d)),on=v===input.value;html+='<button type="button" data-billing-day="'+v+'" class="'+(on?'selected':'')+'" aria-pressed="'+on+'">'+d+'</button>';}
+   for(let d=1;d<=total;d++){const v=ymd(new Date(y,m,d)),on=v===input.value;html+='<button type="button" data-billing-day="'+v+'" class="'+[on?'selected':'',v===now?'is-today':''].join(' ').trim()+'" aria-pressed="'+on+'"'+(v===now?' aria-current="date"':'')+'>'+d+'</button>';}
    for(let i=1;i<=42-(start+total);i++)html+='<button type="button" class="muted" disabled>'+i+'</button>';
    $('madBillingCalDays').innerHTML=html;
   }
@@ -1393,9 +1396,7 @@
    if(b.id==='madBillingCalYear'){st.mode=st.mode==='years'?'days':'years';render();return;}
    if(b.dataset.billingMonth!=null){st.view=new Date(st.view.getFullYear(),+b.dataset.billingMonth,1);st.mode='days';render();return;}
    if(b.dataset.billingYear!=null){st.view=new Date(+b.dataset.billingYear,st.view.getMonth(),1);st.mode='days';render();return;}
-   if(b.dataset.billingDay){set(b.dataset.billingDay);close();return;}
-   if(b.id==='madBillingCalToday'){set(ymd(new Date()));close();return;}
-   if(b.id==='madBillingCalClear'){set('');close();}
+   if(b.dataset.billingDay){set(b.dataset.billingDay===input.value?'':b.dataset.billingDay);close();}
   });
   listen(document,'click',e=>{if(!e.target.closest('.mac-billing-date'))close();});
   set(input.value,true);

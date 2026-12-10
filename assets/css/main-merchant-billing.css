@@ -189,6 +189,16 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.selec
   border-radius:8px!important;
   box-shadow:none!important;
 }
+/* Today: filled amber while no date is chosen (as the Payment Date calendar shows it),
+   amber ink once another day is selected. */
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days:not(.has-selection) button.is-today{
+  background:#D97706!important;
+  color:#FFFFFF!important;
+  border-radius:8px!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days.has-selection button.is-today:not(.selected){
+  color:#D97706!important;
+}
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-month-grid,
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid{
   gap:6px;
@@ -199,31 +209,6 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid button{
   height:30px!important;
   font-size:11px!important;
   border-radius:8px!important;
-}
-html body .mac-billing-block .mac-billing-date-foot{
-  display:flex;
-  justify-content:space-between;
-  gap:6px;
-  padding:6px 8px 8px;
-  border-top:1px solid #EADCC8;
-  background:#FFFCF7;
-}
-html body .mac-billing-block .mac-billing-date-foot button{
-  height:26px!important;
-  min-height:0!important;
-  padding:0 10px!important;
-  border:1px solid #DCC9A8!important;
-  border-radius:6px!important;
-  background:#FFF8EB!important;
-  box-shadow:none!important;
-  color:#18191C!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  cursor:pointer;
-}
-html body .mac-billing-block .mac-billing-date-foot button:hover{
-  border-color:#D97706!important;
-  color:#D97706!important;
 }
 
 html[data-bo-theme="dark"] .mac-billing-left:not([hidden]){
@@ -291,16 +276,10 @@ html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref
   background:#F59E0B!important;
   color:#2A2C36!important;
 }
-html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot{
-  border-top-color:rgba(255,255,255,.1);
-  background:#383A46;
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days:not(.has-selection) button.is-today{
+  background:#F59E0B!important;
+  color:#2A2C36!important;
 }
-html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot button{
-  border-color:rgba(255,255,255,.12)!important;
-  background:#2A2C36!important;
-  color:#F5F5F4!important;
-}
-html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot button:hover{
-  border-color:#F59E0B!important;
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days.has-selection button.is-today:not(.selected){
   color:#FBBF24!important;
 }
