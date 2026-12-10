@@ -616,6 +616,7 @@
       let slots = 0;
       tbody.querySelectorAll('.mad-actions').forEach(box => { slots = Math.max(slots, box.querySelectorAll('.mad-icon-btn').length); });
       table.style.setProperty('--mad-action-slots', String(Math.max(slots, 3)));
+      table.dataset.actionSlots = String(Math.min(Math.max(slots, 3), 5));
     }
     syncSelectionUi();
     scheduleEvenFill();
