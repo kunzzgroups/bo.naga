@@ -2229,10 +2229,21 @@
       var css = document.createElement('link');
       css.rel = 'stylesheet';
       css.href = 'assets/css/main-sidebar-account.css?v=3af600d1';
+      /* The card's script runs only once its sheet has arrived. Both were requested at once, and
+         the script often won the race, so on BO pages a MAIN account saw the card mounted bare
+         for a moment - a blue underlined "Jie KeMain Account" in the rail header - before the
+         sheet styled it (owner: 你看 这里都会跑掉). onerror too, so a failed sheet never leaves
+         the rail without its card. */
+      var mounted = false;
+      var mountJs = function(){
+        if(mounted) return; mounted = true;
+        var js = document.createElement('script');
+        js.src = 'assets/js/main-sidebar-account.js?v=39104aac';
+        (document.body || document.documentElement).appendChild(js);
+      };
+      css.onload = mountJs;
+      css.onerror = mountJs;
       (document.head || document.documentElement).appendChild(css);
-      var js = document.createElement('script');
-      js.src = 'assets/js/main-sidebar-account.js?v=39104aac';
-      (document.body || document.documentElement).appendChild(js);
     }catch(e){}
   })();
 
