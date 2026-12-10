@@ -6958,3 +6958,20 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Copy key": "复制密钥",
   "Please enter the 6-digit code.": "请输入 6 位验证码。"
 });
+
+/* Merchant: Billing Cycle sub-block (main-merchant-create.js / main-merchant-detail.js). */
+Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
+  "Billing Cycle": "收费周期",
+  "Billing Start Date": "开始收费日期",
+  "Fee per Cycle": "每期费用",
+  "Next Due Date": "下次收费日",
+  "Not billed yet": "未开始收费",
+  "Quarterly": "每季",
+  "Yearly": "每年",
+  "Due today": "今天到期",
+  "In 1 day": "还有 1 天",
+  "In {n} days": "还有 {n} 天",
+  "Billing is not available on the server yet, so these fields cannot be saved.": "服务器暂不支持收费周期，这几栏目前无法保存。",
+  "Fee per Cycle must be a valid non-negative amount.": "每期费用必须是不小于 0 的有效金额。",
+  "Merchant created, but the billing cycle was not saved. Set it again from Edit Merchant.": "商户已创建，但收费周期没有保存，请到编辑商户里重新设置。"
+});

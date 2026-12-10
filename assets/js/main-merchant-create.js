@@ -282,6 +282,29 @@
   }
   catch(e){if(!currentPage())return;nativeAccounting=null;currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
  }
+ /* Billing Cycle (same rule as the Edit Merchant page): every due date is counted from the start
+    date itself and clamped to the month's last day, so a 31 Jan start bills 28 Feb, then 31 Mar.
+    Saved after the merchant exists, through POST /admin/merchants/{id}/billing; a server without
+    that endpoint still creates the merchant and says the billing cycle was not saved. */
+ const BILLING_MONTHS={MONTHLY:1,QUARTERLY:3,YEARLY:12};
+ const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
+ function billingDue(start,cycle){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(start||''));if(!m)return null;
+  const y=+m[1],mo=+m[2]-1,day=+m[3],step=BILLING_MONTHS[cycle]||1,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
+  const p=n=>String(n).padStart(2,'0');
+  return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
+ }
+ function renderBilling(){
+  const next=$('merchantBillingNext'),left=$('merchantBillingLeft');if(!next)return;
+  const due=billingDue($('merchantBillingStart')?.value,$('merchantBillingCycle')?.value);
+  next.value=due?due.date:'';
+  if(left){left.hidden=!due;left.textContent=!due?'':due.days===0?billingTr('Due today'):due.days===1?billingTr('In 1 day'):billingTr('In {n} days').replace('{n}',due.days);}
+ }
+ function billingPayload(){return {billingStartDate:$('merchantBillingStart')?.value||null,billingCycle:$('merchantBillingCycle')?.value||'MONTHLY',billingFee:Number($('merchantBillingFee')?.value||0)};}
+ ['merchantBillingStart','merchantBillingCycle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderBilling);el.addEventListener('change',renderBilling);}});
+ renderBilling();
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';
   const thrUnit=$('merchantThresholdUnit'), thrLabel=$('merchantThresholdLabel');
@@ -290,6 +313,8 @@
   const creditUnit=$('merchantCreditUnit'), creditLabel=$('merchantCreditLabel');
   if(creditUnit) creditUnit.textContent=cur;
   if(creditLabel) creditLabel.textContent='('+cur+')';
+  const feeUnit=$('merchantBillingFeeUnit');
+  if(feeUnit) feeUnit.textContent=cur;
  }
 
  function generatePassword(len){
@@ -783,6 +808,7 @@
    const roleSel=$('merchantMasterRole'),roleId=roleSel?.value||'',roleType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'BRAND_OWNER').toUpperCase();
    let master=null;if(username||password||confirmPassword){if(!roleId)throw new Error('Select an active merchant role.');if(!username)throw new Error('Login ID / Username is required for the master account');if(password.length<8)throw new Error('Merchant Master password must be at least 8 characters');if(password!==confirmPassword)throw new Error('Confirm password does not match');master={displayName:$('merchantMasterName').value.trim()||username,username,password,status:1,roleId:Number(roleId),roleType};}
    const initialCredit=Number($('merchantCredit')?.value||0);if(!Number.isFinite(initialCredit)||initialCredit<0)throw new Error('Initial credit must be a valid non-negative amount.');
+   const billing=billingPayload();if(!Number.isFinite(billing.billingFee)||billing.billingFee<0)throw new Error('Fee per Cycle must be a valid non-negative amount.');
    const brand={code:$('merchantCode').value.trim(),name:$('merchantName').value.trim(),primaryDomain:domainValue(),domainAliases:$('merchantAliases').value,frontendRoot:$('merchantRoot').value,currency:primaryCurrency(),enabledCurrencies:enabledCurrencyPayload(),creditMode:$('merchantCreditMode').value,lowCreditThreshold:$('merchantThreshold').value||0,providerMarkupPercent:$('merchantMarkup').value||0,status:1};
    const providerPricing={providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:[],providers:selectedProviderPayload()};
    const cloneSource=$('merchantCloneSource')?.value;
@@ -793,6 +819,7 @@
    if(!out?.brandId||!out.job||String(out.brandId)!==String(out.job.brand_id))throw new Error('Invalid provisioning response. Use Find Deployment before retrying.');
    $('merchantMasterPassword').value='';$('merchantMasterPasswordConfirm').value='';
    if(showJob(out.job))pollJob(out.brandId);revealPanel();if(out.deploymentWarning&&out.job.state!=='COMPLETE')setStatus(out.deploymentWarning+' — use Resume / Retry Deployment.','error');
+   if(billing.billingStartDate){try{await api('/admin/merchants/'+encodeURIComponent(out.brandId)+'/billing',{method:'POST',headers:hdr(),body:JSON.stringify(billing)});}catch(x){if(currentPage())setStatus('Merchant created, but the billing cycle was not saved. Set it again from Edit Merchant.','error');}}
   }catch(x){if(!currentPage())return;if(x.data?.checks){renderDns(x.data);revealPanel();}if(requestSent&&!x.data?.checks&&activeJobId===null){uncertain=true;setStatus(x.message+' — use Find Deployment before retrying.','error');}else setStatus(x.message,'error');}
   finally{setBusy(false);}
  });

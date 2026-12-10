@@ -1,0 +1,52 @@
+/* Billing Cycle sub-block on Add Merchant (main-merchant-create.html) and Edit Merchant
+   (main-merchant-detail.html). The row reuses the Credit & Fee Policy row classes, so columns,
+   heights and field colours come from the same rules; this sheet only adds the "In N days" chip
+   beside the Next Due Date label and the note shown when the server has no billing endpoint. */
+
+.mac-billing-block .mac-label-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+/* The chip may not make its label row taller than the plain labels beside it,
+   or the Next Due Date box drops below the other three. */
+.mac-billing-left:not([hidden]){
+  display:inline-flex;
+  align-items:center;
+  height:20px;
+  margin:-4px 0;
+  padding:0 8px;
+  border-radius:999px;
+  background:rgba(217,119,6,.10);
+  color:#B45309;
+  font-size:11px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.mac-billing-note:not([hidden]){
+  display:block;
+  margin:10px 0 0;
+  color:#71717A;
+  font-size:12px;
+  line-height:1.5;
+}
+.mac-billing-block input[type="date"]{
+  cursor:pointer;
+}
+.mac-billing-block input:disabled,
+.mac-billing-block select:disabled{
+  cursor:not-allowed;
+  opacity:.6;
+}
+
+html[data-bo-theme="dark"] .mac-billing-left:not([hidden]){
+  background:rgba(245,158,11,.14);
+  color:#FBBF24;
+}
+html[data-bo-theme="dark"] .mac-billing-note:not([hidden]){
+  color:#A1A1AA;
+}
+html[data-bo-theme="dark"] .mac-billing-block input[type="date"]{
+  color-scheme:dark;
+}

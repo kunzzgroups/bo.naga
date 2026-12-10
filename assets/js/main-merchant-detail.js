@@ -1088,6 +1088,7 @@
   const cur=primaryCurrency()||'—';
   if($('madEditThresholdUnit')) $('madEditThresholdUnit').textContent=cur;
   if($('madEditThresholdLabel')) $('madEditThresholdLabel').textContent='('+cur+')';
+  if($('madBillingFeeUnit')) $('madBillingFeeUnit').textContent=cur;
  }
  function hydrateEnabledCurrencies(b){
   enabledCurrencies.clear();
@@ -1296,7 +1297,54 @@
   const d=await api('/admin/merchants/'+encodeURIComponent(id)+'/features',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
   editingFeatureAccess=Object.assign({},payload,d||{});
  }
- async function open(id){if(merchantOpening||merchantSaving)return;merchantOpening=true;try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;if(!b||Number(b.id)!==Number(id))throw new Error('Merchant identity mismatch');detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});if(!listCurrent())return;$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;configureMasterAccount(m,b);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);if(!listCurrent())return;$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);initialMerchantSnapshot=JSON.stringify(merchantEditPayload());$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}finally{merchantOpening=false;}}
+ /* Billing Cycle: the merchant's recurring fee. It has its own endpoint, like Feature Access,
+    so a server without it leaves the merchant save untouched:
+    GET/POST /admin/merchants/{id}/billing  {billingStartDate:'YYYY-MM-DD'|null, billingCycle:'MONTHLY'|'QUARTERLY'|'YEARLY', billingFee:number}.
+    Every due date is counted from the start date itself and clamped to the month's last day:
+    a 31 Jan start bills 28 Feb, then 31 Mar (adding a month to the previous due date would drift). */
+ const BILLING_MONTHS={MONTHLY:1,QUARTERLY:3,YEARLY:12};
+ let billingSupported=false, initialBillingSnapshot='';
+ const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
+ function billingDue(start,cycle){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(start||''));if(!m)return null;
+  const y=+m[1],mo=+m[2]-1,day=+m[3],step=BILLING_MONTHS[cycle]||1,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
+  const p=n=>String(n).padStart(2,'0');
+  return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
+ }
+ function renderBilling(){
+  const next=$('madBillingNext'),left=$('madBillingLeft');if(!next)return;
+  const due=billingDue($('madBillingStart')?.value,$('madBillingCycle')?.value);
+  next.value=due?due.date:'';
+  if(left){left.hidden=!due;left.textContent=!due?'':due.days===0?billingTr('Due today'):due.days===1?billingTr('In 1 day'):billingTr('In {n} days').replace('{n}',due.days);}
+ }
+ function billingPayload(){return {billingStartDate:$('madBillingStart')?.value||null,billingCycle:$('madBillingCycle')?.value||'MONTHLY',billingFee:Number($('madBillingFee')?.value||0)};}
+ function validateBilling(){
+  if(!billingSupported)return;
+  const fee=Number($('madBillingFee')?.value||0);
+  if(!Number.isFinite(fee)||fee<0)throw new Error('Fee per Cycle must be a valid non-negative amount.');
+ }
+ async function loadBilling(id){
+  let d=null;
+  try{d=await api('/admin/merchants/'+encodeURIComponent(id)+'/billing',{headers:hdr(),cache:'no-store'});billingSupported=true;}catch(e){billingSupported=false;}
+  d=d||{};
+  const start=$('madBillingStart'),cycle=$('madBillingCycle'),fee=$('madBillingFee'),note=$('madBillingNote');
+  if(start){start.value=/^\d{4}-\d{2}-\d{2}/.test(String(d.billingStartDate||''))?String(d.billingStartDate).slice(0,10):'';start.disabled=!billingSupported;}
+  if(cycle){cycle.value=BILLING_MONTHS[d.billingCycle]?d.billingCycle:'MONTHLY';cycle.disabled=!billingSupported;if(window.BOSelectSync?.one)window.BOSelectSync.one(cycle);}
+  if(fee){const n=Number(d.billingFee||0);fee.value=Number.isFinite(n)?n:0;fee.disabled=!billingSupported;}
+  if(note){note.hidden=billingSupported;note.textContent=billingSupported?'':'Billing is not available on the server yet, so these fields cannot be saved.';}
+  renderBilling();
+  initialBillingSnapshot=JSON.stringify(billingPayload());
+ }
+ async function saveBilling(id){
+  if(!billingSupported)return;
+  const payload=billingPayload();if(JSON.stringify(payload)===initialBillingSnapshot)return;
+  await api('/admin/merchants/'+encodeURIComponent(id)+'/billing',{method:'POST',headers:hdr(),body:JSON.stringify(payload)});
+  initialBillingSnapshot=JSON.stringify(payload);
+ }
+ ['madBillingStart','madBillingCycle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderBilling);el.addEventListener('change',renderBilling);}});
+ async function open(id){if(merchantOpening||merchantSaving)return;merchantOpening=true;try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;if(!b||Number(b.id)!==Number(id))throw new Error('Merchant identity mismatch');detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);await loadBilling(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});if(!listCurrent())return;$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;configureMasterAccount(m,b);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);if(!listCurrent())return;$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);initialMerchantSnapshot=JSON.stringify(merchantEditPayload());$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}finally{merchantOpening=false;}}
  function close(){if(merchantSaving)return;if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;originalMaster=null;existingMasterCandidates=[];initialMerchantSnapshot="";editing=null;pricingReady=false;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
  // tenant isolation still comes from admin_user.brand_id), so this mirrors the create form's
@@ -1510,6 +1558,7 @@
     if(!chosenRole||pass.length<8)throw new Error('New master account requires a role and password of at least 8 characters.');
    }
    if(pass||confirm){if(pass.length<8)throw new Error('Merchant Master password must be at least 8 characters');if(pass!==confirm)throw new Error('Confirm password does not match');}
+   validateBilling();
    const payload=merchantEditPayload(), id=payload.id;
    if(Number(editing.id)!==id)throw new Error('Merchant identity changed. Reload before saving.');
    const merchantChanged=JSON.stringify(payload)!==initialMerchantSnapshot;
@@ -1523,6 +1572,7 @@
     if(pricingChanged){await saveProviderPricing(id);initialPricingSnapshot=JSON.stringify(providerPricingPayload());}
    }
    await saveFeatureAccess(id);
+   await saveBilling(id);
    if(accountChanged){
     st.textContent='Saving merchant master role...';
     let account;
