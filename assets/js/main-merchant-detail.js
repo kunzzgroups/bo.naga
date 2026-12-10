@@ -1088,7 +1088,8 @@
   const cur=primaryCurrency()||'—';
   if($('madEditThresholdUnit')) $('madEditThresholdUnit').textContent=cur;
   if($('madEditThresholdLabel')) $('madEditThresholdLabel').textContent='('+cur+')';
-  if($('madBillingFeeUnit')) $('madBillingFeeUnit').textContent=cur;
+  // Billing is charged in MYR only, whatever the merchant's own currency.
+  if($('madBillingFeeUnit')) $('madBillingFeeUnit').textContent='MYR';
  }
  function hydrateEnabledCurrencies(b){
   enabledCurrencies.clear();
@@ -1299,16 +1300,20 @@
  }
  /* Billing Cycle: the merchant's recurring fee. It has its own endpoint, like Feature Access,
     so a server without it leaves the merchant save untouched:
-    GET/POST /admin/merchants/{id}/billing  {billingStartDate:'YYYY-MM-DD'|null, billingCycle:'MONTHLY'|'QUARTERLY'|'YEARLY', billingFee:number}.
-    Every due date is counted from the start date itself and clamped to the month's last day:
-    a 31 Jan start bills 28 Feb, then 31 Mar (adding a month to the previous due date would drift). */
- const BILLING_MONTHS={MONTHLY:1,QUARTERLY:3,YEARLY:12};
+    GET/POST /admin/merchants/{id}/billing  {billingStartDate:'YYYY-MM-DD'|null, billingCycle:'MONTHLY'|'FIRST_OF_MONTH', billingFee:number}.
+    Monthly: every due date is counted from the start date itself and clamped to the month's last day:
+    a 31 Jan start bills 28 Feb, then 31 Mar (adding a month to the previous due date would drift).
+    1st Of Month: due on the 1st of every month, from the first 1st on or after the start date. */
+ const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH'];
  let billingSupported=false, initialBillingSnapshot='';
  const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
  function billingDue(start,cycle){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(start||''));if(!m)return null;
-  const y=+m[1],mo=+m[2]-1,day=+m[3],step=BILLING_MONTHS[cycle]||1,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  let y=+m[1],mo=+m[2]-1,day=+m[3];
+  // 1st Of Month: bills on the 1st; a start that is not the 1st first bills on the next month's 1st.
+  if(cycle==='FIRST_OF_MONTH'){if(day!==1)mo++;day=1;}
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=k=>{const t=mo+k,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
   let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
   const p=n=>String(n).padStart(2,'0');
   return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
@@ -1319,11 +1324,12 @@
   next.value=due?due.date:'';
   if(left){left.hidden=!due;left.textContent=!due?'':due.days===0?billingTr('Due today'):due.days===1?billingTr('In 1 day'):billingTr('In {n} days').replace('{n}',due.days);}
  }
- function billingPayload(){return {billingStartDate:$('madBillingStart')?.value||null,billingCycle:$('madBillingCycle')?.value||'MONTHLY',billingFee:Number($('madBillingFee')?.value||0)};}
+ // An empty Fee per Cycle is sent as null: the merchant pays the default Monthly Price.
+ function billingPayload(){const fee=String($('madBillingFee')?.value??'').trim();return {billingStartDate:$('madBillingStart')?.value||null,billingCycle:$('madBillingCycle')?.value||'MONTHLY',billingFee:fee===''?null:Number(fee)};}
  function validateBilling(){
   if(!billingSupported){if(JSON.stringify(billingPayload())!==initialBillingSnapshot)throw new Error('Billing cycle cannot be saved yet because the server does not support it. Undo the billing change to save the rest.');return;}
-  const fee=Number($('madBillingFee')?.value||0);
-  if(!Number.isFinite(fee)||fee<0)throw new Error('Fee per Cycle must be a valid non-negative amount.');
+  const fee=billingPayload().billingFee;
+  if(fee!==null&&(!Number.isFinite(fee)||fee<0))throw new Error('Fee per Cycle must be a valid non-negative amount.');
  }
  async function loadBilling(id){
   let d=null;
@@ -1331,8 +1337,8 @@
   d=d||{};
   const start=$('madBillingStart'),cycle=$('madBillingCycle'),fee=$('madBillingFee'),note=$('madBillingNote');
   if(start)billingDate.set(/^\d{4}-\d{2}-\d{2}/.test(String(d.billingStartDate||''))?String(d.billingStartDate).slice(0,10):'',true);
-  if(cycle){cycle.value=BILLING_MONTHS[d.billingCycle]?d.billingCycle:'MONTHLY';if(window.BOSelectSync?.one)window.BOSelectSync.one(cycle);}
-  if(fee){const n=Number(d.billingFee||0);fee.value=Number.isFinite(n)?n:0;}
+  if(cycle){cycle.value=BILLING_CYCLES.includes(d.billingCycle)?d.billingCycle:'MONTHLY';if(window.BOSelectSync?.one)window.BOSelectSync.one(cycle);}
+  if(fee){const n=d.billingFee==null||d.billingFee===''?NaN:Number(d.billingFee);fee.value=Number.isFinite(n)?String(n):'';}
   if(note){note.hidden=billingSupported;note.textContent=billingSupported?'':'Billing is not available on the server yet, so these fields cannot be saved.';}
   renderBilling();
   initialBillingSnapshot=JSON.stringify(billingPayload());
@@ -1404,6 +1410,103 @@
  }
  const billingDate=setupBillingDate(renderBilling);
  $('madBillingCycle')?.addEventListener('change',renderBilling);
+
+ /* Monthly Price (list toolbar → modal): the default fee every merchant pays each month,
+    always in MYR (the only currency billed). A merchant whose Fee per Cycle is empty pays it; one
+    with its own fee is listed under Custom Prices and can be put back on the default.
+    A new price applies on save: a merchant who has not paid yet pays the new price, a merchant who
+    has already paid pays it from the next payment.
+    GET  /admin/merchants/monthly-price → {price, overrides:[{merchantId,code,name,fee}],
+                                           history:[{changedAt,changedBy,oldPrice,newPrice}]}
+    POST /admin/merchants/monthly-price {price} → the same shape
+    POST /admin/merchants/{id}/monthly-price/reset → that merchant pays the default again.
+    Without the endpoint the modal still opens, says so, and cannot save. */
+ const MP_PATH='/admin/merchants/monthly-price';
+ let mp=null,mpSupported=false,mpBusy=false;
+ // Fixed "10 Sep 2026" form: the browser's en-GB short month gives "Sept", which the Chinese date translation does not match.
+ const MP_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const mpDay=v=>{const d=parseDate(v);return d?String(d.getDate()).padStart(2,'0')+' '+MP_MON[d.getMonth()]+' '+d.getFullYear():'-';};
+ const mpPriceText=()=>mp&&mp.price!=null&&mp.price!==''&&Number.isFinite(Number(mp.price))?'MYR '+money(mp.price):'';
+ function mpStatus(msg,type){const el=$('madMonthlyPriceStatus');if(!el)return;el.textContent=msg?billingTr(msg):'';el.className='mad-mp-status'+(type?' is-'+type:'');}
+ function renderMonthlyPriceCap(){
+  const t=mpPriceText(),cap=$('madMonthlyPriceCap');
+  if(cap){cap.hidden=!t;cap.textContent=t;}
+  const fee=$('madBillingFee');
+  if(fee)fee.placeholder=t?billingTr('Default ({price})').replace('{price}',t):billingTr('Default price');
+ }
+ function renderMonthlyPriceCustom(){
+  const list=$('madMonthlyPriceCustomList'),count=$('madMonthlyPriceCustomCount');if(!list)return;
+  const custom=Array.isArray(mp?.overrides)?mp.overrides:[];
+  if(count)count.textContent=String(custom.length);
+  list.innerHTML=custom.length?custom.map(o=>{
+   const code=o.code||o.name||('#'+o.merchantId),name=o.name&&o.name!==code?o.name:'';
+   return `<div class="mad-mp-row"><span class="mad-mp-who"><b>${esc(code)}</b>${name?`<small>${esc(name)}</small>`:''}</span><span class="mad-mp-amt">MYR ${esc(money(o.fee))}</span><button type="button" class="mad-mp-reset" data-mad-mp-reset="${esc(o.merchantId)}">${esc(billingTr('Use Default'))}</button></div>`;
+  }).join(''):`<p class="mad-mp-empty">${esc(billingTr(mpSupported?'Every merchant pays the default price.':'Not available yet.'))}</p>`;
+ }
+ function renderMonthlyPriceModal(){
+  const input=$('madMonthlyPriceInput');
+  if(input)input.value=mp&&mp.price!=null&&mp.price!==''&&Number.isFinite(Number(mp.price))?Number(mp.price).toFixed(2):'';
+  renderMonthlyPriceCustom();
+  const hist=$('madMonthlyPriceHistory');
+  if(hist){
+   const rowsH=Array.isArray(mp?.history)?mp.history:[];
+   hist.innerHTML=rowsH.length?rowsH.map(h=>`<li><span class="mad-mp-when"><b>${esc(mpDay(h.changedAt))}</b><small>${esc(h.changedBy||'-')}</small></span><span class="mad-mp-change">${h.oldPrice==null||h.oldPrice===''?esc(billingTr('First set'))+' ':'MYR '+esc(money(h.oldPrice))+' → '}<b>MYR ${esc(money(h.newPrice))}</b></span></li>`).join(''):`<li class="mad-mp-empty">${esc(billingTr(mpSupported?'No changes yet.':'Not available yet.'))}</li>`;
+  }
+  const note=$('madMonthlyPriceNote');
+  if(note){note.hidden=mpSupported;note.textContent=mpSupported?'':billingTr('Monthly Price is not available on the server yet, so it cannot be saved.');}
+  const save=$('madMonthlyPriceSave');if(save)save.disabled=!mpSupported||mpBusy;
+ }
+ async function loadMonthlyPrice(){
+  try{mp=(await api(MP_PATH,{headers:hdr(),cache:'no-store'}))||{};mpSupported=true;}catch(e){mp=null;mpSupported=false;}
+  renderMonthlyPriceCap();
+ }
+ async function openMonthlyPrice(){
+  const box=$('madMonthlyPriceModal');if(!box||!box.hidden)return;
+  box.hidden=false;box.classList.add('show');box.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');
+  renderMonthlyPriceModal();mpStatus('Loading...');
+  await loadMonthlyPrice();
+  if(box.hidden)return;
+  mpStatus('');renderMonthlyPriceModal();$('madMonthlyPriceInput')?.focus();
+ }
+ function closeMonthlyPrice(){
+  const box=$('madMonthlyPriceModal');if(mpBusy||!box||box.hidden)return;
+  box.classList.remove('show');box.setAttribute('aria-hidden','true');box.hidden=true;
+  document.body.classList.remove('modal-open');mpStatus('');
+  $('madMonthlyPriceBtn')?.focus();
+ }
+ async function saveMonthlyPrice(){
+  if(mpBusy||!mpSupported)return;
+  const raw=String($('madMonthlyPriceInput')?.value??'').trim(),price=Number(raw);
+  if(raw===''||!Number.isFinite(price)||price<0){mpStatus('Enter a valid non-negative price.','error');$('madMonthlyPriceInput')?.focus();return;}
+  mpBusy=true;const save=$('madMonthlyPriceSave');if(save)save.disabled=true;mpStatus('Saving...');
+  try{
+   const d=await api(MP_PATH,{method:'POST',headers:hdr(),body:JSON.stringify({price:Math.round(price*100)/100})});
+   mp=d&&typeof d==='object'?d:Object.assign({},mp,{price});
+   renderMonthlyPriceCap();mpBusy=false;closeMonthlyPrice();
+  }catch(e){mpStatus(e.message,'error');}
+  finally{mpBusy=false;if(save)save.disabled=!mpSupported;}
+ }
+ async function resetMonthlyPriceCustom(btn){
+  const id=btn.getAttribute('data-mad-mp-reset');if(!id||mpBusy||!mpSupported)return;
+  // Two clicks: the first turns the button into "Confirm", so one stray click does not drop a price.
+  if(btn.dataset.armed!=='1'){btn.dataset.armed='1';btn.classList.add('is-armed');btn.textContent=billingTr('Confirm');return;}
+  mpBusy=true;btn.disabled=true;
+  try{
+   await api('/admin/merchants/'+encodeURIComponent(id)+'/monthly-price/reset',{method:'POST',headers:hdr()});
+   if(mp)mp.overrides=(mp.overrides||[]).filter(o=>String(o.merchantId)!==String(id));
+   mpStatus('Merchant now pays the default price.','success');
+  }catch(e){mpStatus(e.message,'error');}
+  finally{mpBusy=false;renderMonthlyPriceCustom();}
+ }
+ $('madMonthlyPriceBtn')?.addEventListener('click',openMonthlyPrice);
+ $('madMonthlyPriceSave')?.addEventListener('click',saveMonthlyPrice);
+ $('madMonthlyPriceInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveMonthlyPrice();}});
+ $('madMonthlyPriceModal')?.addEventListener('click',e=>{
+  const reset=e.target.closest('[data-mad-mp-reset]');if(reset){resetMonthlyPriceCustom(reset);return;}
+  // Close on the X / Cancel, or a click on the dimmed area outside the panel.
+  if(e.target===e.currentTarget||e.target.closest('[data-mad-mp-close]'))closeMonthlyPrice();
+ });
+ loadMonthlyPrice();
  async function open(id){if(merchantOpening||merchantSaving)return;merchantOpening=true;try{const d=await api('/admin/merchants/'+id,{headers:BO_AUTH.authHeader()}),b=d.brand||d;if(!listCurrent())return;if(!b||Number(b.id)!==Number(id))throw new Error('Merchant identity mismatch');detail=d;editing=b;const deployLink=$('madEditDeploymentLink');if(deployLink){deployLink.hidden=!canViewDeployment();deployLink.href=deploymentHref(id);}await loadFeatureAccess(id);await loadBilling(id);const m=d.masterAccount||await api('/admin/merchants/'+id+'/master-account',{headers:BO_AUTH.authHeader(),cache:'no-store'});if(!listCurrent())return;$('madEditId').value=b.id;$('madEditCode').value=b.code||'';$('madEditName').value=b.name||'';$('madEditDomain').value=b.primaryDomain||'';$('madEditAliases').value=b.domainAliases||'';hydrateEnabledCurrencies({...b,enabledCurrencies:d.enabledCurrencies??b.enabledCurrencies??d.currencyContext?.enabledCurrencies});$('madEditFrontendRoot').value=b.frontendRoot||'';$('madEditCreditMode').value=b.creditMode||'WHOLE';$('madEditStatus').value=String(b.status??1);const thr=Number(b.lowCreditThreshold||0);if($('madEditThreshold'))$('madEditThreshold').value=Number.isFinite(thr)?thr:0;configureMasterAccount(m,b);await loadEditMasterRoles(editingMaster,b,rows.find(r=>r&&Number(r.id)===Number(id))||null);if(!listCurrent())return;$('madViewCreatedBy').value=b.createdByName||b.createdByUsername||m?.createdByName||'Legacy / Migration';hydrateAuditMeta(b,m);if($('madViewCreditBalance'))$('madViewCreditBalance').value=money(b.creditBalance);const passA=$('madEditMasterPassword'),passB=$('madEditMasterPasswordConfirm');if(passA){passA.type='password';passA.value='';}if(passB){passB.type='password';passB.value='';}document.querySelectorAll('#madEditWorkspace [data-toggle-password]').forEach(btn=>{const icon=btn.querySelector('i');if(icon)icon.className='bi bi-eye-slash';btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label',btn.getAttribute('data-toggle-password')==='madEditMasterPasswordConfirm'?'Show confirm password':'Show password');});$('madProviderMarkup').value=Number(b.providerMarkupPercent||0);hydrateProviders(d);initialMerchantSnapshot=JSON.stringify(merchantEditPayload());$('madEditFormStatus').textContent='';if(listWorkspace){listWorkspace.hidden=true;listWorkspace.setAttribute('aria-hidden','true');}if(editWorkspace){editWorkspace.hidden=false;editWorkspace.setAttribute('aria-hidden','false');}document.body.classList.add('mad-editing');setPageChrome(true);window.scrollTo({top:0,behavior:'smooth'});}catch(e){if(window.BO_DIALOG?.alert)BO_DIALOG.alert(e.message,{title:'Unable to Load Merchant',type:'error'});else alert(e.message)}finally{merchantOpening=false;}}
  function close(){if(merchantSaving)return;if(editWorkspace){editWorkspace.hidden=true;editWorkspace.setAttribute('aria-hidden','true');}if(listWorkspace){listWorkspace.hidden=false;listWorkspace.setAttribute('aria-hidden','false');}document.body.classList.remove('mad-editing');editingMaster=null;originalMaster=null;existingMasterCandidates=[];initialMerchantSnapshot="";editing=null;pricingReady=false;setPageChrome(false);}
  // Merchant master roles are reusable platform role templates (one role can serve many brands;
@@ -1601,6 +1704,7 @@
  });
  listen(document,'keydown',e=>{
   if(e.key!=='Escape') return;
+  if($('madMonthlyPriceModal')&&!$('madMonthlyPriceModal').hidden){ closeMonthlyPrice(); return; }
   if($('madCurrencyModal')?.classList.contains('show')){ closeCurrencyModal(); return; }
   if($('madResetPasswordModal')?.classList.contains('show')) closeResetPassword();
  });

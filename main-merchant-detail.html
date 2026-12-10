@@ -28,7 +28,7 @@
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/main-merchant-reset-actions.css?v=2a5816b1" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
-<link href="assets/css/main-merchant-billing.css?v=2225216c" rel="stylesheet"/>
+<link href="assets/css/main-merchant-billing.css?v=b7c92d2b" rel="stylesheet"/>
 <style>body.main-merchant-detail-page #madEditDeploymentLink[hidden]{display:none!important}</style>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
@@ -96,6 +96,7 @@
         <button class="mad-btn mad-btn-ghost mad-reset-btn" type="button" id="madResetBtn" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset</button>
       </div>
         <div class="mad-chrome-actions">
+      <button class="mad-btn mad-btn-ghost mad-mp-btn" type="button" id="madMonthlyPriceBtn" aria-haspopup="dialog" aria-controls="madMonthlyPriceModal"><i class="bi bi-cash-coin" aria-hidden="true"></i> Monthly Price <span class="mad-mp-cap" id="madMonthlyPriceCap" hidden></span></button>
       <button class="mad-btn mad-btn-ghost" type="button" id="madExportBtn"><i class="bi bi-upload"></i> Export</button>
       <a data-bo-spa-link class="mad-btn mad-btn-primary" href="main-merchant-create.html" id="madAddBtn"><i class="bi bi-plus-lg"></i> Add Merchant</a>
     </div>
@@ -319,8 +320,7 @@
               <span class="mac-label" id="madBillingCycleCaption">Billing Cycle</span>
               <select class="form-control" id="madBillingCycle" aria-labelledby="madBillingCycleCaption">
                 <option value="MONTHLY">Monthly</option>
-                <option value="QUARTERLY">Quarterly</option>
-                <option value="YEARLY">Yearly</option>
+                <option value="FIRST_OF_MONTH">1st Of Month</option>
               </select>
             </div>
             <label class="mac-field" for="madBillingFee">
@@ -328,7 +328,7 @@
               <span class="mac-input-group is-prefix">
                 <span class="mac-input-addon" id="madBillingFeeUnit">MYR</span>
                 <!-- inline ink + square left edge: reports.css greys and rounds every input except an ID list that includes Credit / Low Credit Alert -->
-                <input class="form-control" id="madBillingFee" type="number" min="0" step="0.01" value="0" style="color:var(--bo-field-ink)!important;border-radius:0 8px 8px 0!important"/>
+                <input class="form-control" id="madBillingFee" type="number" min="0" step="0.01" value="" placeholder="Default price" style="color:var(--bo-field-ink)!important;border-radius:0 8px 8px 0!important"/>
               </span>
             </label>
             <label class="mac-field" for="madBillingNext">
@@ -643,6 +643,55 @@
     </div>
   </div>
 </div>
+<!-- Monthly Price: the default MYR fee every merchant pays each month (same modal shell as Add Currency). -->
+<div hidden aria-hidden="true" class="modal-clean mad-modal mad-mp-modal" id="madMonthlyPriceModal" role="dialog" aria-modal="true" aria-labelledby="madMonthlyPriceTitle">
+  <div class="modal-clean-panel mad-modal-panel mad-mp-panel">
+    <div class="modal-clean-head">
+      <div class="mad-modal-title">
+        <span class="mad-modal-icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+        <div>
+          <h2 id="madMonthlyPriceTitle">Monthly Price</h2>
+          <small id="madMonthlyPriceLead">Default monthly fee for every merchant, charged in MYR.</small>
+        </div>
+      </div>
+      <button class="modal-clean-close" type="button" data-mad-mp-close aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div class="modal-clean-body mad-mp-body">
+      <p class="mad-mp-note" id="madMonthlyPriceNote" hidden></p>
+      <!-- Left: default price + custom prices. Right: price history. Stacks on narrow screens. -->
+      <div class="mad-mp-cols">
+      <div class="mad-mp-col">
+      <section class="mad-mp-sect" aria-labelledby="madMonthlyPriceDefaultHead">
+        <h3 id="madMonthlyPriceDefaultHead">Default Price</h3>
+        <label class="mad-mp-field" for="madMonthlyPriceInput">
+          <span class="mad-mp-label">Price per Month</span>
+          <span class="mad-mp-group">
+            <span class="mad-mp-addon">MYR</span>
+            <!-- inline !important: reports.css greys, borders and rounds every input except an ID list -->
+            <input id="madMonthlyPriceInput" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" autocomplete="off" style="flex:1;min-width:0;height:100%!important;min-height:0!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--bo-field-ink,#18191C)!important;font-size:14px!important;font-weight:700!important;outline:none"/>
+            <span class="mad-mp-addon is-suffix">/ month</span>
+          </span>
+        </label>
+        <p class="mad-mp-hint">A new price applies as soon as it is saved: merchants who have not paid yet pay the new price, merchants who have already paid pay it from their next payment. Merchants with their own price keep it.</p>
+      </section>
+      <section class="mad-mp-sect" aria-labelledby="madMonthlyPriceCustomHead">
+        <h3 id="madMonthlyPriceCustomHead">Custom Prices <span class="mad-mp-count" id="madMonthlyPriceCustomCount">0</span></h3>
+        <div class="mad-mp-list" id="madMonthlyPriceCustomList"></div>
+      </section>
+      </div>
+      <section class="mad-mp-sect mad-mp-col mad-mp-col-side" aria-labelledby="madMonthlyPriceHistoryHead">
+        <h3 id="madMonthlyPriceHistoryHead">Price History</h3>
+        <ol class="mad-mp-history" id="madMonthlyPriceHistory"></ol>
+      </section>
+      </div>
+      <div class="mad-mp-status" id="madMonthlyPriceStatus" role="status" aria-live="polite"></div>
+      <div class="mad-modal-actions">
+        <button class="mad-btn mad-btn-ghost" type="button" data-mad-mp-close>Cancel</button>
+        <button class="mad-btn mad-btn-primary" type="button" id="madMonthlyPriceSave"><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
+      </div>
+    </div>
+  </div>
+</div>
 <!-- Single Merchant player reset: MAIN only. -->
 <dialog id="merchantPlayerResetDialog" class="border-0 rounded-3 p-4 shadow" aria-labelledby="merchantPlayerResetTitle" style="width:min(560px,92vw);max-height:85vh;overflow:auto">
   <h2 id="merchantPlayerResetTitle" class="h5">Clear Player Data</h2>
@@ -677,7 +726,7 @@
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/login-as-actions.js?v=c52bb854"></script>
-<script src="assets/js/main-merchant-detail.js?v=dc62d9e4"></script>
+<script src="assets/js/main-merchant-detail.js?v=87659c37"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -688,7 +737,7 @@
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
 <script src="assets/js/main-sidebar-account.js?v=39104aac"></script>
-<script src="assets/js/main-i18n-translations.js?v=ac80230e"></script>
+<script src="assets/js/main-i18n-translations.js?v=26879bff"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=1ac573c3"></script><script src="assets/js/bo-spa.js?v=37eabf60"></script>
 </body>

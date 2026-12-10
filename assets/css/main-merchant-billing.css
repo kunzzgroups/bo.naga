@@ -98,13 +98,14 @@ html body .mac-billing-block .mac-billing-date .ref-range-wrap{
 /* The calendar itself: Merchant Settlement's Payment Date picker (.msr-pay-date-picker in
    main-merchant-report-executive.css, scoped to that page), copied for this field. */
 html body .mac-billing-block .mac-billing-date-picker.ref-range-picker{
+  /* As wide as the date box above it: left and right edges line up with the trigger. */
   left:0!important;
-  right:auto!important;
+  right:0!important;
   top:calc(100% + 4px)!important;
   z-index:6200!important;
-  width:232px!important;
-  min-width:232px!important;
-  max-width:232px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
   display:none!important;
   flex-direction:column!important;
   padding:0!important;
@@ -120,7 +121,7 @@ html body .mac-billing-block .mac-billing-date-picker.ref-range-picker.show{
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-range-calendar{
   width:100%!important;
-  padding:8px 8px 4px!important;
+  padding:12px 14px 10px!important;
   border:0!important;
   box-sizing:border-box;
 }
@@ -129,19 +130,19 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-head{
   margin-bottom:4px;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-head > button{
-  height:28px!important;
-  min-width:28px;
-  padding:0 4px!important;
-  font-size:12px!important;
+  height:32px!important;
+  min-width:32px;
+  padding:0 6px!important;
+  font-size:14px!important;
   background:transparent!important;
   border-color:transparent!important;
   box-shadow:none!important;
   color:#374151!important;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-head-pick{
-  font-size:12px!important;
+  font-size:14px!important;
   font-weight:800!important;
-  padding:0 6px!important;
+  padding:0 8px!important;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:hover,
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:focus{
@@ -154,18 +155,24 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-week{
   margin-bottom:2px;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-week span{
-  font-size:10px!important;
-  padding-bottom:2px;
+  font-size:11.5px!important;
+  padding-bottom:4px;
   color:#71717A!important;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days{
-  gap:2px;
+  gap:2px 0;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button{
-  height:28px!important;
-  border-radius:7px!important;
-  font-size:11px!important;
-  font-weight:800!important;
+  /* The calendar is as wide as the date box, so each column is wide: keep every day a
+     36px square in the middle of its column, so a selected / hovered day is a square
+     instead of a long bar, and the rows are tall enough not to look squashed. */
+  justify-self:center;
+  width:36px!important;
+  height:36px!important;
+  padding:0!important;
+  border-radius:9px!important;
+  font-size:13px!important;
+  font-weight:700!important;
   opacity:1!important;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:not(.selected){
@@ -186,7 +193,7 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:disab
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.selected{
   background:#D97706!important;
   color:#FFFFFF!important;
-  border-radius:8px!important;
+  border-radius:9px!important;
   box-shadow:none!important;
 }
 /* Today: filled amber while no date is chosen (as the Payment Date calendar shows it),
@@ -194,7 +201,7 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.selec
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days:not(.has-selection) button.is-today{
   background:#D97706!important;
   color:#FFFFFF!important;
-  border-radius:8px!important;
+  border-radius:9px!important;
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-days.has-selection button.is-today:not(.selected){
   color:#D97706!important;
@@ -206,9 +213,9 @@ html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid{
 }
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-month-grid button,
 html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid button{
-  height:30px!important;
-  font-size:11px!important;
-  border-radius:8px!important;
+  height:36px!important;
+  font-size:13px!important;
+  border-radius:9px!important;
 }
 
 html[data-bo-theme="dark"] .mac-billing-left:not([hidden]){
@@ -283,3 +290,99 @@ html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref
 html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days.has-selection button.is-today:not(.selected){
   color:#FBBF24!important;
 }
+
+/* ===== Monthly Price: Merchants list toolbar button → right-side drawer ===== */
+html body .mad-mp-btn .mad-mp-cap:not([hidden]){
+  display:inline-flex;align-items:center;height:22px;margin-left:2px;padding:0 8px;border-radius:6px;
+  background:rgba(217,119,6,.12);color:#B45309;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;
+}
+/* The modal shell (backdrop, centring, panel colours, head, close button) is the page's shared
+   .modal-clean.mad-modal, as for Add Currency; only the size and the inside are set here. */
+html body .mad-mp-modal .mad-mp-panel{width:min(860px,calc(100vw - 32px))!important;max-width:none}
+/* Two columns: default price + custom prices on the left, price history on the right. */
+.mad-mp-cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.mad-mp-col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.mad-mp-col-side{align-self:stretch;padding-left:24px;border-left:1px solid #EADCC8}
+.mad-mp-col-side .mad-mp-history{max-height:340px}
+@media (max-width:767.98px){
+  .mad-mp-cols{grid-template-columns:minmax(0,1fr)}
+  .mad-mp-col-side{padding:18px 0 0;border-left:0;border-top:1px solid #EADCC8}
+}
+html body .mad-mp-modal .mad-mp-body{display:flex;flex-direction:column;gap:20px}
+.mad-mp-sect{display:flex;flex-direction:column;gap:12px}
+.mad-mp-sect h3{display:flex;align-items:center;gap:8px;margin:0;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#78716C}
+.mad-mp-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(217,119,6,.12);color:#B45309;font-size:11px;letter-spacing:0}
+.mad-mp-field{display:flex;flex-direction:column;gap:8px;margin:0}
+.mad-mp-label{font-size:12.5px;font-weight:700;color:#27272A}
+.mad-mp-group{display:flex;height:44px;border:1px solid #DCC9A8;border-radius:10px;background:#FFF8EB;overflow:hidden}
+.mad-mp-group:focus-within{border-color:#D97706;box-shadow:0 0 0 3px rgba(217,119,6,.16)}
+.mad-mp-addon{display:grid;place-items:center;padding:0 14px;border-right:1px solid #DCC9A8;background:#F5EBDC;color:#78716C;font-size:12.5px;font-weight:800;white-space:nowrap}
+.mad-mp-addon.is-suffix{border-right:0;border-left:1px solid #DCC9A8;font-weight:700}
+.mad-mp-hint{margin:0;color:#78716C;font-size:12px;line-height:1.55}
+.mad-mp-note:not([hidden]){display:block;margin:0;padding:10px 12px;border-radius:10px;background:rgba(217,119,6,.10);color:#92400E;font-size:12.5px;line-height:1.5}
+.mad-mp-list{max-height:220px;overflow:auto;border:1px solid #EADCC8;border-radius:10px;background:#FFF8EB}
+.mad-mp-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid #EADCC8}
+.mad-mp-row:first-child{border-top:0}
+.mad-mp-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.mad-mp-who b{font-size:13px;color:#18191C}
+.mad-mp-who small{overflow:hidden;color:#78716C;font-size:11.5px;text-overflow:ellipsis;white-space:nowrap}
+.mad-mp-amt{color:#18191C;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* bo-ui-standard.js adds .bo-ui-button.bo-ui-button-secondary to every button by its text; name both. */
+html body .mad-mp-reset,html body .mad-mp-reset.bo-ui-button{
+  height:28px!important;min-height:0!important;padding:0 10px!important;border:1px solid #DCC9A8!important;border-radius:7px!important;
+  background:#FFFCF7!important;box-shadow:none!important;color:#B45309!important;font-size:12px!important;font-weight:800!important;
+  white-space:nowrap;cursor:pointer;transform:none!important;
+}
+html body .mad-mp-reset:hover,html body .mad-mp-reset.bo-ui-button:hover{border-color:#D97706!important}
+html body .mad-mp-reset.is-armed,html body .mad-mp-reset.is-armed.bo-ui-button{border-color:#D97706!important;background:#D97706!important;color:#FFFFFF!important}
+.mad-mp-empty{margin:0;padding:12px;color:#78716C;font-size:12.5px}
+.mad-mp-history{display:flex;flex-direction:column;max-height:180px;overflow:auto;margin:0;padding:0;list-style:none}
+.mad-mp-history li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #EADCC8;font-size:12.5px}
+.mad-mp-history li:first-child{padding-top:0;border-top:0}
+.mad-mp-history li.mad-mp-empty{padding:0}
+.mad-mp-when{display:flex;flex-direction:column}
+.mad-mp-when b{color:#18191C}
+.mad-mp-when small,.mad-mp-change small{color:#78716C;font-size:11.5px}
+.mad-mp-change{display:flex;flex-direction:column;align-items:flex-end;color:#57534E;text-align:right;font-variant-numeric:tabular-nums}
+.mad-mp-change b{color:#18191C}
+.mad-mp-status{min-height:0;color:#78716C;font-size:12.5px}
+.mad-mp-status:empty{display:none}
+/* Height: the panel stops at the screen height (shared .modal-clean-panel max-height) and the body
+   scrolls; the two lists also scroll on their own. Cancel / Save stay pinned to the bottom of the
+   scrolling body, so they are visible however long the content is. */
+html body .mad-mp-modal .mad-modal-actions{
+  position:sticky;bottom:-16px;z-index:1;margin:-4px -16px -16px;padding:12px 16px 16px;
+  border-top:1px solid #EADCC8;background:#FFFCF7;
+}
+.mad-mp-status.is-error{color:#B91C1C}
+.mad-mp-status.is-success{color:#15803D}
+
+html[data-bo-theme="dark"] body .mad-mp-btn .mad-mp-cap:not([hidden]){background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] .mad-mp-who b,
+html[data-bo-theme="dark"] .mad-mp-amt,
+html[data-bo-theme="dark"] .mad-mp-when b,
+html[data-bo-theme="dark"] .mad-mp-change b{color:#F5F5F4}
+html[data-bo-theme="dark"] .mad-mp-label{color:#E7E5E4}
+html[data-bo-theme="dark"] .mad-mp-sect h3,
+html[data-bo-theme="dark"] .mad-mp-hint,
+html[data-bo-theme="dark"] .mad-mp-who small,
+html[data-bo-theme="dark"] .mad-mp-when small,
+html[data-bo-theme="dark"] .mad-mp-change small,
+html[data-bo-theme="dark"] .mad-mp-empty,
+html[data-bo-theme="dark"] .mad-mp-status{color:#A1A1AA}
+html[data-bo-theme="dark"] .mad-mp-change{color:#D6D3D1}
+html[data-bo-theme="dark"] .mad-mp-count{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] .mad-mp-group{border-color:rgba(255,255,255,.12);background:#2A2C36}
+html[data-bo-theme="dark"] .mad-mp-group:focus-within{border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+html[data-bo-theme="dark"] .mad-mp-addon{border-color:rgba(255,255,255,.12);background:#30323C;color:#A1A1AA}
+html[data-bo-theme="dark"] .mad-mp-note:not([hidden]){background:rgba(245,158,11,.12);color:#FCD34D}
+html[data-bo-theme="dark"] .mad-mp-list{border-color:rgba(255,255,255,.1);background:#2A2C36}
+html[data-bo-theme="dark"] .mad-mp-row,
+html[data-bo-theme="dark"] .mad-mp-history li{border-top-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] .mad-mp-col-side{border-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] body .mad-mp-modal .mad-modal-actions{border-top-color:rgba(255,255,255,.1);background:#383A46}
+html[data-bo-theme="dark"] body .mad-mp-reset,html[data-bo-theme="dark"] body .mad-mp-reset.bo-ui-button{border-color:rgba(255,255,255,.14)!important;background:#383A46!important;color:#FBBF24!important}
+html[data-bo-theme="dark"] body .mad-mp-reset:hover,html[data-bo-theme="dark"] body .mad-mp-reset.bo-ui-button:hover{border-color:#F59E0B!important}
+html[data-bo-theme="dark"] body .mad-mp-reset.is-armed,html[data-bo-theme="dark"] body .mad-mp-reset.is-armed.bo-ui-button{border-color:#F59E0B!important;background:#F59E0B!important;color:#2A2C36!important}
+html[data-bo-theme="dark"] .mad-mp-status.is-error{color:#FCA5A5}
+html[data-bo-theme="dark"] .mad-mp-status.is-success{color:#4ADE80}

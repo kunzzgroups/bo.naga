@@ -282,16 +282,20 @@
   }
   catch(e){if(!currentPage())return;nativeAccounting=null;currencyOptions=[{currencyCode:'MYR',displayName:'Malaysian Ringgit',rateFromBase:1,status:1}];enabledCurrencies.clear();enabledCurrencies.add('MYR');mergeSharedCurrencyCatalog();const shared=sharedCurrencyCodes();if(shared&&shared.length){enabledCurrencies.clear();shared.forEach(code=>enabledCurrencies.add(code));}renderCurrencyOptions();}
  }
- /* Billing Cycle (same rule as the Edit Merchant page): every due date is counted from the start
-    date itself and clamped to the month's last day, so a 31 Jan start bills 28 Feb, then 31 Mar.
+ /* Billing Cycle (same rule as the Edit Merchant page). Monthly: every due date is counted from the
+    start date itself and clamped to the month's last day, so a 31 Jan start bills 28 Feb, then 31 Mar.
+    1st Of Month: due on the 1st of every month, from the first 1st on or after the start date.
     Saved after the merchant exists, through POST /admin/merchants/{id}/billing; a server without
     that endpoint still creates the merchant and says the billing cycle was not saved. */
- const BILLING_MONTHS={MONTHLY:1,QUARTERLY:3,YEARLY:12};
+ const BILLING_CYCLES=['MONTHLY','FIRST_OF_MONTH'];
  const billingTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
  function billingDue(start,cycle){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(start||''));if(!m)return null;
-  const y=+m[1],mo=+m[2]-1,day=+m[3],step=BILLING_MONTHS[cycle]||1,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const at=k=>{const t=mo+k*step,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
+  let y=+m[1],mo=+m[2]-1,day=+m[3];
+  // 1st Of Month: bills on the 1st; a start that is not the 1st first bills on the next month's 1st.
+  if(cycle==='FIRST_OF_MONTH'){if(day!==1)mo++;day=1;}
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const at=k=>{const t=mo+k,yy=y+Math.floor(t/12),mm=((t%12)+12)%12;return new Date(yy,mm,Math.min(day,new Date(yy,mm+1,0).getDate()));};
   let k=0,d=at(0);while(d<today&&k<2400){k++;d=at(k);}
   const p=n=>String(n).padStart(2,'0');
   return {date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),days:Math.round((d-today)/86400000)};
@@ -302,7 +306,8 @@
   next.value=due?due.date:'';
   if(left){left.hidden=!due;left.textContent=!due?'':due.days===0?billingTr('Due today'):due.days===1?billingTr('In 1 day'):billingTr('In {n} days').replace('{n}',due.days);}
  }
- function billingPayload(){return {billingStartDate:$('merchantBillingStart')?.value||null,billingCycle:$('merchantBillingCycle')?.value||'MONTHLY',billingFee:Number($('merchantBillingFee')?.value||0)};}
+ // An empty Fee per Cycle is sent as null: the merchant pays the default Monthly Price.
+ function billingPayload(){const fee=String($('merchantBillingFee')?.value??'').trim();return {billingStartDate:$('merchantBillingStart')?.value||null,billingCycle:$('merchantBillingCycle')?.value||'MONTHLY',billingFee:fee===''?null:Number(fee)};}
 
  /* Billing Start Date: the project's own single-date calendar (same markup and behaviour as
     Merchant Settlement's Payment Date), not the browser's native date picker. The value lives
@@ -366,6 +371,12 @@
   return {set};
  }
  setupBillingDate(renderBilling);
+ // Show the default Monthly Price (Merchants list → Monthly Price) as the fee placeholder; an
+ // empty fee pays it. A server without that endpoint leaves the plain "Default price" hint.
+ api('/admin/merchants/monthly-price',{headers:hdr()}).then(d=>{
+  const fee=$('merchantBillingFee'),n=Number(d?.price);
+  if(fee&&d&&d.price!=null&&d.price!==''&&Number.isFinite(n))fee.placeholder=billingTr('Default ({price})').replace('{price}','MYR '+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
+ }).catch(()=>{});
  $('merchantBillingCycle')?.addEventListener('change',renderBilling);
  renderBilling();
  function syncCurrencyUnits(){
@@ -376,8 +387,9 @@
   const creditUnit=$('merchantCreditUnit'), creditLabel=$('merchantCreditLabel');
   if(creditUnit) creditUnit.textContent=cur;
   if(creditLabel) creditLabel.textContent='('+cur+')';
+  // Billing is charged in MYR only, whatever the merchant's own currency.
   const feeUnit=$('merchantBillingFeeUnit');
-  if(feeUnit) feeUnit.textContent=cur;
+  if(feeUnit) feeUnit.textContent='MYR';
  }
 
  function generatePassword(len){
@@ -871,7 +883,7 @@
    const roleSel=$('merchantMasterRole'),roleId=roleSel?.value||'',roleType=(roleSel?.selectedOptions?.[0]?.getAttribute('data-role-type')||'BRAND_OWNER').toUpperCase();
    let master=null;if(username||password||confirmPassword){if(!roleId)throw new Error('Select an active merchant role.');if(!username)throw new Error('Login ID / Username is required for the master account');if(password.length<8)throw new Error('Merchant Master password must be at least 8 characters');if(password!==confirmPassword)throw new Error('Confirm password does not match');master={displayName:$('merchantMasterName').value.trim()||username,username,password,status:1,roleId:Number(roleId),roleType};}
    const initialCredit=Number($('merchantCredit')?.value||0);if(!Number.isFinite(initialCredit)||initialCredit<0)throw new Error('Initial credit must be a valid non-negative amount.');
-   const billing=billingPayload();if(!Number.isFinite(billing.billingFee)||billing.billingFee<0)throw new Error('Fee per Cycle must be a valid non-negative amount.');
+   const billing=billingPayload();if(billing.billingFee!==null&&(!Number.isFinite(billing.billingFee)||billing.billingFee<0))throw new Error('Fee per Cycle must be a valid non-negative amount.');
    const brand={code:$('merchantCode').value.trim(),name:$('merchantName').value.trim(),primaryDomain:domainValue(),domainAliases:$('merchantAliases').value,frontendRoot:$('merchantRoot').value,currency:primaryCurrency(),enabledCurrencies:enabledCurrencyPayload(),creditMode:$('merchantCreditMode').value,lowCreditThreshold:$('merchantThreshold').value||0,providerMarkupPercent:$('merchantMarkup').value||0,status:1};
    const providerPricing={providerMarkupPercent:markupValue(),pricingCurrency:primaryCurrency(),pricingCatalogCodes:selectableProviders().map(providerCode),pricingRemovedCodes:[],providers:selectedProviderPayload()};
    const cloneSource=$('merchantCloneSource')?.value;
