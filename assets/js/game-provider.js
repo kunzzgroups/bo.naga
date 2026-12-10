@@ -239,9 +239,22 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   let rows = [];
   let categories = [];
   const walletRequestsInFlight = new Set();
+  function lockWalletInputs(){
+    const fields=[walletProviderCode,debugCurrencySelect,document.getElementById('walletMemberId'),document.getElementById('walletAmount'),document.getElementById('walletGameCode')].filter(Boolean).map(el=>[el,el.disabled]);
+    fields.forEach(([el])=>{el.disabled=true;});
+    return ()=>fields.forEach(([el,disabled])=>{el.disabled=disabled;});
+  }
+  const walletButtonState = new Map();
   function setWalletActionBusy(action, busy){
-    const btn = document.querySelector('[data-wallet-action="' + CSS.escape(String(action || '')) + '"]');
-    if(btn) btn.disabled = !!busy;
+    if(busy){
+      document.querySelectorAll('[data-wallet-action]').forEach(btn=>{
+        if(!walletButtonState.has(btn))walletButtonState.set(btn,btn.disabled);
+        btn.disabled=true;
+      });
+    }else{
+      walletButtonState.forEach((disabled,btn)=>{btn.disabled=disabled;});
+      walletButtonState.clear();
+    }
   }
   function setStatus(message, type){ const cls = 'upload-status' + (type ? ' ' + type : ''); if(statusBox){ statusBox.textContent = message || ''; statusBox.className = cls; } const top=document.getElementById('providerStatusBoxTop'); if(top){ top.textContent=message||''; top.className=cls; } }
   function setBusy(busy){ if(!saveBtn) return; saveBtn.disabled = busy; saveBtn.innerHTML = busy ? '<i class="bi bi-hourglass-split"></i> Saving...' : '<i class="bi bi-check2"></i> Save Provider'; }
@@ -565,7 +578,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }
   }
 
-  function providerOptions(){ if(!walletProviderCode) return; const opts = [...rows].sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{sensitivity:'base',numeric:true})||Number(a.id)-Number(b.id)).map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; const open=!!apiDebugToolsModal?.classList.contains('show'); const previous=open?walletProviderCode.value:''; if(!debugProfileRunning){walletProviderCode.innerHTML = opts; if(open&&Array.from(walletProviderCode.options).some(o=>o.value===previous))walletProviderCode.value=previous;if(open)refreshDebugCurrencies();} const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
+  function providerOptions(){ if(!walletProviderCode) return; const opts = [...rows].sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{sensitivity:'base',numeric:true})||Number(a.id)-Number(b.id)).map(x => `<option value="${escapeHtml(x.code)}" data-provider-id="${escapeHtml(x.id)}">${escapeHtml(x.code)} - ${escapeHtml(x.name)}</option>`).join('') || '<option value="">No provider</option>'; const open=!!apiDebugToolsModal?.classList.contains('show'); const previous=open?walletProviderCode.value:''; if(!debugProfileRunning&&!walletRequestsInFlight.size){walletProviderCode.innerHTML = opts; if(open&&Array.from(walletProviderCode.options).some(o=>o.value===previous))walletProviderCode.value=previous;if(open)refreshDebugCurrencies();} const cb=document.getElementById('callbackProviderCode'); if(cb) cb.innerHTML=opts; }
   function maskCredential(value){
     const text = String(value || '');
     if(!text) return '-';
@@ -1088,7 +1101,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     field.append(label,select);
     const grid=walletProviderCode.closest('.slider-two-col')||walletProviderCode.closest('.field');
     if(!grid)return;grid.insertAdjacentElement('afterend',field);debugCurrencySelect=select;
-    walletProviderCode.addEventListener('change',()=>{if(!debugProfileRunning)refreshDebugCurrencies();});
+    walletProviderCode.addEventListener('change',()=>{if(!debugProfileRunning&&!walletRequestsInFlight.size)refreshDebugCurrencies();});
   }
   async function refreshDebugCurrencies(){
     initDebugCurrencyField();if(!debugCurrencySelect||debugProfileRunning)return;
@@ -1162,7 +1175,8 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     if(usesAmount&&input.amount!==null&&(!Number.isFinite(input.amount)||input.amount<0)){walletStatus(trf('Enter a valid amount in {currency}.',{currency:selected}),'error');return;}
     if(manual&&!(input.amount>0)){walletStatus(trf('Enter a transfer amount greater than 0 {currency}.',{currency:selected}),'error');return;}
     if(debugProfileRunning)return;
-    debugProfileRunning=true;debugCurrencySelect.disabled=true;walletProviderCode.disabled=true;
+    debugProfileRunning=true;
+    const unlockInputs=lockWalletInputs();
     setWalletActionBusy(action,true);walletStatus(trf('Checking {currency} configuration…',{currency:selected}),'');if(walletResult)walletResult.textContent='';
     try{
       const endpoint=PROVIDER_API.list.replace(/\/list(?:\?.*)?$/, '/currency-profiles');
@@ -1188,7 +1202,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         if(walletResult)walletResult.textContent=JSON.stringify(result,null,2);
       }
     }catch(err){walletStatus(err.message||'Currency diagnostic failed.','error');if(walletResult)walletResult.textContent=tr('Error:')+' '+(err.message||tr('Currency diagnostic failed.'));}
-    finally{debugProfileRunning=false;debugCurrencySelect.disabled=false;walletProviderCode.disabled=false;setWalletActionBusy(action,false);}
+    finally{debugProfileRunning=false;unlockInputs();setWalletActionBusy(action,false);}
   }
 
   function walletInputs(){
@@ -1210,7 +1224,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   async function wallet(action){
     const input = walletInputs();
-    if(debugProfileRunning)return;
+    if(debugProfileRunning||walletRequestsInFlight.size)return;
     if(debugCurrencyLoading){walletStatus('Wait for currency configurations to load.','error');return;}
     if(debugCurrencySelect){
       if(debugCurrencySelect.selectedIndex<0){walletStatus('Select a currency first.','error');return;}
@@ -1246,6 +1260,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     };
     if(walletRequestsInFlight.has(action)) return;
     walletRequestsInFlight.add(action);
+    const unlockInputs=lockWalletInputs();
     setWalletActionBusy(action, true);
     const startedAt = performance.now();
     walletStatus(labels[action] || 'Processing...', '');
@@ -1283,7 +1298,9 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         data.append('providerCode', input.providerCode.trim());
         if(input.gameCode) data.append('gameCode', input.gameCode);
         if(input.amount !== null && Number.isFinite(input.amount)) data.append('amount', String(input.amount));
-        data.append('externalTxId', 'BO-' + Date.now());
+        // Money operations use the backend transaction sequence (T/L namespace),
+        // exactly as currency-profile diagnostics do. No automatic retries.
+        if(action!=='deposit'&&action!=='withdraw')data.append('externalTxId', 'BO-' + Date.now());
         if(action === 'api-preview'){
           url += '?action=' + encodeURIComponent(input.action || 'CREATE_PLAYER');
         }
@@ -1294,6 +1311,8 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       // around provider diagnostics; the backend/provider client owns its network timeout.
       const json = await fetchJson(url, options);
       const data = Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json;
+      if((action==='deposit'||action==='withdraw')&&(json.status!=='success'||!data||data.beforeBalance==null||data.afterBalance==null))
+        throw new Error('Transfer result not confirmed. Check wallet and fund operation records before any further transfer.');
       const elapsedSeconds = ((performance.now() - startedAt) / 1000).toFixed(1);
       walletStatus((json.message || 'Request completed successfully.') + ' (' + elapsedSeconds + 's)', 'success');
       if(walletResult) walletResult.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
@@ -1309,6 +1328,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       if(walletResult) walletResult.textContent = tr('Error:') + '\n' + tr(message);
     } finally {
       walletRequestsInFlight.delete(action);
+      unlockInputs();
       setWalletActionBusy(action, false);
     }
   }
@@ -1319,7 +1339,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
 
   function openApiDebugTools(){
     if(!apiDebugToolsModal) return;
-    if(!debugProfileRunning)refreshDebugCurrencies();
+    if(!debugProfileRunning&&!walletRequestsInFlight.size)refreshDebugCurrencies();
     apiDebugToolsModal.hidden = false;
     apiDebugToolsModal.setAttribute('aria-hidden', 'false');
     apiDebugToolsModal.classList.add('show');
