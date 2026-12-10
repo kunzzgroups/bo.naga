@@ -303,9 +303,69 @@
   if(left){left.hidden=!due;left.textContent=!due?'':due.days===0?billingTr('Due today'):due.days===1?billingTr('In 1 day'):billingTr('In {n} days').replace('{n}',due.days);}
  }
  function billingPayload(){return {billingStartDate:$('merchantBillingStart')?.value||null,billingCycle:$('merchantBillingCycle')?.value||'MONTHLY',billingFee:Number($('merchantBillingFee')?.value||0)};}
- ['merchantBillingStart','merchantBillingCycle'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderBilling);el.addEventListener('change',renderBilling);}});
- // A click anywhere in the date box opens the calendar, not only on its small icon.
- $('merchantBillingStart')?.addEventListener('click',e=>{try{e.currentTarget.showPicker();}catch(x){}});
+
+ /* Billing Start Date: the project's own single-date calendar (same markup and behaviour as
+    Merchant Settlement's Payment Date), not the browser's native date picker. The value lives
+    in the hidden #merchantBillingStart input as YYYY-MM-DD; '' means "not billed yet". */
+ function setupBillingDate(onChange){
+  const input=$('merchantBillingStart'),trigger=$('merchantBillingStartTrigger'),pop=$('merchantBillingStartPicker'),label=$('merchantBillingStartLabel');
+  if(!input||!trigger||!pop)return {set(){}};
+  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const st={view:new Date(),mode:'days',yearStart:new Date().getFullYear()-5};
+  function set(v,silent){
+   input.value=/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):'';
+   const a=input.value.split('-');
+   if(label)label.textContent=input.value?a[2]+' '+billingTr(MONTHS[+a[1]-1])+' '+a[0]:billingTr('Select date');
+   trigger.classList.toggle('is-empty',!input.value);
+   if(!silent)onChange();
+  }
+  function close(){pop.classList.remove('show');trigger.setAttribute('aria-expanded','false');}
+  function render(){
+   const y=st.view.getFullYear(),m=st.view.getMonth();
+   $('merchantBillingCalMonth').innerHTML=billingTr(MONTHS[m])+' <i class="bi bi-chevron-down"></i>';
+   $('merchantBillingCalYear').innerHTML=y+' <i class="bi bi-chevron-down"></i>';
+   $('merchantBillingCalMonthGrid').innerHTML=MONTHS.map((n,i)=>'<button type="button" data-billing-month="'+i+'" class="'+(i===m?'active':'')+'">'+billingTr(n)+'</button>').join('');
+   $('merchantBillingCalYearGrid').innerHTML=Array.from({length:12},(_,i)=>st.yearStart+i).map(v=>'<button type="button" data-billing-year="'+v+'" class="'+(v===y?'active':'')+'">'+v+'</button>').join('');
+   $('merchantBillingCalMonthGrid').classList.toggle('show',st.mode==='months');
+   $('merchantBillingCalYearGrid').classList.toggle('show',st.mode==='years');
+   $('merchantBillingCalDayView').classList.toggle('hide',st.mode!=='days');
+   const start=new Date(y,m,1).getDay(),total=new Date(y,m+1,0).getDate(),prevLast=new Date(y,m,0).getDate();
+   let html='';
+   for(let i=0;i<start;i++)html+='<button type="button" class="muted" disabled>'+(prevLast-start+i+1)+'</button>';
+   for(let d=1;d<=total;d++){const v=ymd(new Date(y,m,d)),on=v===input.value;html+='<button type="button" data-billing-day="'+v+'" class="'+(on?'selected':'')+'" aria-pressed="'+on+'">'+d+'</button>';}
+   for(let i=1;i<=42-(start+total);i++)html+='<button type="button" class="muted" disabled>'+i+'</button>';
+   $('merchantBillingCalDays').innerHTML=html;
+  }
+  trigger.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();
+   if(pop.classList.contains('show')){close();return;}
+   const d=input.value?new Date(input.value+'T00:00:00'):new Date();
+   st.view=new Date(d.getFullYear(),d.getMonth(),1);st.mode='days';st.yearStart=d.getFullYear()-5;
+   render();pop.classList.add('show');trigger.setAttribute('aria-expanded','true');
+  });
+  pop.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus();}});
+  pop.addEventListener('click',e=>{
+   e.stopPropagation();
+   const b=e.target.closest('button');if(!b||b.disabled)return;
+   const step=b.id==='merchantBillingCalPrev'?-1:b.id==='merchantBillingCalNext'?1:0;
+   if(step){if(st.mode==='years')st.yearStart+=12*step;else st.view=new Date(st.view.getFullYear(),st.view.getMonth()+step,1);render();return;}
+   if(b.id==='merchantBillingCalMonth'){st.mode=st.mode==='months'?'days':'months';render();return;}
+   if(b.id==='merchantBillingCalYear'){st.mode=st.mode==='years'?'days':'years';render();return;}
+   if(b.dataset.billingMonth!=null){st.view=new Date(st.view.getFullYear(),+b.dataset.billingMonth,1);st.mode='days';render();return;}
+   if(b.dataset.billingYear!=null){st.view=new Date(+b.dataset.billingYear,st.view.getMonth(),1);st.mode='days';render();return;}
+   if(b.dataset.billingDay){set(b.dataset.billingDay);close();return;}
+   if(b.id==='merchantBillingCalToday'){set(ymd(new Date()));close();return;}
+   if(b.id==='merchantBillingCalClear'){set('');close();}
+  });
+  if(window.__boMmcBillingOutside)document.removeEventListener('click',window.__boMmcBillingOutside);
+  window.__boMmcBillingOutside=e=>{if(!e.target.closest('.mac-billing-date'))close();};
+  document.addEventListener('click',window.__boMmcBillingOutside);
+  set(input.value,true);
+  return {set};
+ }
+ setupBillingDate(renderBilling);
+ $('merchantBillingCycle')?.addEventListener('change',renderBilling);
  renderBilling();
  function syncCurrencyUnits(){
   const cur=primaryCurrency()||'—';

@@ -28,7 +28,7 @@
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/main-merchant-reset-actions.css?v=2a5816b1" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
-<link href="assets/css/main-merchant-billing.css?v=2f8b70a5" rel="stylesheet"/>
+<link href="assets/css/main-merchant-billing.css?v=d11ba3fa" rel="stylesheet"/>
 <style>body.main-merchant-detail-page #madEditDeploymentLink[hidden]{display:none!important}</style>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
@@ -286,18 +286,47 @@
         <div class="mac-subblock mac-billing-block" id="madBillingBlock">
           <h4 class="mac-subblock-title"><span class="mac-subblock-dot" aria-hidden="true"></span> Billing Cycle</h4>
           <div class="mac-fields mac-fields-row mac-fields-row-4 mac-fields-row-credit mac-fields-row-billing">
-            <label class="mac-field" for="madBillingStart">
-              <span class="mac-label">Billing Start Date</span>
-              <input class="form-control" id="madBillingStart" type="date"/>
-            </label>
-            <label class="mac-field" for="madBillingCycle">
-              <span class="mac-label">Billing Cycle</span>
-              <select class="form-control" id="madBillingCycle">
+            <div class="mac-field mac-billing-date-field">
+              <span class="mac-label" id="madBillingStartCaption">Billing Start Date</span>
+              <div class="ref-date-field mac-billing-date">
+                <input type="hidden" id="madBillingStart"/>
+                <div class="ref-range-wrap">
+                  <button class="mac-billing-date-trigger" id="madBillingStartTrigger" type="button" aria-labelledby="madBillingStartCaption madBillingStartLabel" aria-haspopup="dialog" aria-expanded="false">
+                    <span class="ref-range-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <span class="mac-billing-date-label" id="madBillingStartLabel">Select date</span>
+                  </button>
+                  <div class="ref-range-picker mac-billing-date-picker" id="madBillingStartPicker" role="dialog" aria-label="Billing start date calendar">
+                    <div class="ref-range-calendar">
+                      <div class="ref-cal-head">
+                        <button type="button" id="madBillingCalPrev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+                        <button type="button" class="ref-head-pick" id="madBillingCalMonth"></button>
+                        <button type="button" class="ref-head-pick" id="madBillingCalYear"></button>
+                        <button type="button" id="madBillingCalNext" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+                      </div>
+                      <div class="ref-cal-month-grid" id="madBillingCalMonthGrid"></div>
+                      <div class="ref-cal-year-grid" id="madBillingCalYearGrid"></div>
+                      <div class="ref-cal-day-view" id="madBillingCalDayView">
+                        <div class="ref-cal-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+                        <div class="ref-cal-days" id="madBillingCalDays"></div>
+                      </div>
+                    </div>
+                    <div class="mac-billing-date-foot">
+                      <button type="button" id="madBillingCalClear">Clear</button>
+                      <button type="button" id="madBillingCalToday">Today</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- div, not label: a label passes title clicks to the hidden native select, which opens the system dropdown -->
+            <div class="mac-field">
+              <span class="mac-label" id="madBillingCycleCaption">Billing Cycle</span>
+              <select class="form-control" id="madBillingCycle" aria-labelledby="madBillingCycleCaption">
                 <option value="MONTHLY">Monthly</option>
                 <option value="QUARTERLY">Quarterly</option>
                 <option value="YEARLY">Yearly</option>
               </select>
-            </label>
+            </div>
             <label class="mac-field" for="madBillingFee">
               <span class="mac-label">Fee per Cycle</span>
               <span class="mac-input-group is-prefix">
@@ -652,7 +681,7 @@
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/login-as-actions.js?v=c52bb854"></script>
-<script src="assets/js/main-merchant-detail.js?v=843d0fe2"></script>
+<script src="assets/js/main-merchant-detail.js?v=b75b797e"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

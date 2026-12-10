@@ -23,7 +23,7 @@
 <link href="assets/css/main-sidebar-account.css?v=3af600d1" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
-<link href="assets/css/main-merchant-billing.css?v=2f8b70a5" rel="stylesheet"/>
+<link href="assets/css/main-merchant-billing.css?v=d11ba3fa" rel="stylesheet"/>
 <style>body.main-merchant-create-page #merchantBrandForm .merchant-provision-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px} body.main-merchant-create-page #merchantBrandForm [hidden].merchant-provision-actions, body.main-merchant-create-page #merchantBrandForm .merchant-provision-actions [hidden], body.main-merchant-create-page #merchantCreateSubmit[hidden], body.main-merchant-create-page #merchantBrandForm > .mac-section[hidden] {display:none!important}</style>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-admin-create-page main-merchant-create-page bo-account-chip" data-access-page="main_merchant_detail">
@@ -191,18 +191,47 @@
         <div class="mac-subblock mac-billing-block" id="merchantBillingBlock">
           <h4 class="mac-subblock-title"><span class="mac-subblock-dot" aria-hidden="true"></span> Billing Cycle</h4>
           <div class="mac-fields mac-fields-row mac-fields-row-4 mac-fields-row-credit mac-fields-row-billing">
-            <label class="mac-field" for="merchantBillingStart">
-              <span class="mac-label">Billing Start Date</span>
-              <input class="form-control" id="merchantBillingStart" type="date"/>
-            </label>
-            <label class="mac-field" for="merchantBillingCycle">
-              <span class="mac-label">Billing Cycle</span>
-              <select class="form-control" id="merchantBillingCycle">
+            <div class="mac-field mac-billing-date-field">
+              <span class="mac-label" id="merchantBillingStartCaption">Billing Start Date</span>
+              <div class="ref-date-field mac-billing-date">
+                <input type="hidden" id="merchantBillingStart"/>
+                <div class="ref-range-wrap">
+                  <button class="mac-billing-date-trigger" id="merchantBillingStartTrigger" type="button" aria-labelledby="merchantBillingStartCaption merchantBillingStartLabel" aria-haspopup="dialog" aria-expanded="false">
+                    <span class="ref-range-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <span class="mac-billing-date-label" id="merchantBillingStartLabel">Select date</span>
+                  </button>
+                  <div class="ref-range-picker mac-billing-date-picker" id="merchantBillingStartPicker" role="dialog" aria-label="Billing start date calendar">
+                    <div class="ref-range-calendar">
+                      <div class="ref-cal-head">
+                        <button type="button" id="merchantBillingCalPrev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+                        <button type="button" class="ref-head-pick" id="merchantBillingCalMonth"></button>
+                        <button type="button" class="ref-head-pick" id="merchantBillingCalYear"></button>
+                        <button type="button" id="merchantBillingCalNext" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+                      </div>
+                      <div class="ref-cal-month-grid" id="merchantBillingCalMonthGrid"></div>
+                      <div class="ref-cal-year-grid" id="merchantBillingCalYearGrid"></div>
+                      <div class="ref-cal-day-view" id="merchantBillingCalDayView">
+                        <div class="ref-cal-week"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+                        <div class="ref-cal-days" id="merchantBillingCalDays"></div>
+                      </div>
+                    </div>
+                    <div class="mac-billing-date-foot">
+                      <button type="button" id="merchantBillingCalClear">Clear</button>
+                      <button type="button" id="merchantBillingCalToday">Today</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- div, not label: a label passes title clicks to the hidden native select, which opens the system dropdown -->
+            <div class="mac-field">
+              <span class="mac-label" id="merchantBillingCycleCaption">Billing Cycle</span>
+              <select class="form-control" id="merchantBillingCycle" aria-labelledby="merchantBillingCycleCaption">
                 <option value="MONTHLY">Monthly</option>
                 <option value="QUARTERLY">Quarterly</option>
                 <option value="YEARLY">Yearly</option>
               </select>
-            </label>
+            </div>
             <label class="mac-field" for="merchantBillingFee">
               <span class="mac-label">Fee per Cycle</span>
               <span class="mac-input-group is-prefix">
@@ -361,7 +390,7 @@
 <script src="assets/js/reports.js?v=493c7124"></script>
 <script src="assets/js/auth.js?v=0aa7a94a"></script>
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>
-<script src="assets/js/main-merchant-create.js?v=d2edf848"></script>
+<script src="assets/js/main-merchant-create.js?v=d6baf469"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

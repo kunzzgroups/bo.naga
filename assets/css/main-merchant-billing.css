@@ -1,7 +1,9 @@
 /* Billing Cycle sub-block on Add Merchant (main-merchant-create.html) and Edit Merchant
    (main-merchant-detail.html). The row reuses the Credit & Fee Policy row classes, so columns,
-   heights and field colours come from the same rules; this sheet only adds the "In N days" chip
-   beside the Next Due Date label and the note shown when the server has no billing endpoint. */
+   heights and field colours come from the same rules; this sheet adds the "In N days" chip
+   beside the Next Due Date label, the note shown when the server has no billing endpoint, and
+   the Billing Start Date trigger. The calendar under that trigger is the shared ref-range /
+   ref-cal one (as in Merchant Settlement's Payment Date) and keeps its own styles. */
 
 .mac-billing-block .mac-label-row{
   display:flex;
@@ -31,13 +33,197 @@
   font-size:12px;
   line-height:1.5;
 }
-.mac-billing-block input[type="date"]{
+
+/* Billing Start Date. The merchant sheet sizes every .ref-date-field as a 260px report
+   filter (flex:0 0 260px), which inside this column-flex field made the box 260px tall;
+   here it fills its grid column like the other three fields. */
+html body .mac-billing-block .ref-date-field.mac-billing-date{
+  flex:none!important;
+  width:100%!important;
+  max-width:none!important;
+}
+html body .mac-billing-block .mac-billing-date .ref-range-wrap{
+  position:relative;
+  width:100%;
+}
+/* Same box as the Billing Cycle select beside it (.rounded-select-btn), 44px like every
+   create/edit form field. The trigger deliberately does not carry .ref-range-trigger: that
+   class is the 36px filter-bar date control, pinned by bo-control-height.css. IDs (with
+   !important) keep bo-ui-standard's text-based button classes from restyling it. */
+#merchantBillingStartTrigger,
+#madBillingStartTrigger{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  padding:0 14px!important;
+  border:1px solid #DCC9A8!important;
+  border-radius:8px!important;
+  background:#FFF8EB!important;
+  box-shadow:none!important;
+  color:#18191C!important;
+  font-size:13.5px!important;
+  font-weight:500!important;
+  text-align:left!important;
   cursor:pointer;
 }
-.mac-billing-block input:disabled,
-.mac-billing-block select:disabled{
-  cursor:not-allowed;
-  opacity:.6;
+#merchantBillingStartTrigger.is-empty,
+#madBillingStartTrigger.is-empty{
+  color:#78716C!important;
+}
+#merchantBillingStartTrigger .ref-range-icon,
+#madBillingStartTrigger .ref-range-icon{
+  display:inline-flex;
+  align-items:center;
+  color:#D97706;
+  font-size:15px;
+}
+#merchantBillingStartTrigger:hover,
+#madBillingStartTrigger:hover,
+#merchantBillingStartTrigger[aria-expanded="true"],
+#madBillingStartTrigger[aria-expanded="true"]{
+  border-color:#D97706!important;
+}
+#merchantBillingStartTrigger:focus-visible,
+#madBillingStartTrigger:focus-visible,
+#merchantBillingStartTrigger[aria-expanded="true"],
+#madBillingStartTrigger[aria-expanded="true"]{
+  outline:none;
+  box-shadow:0 0 0 3px rgba(217,119,6,.16)!important;
+}
+/* The calendar itself: Merchant Settlement's Payment Date picker (.msr-pay-date-picker in
+   main-merchant-report-executive.css, scoped to that page), copied for this field. */
+html body .mac-billing-block .mac-billing-date-picker.ref-range-picker{
+  left:0!important;
+  right:auto!important;
+  top:calc(100% + 4px)!important;
+  z-index:6200!important;
+  width:232px!important;
+  min-width:232px!important;
+  max-width:232px!important;
+  display:none!important;
+  flex-direction:column!important;
+  padding:0!important;
+  border:1px solid #EADCC8!important;
+  border-radius:10px!important;
+  overflow:hidden;
+  background:#FFF8EB!important;
+  box-shadow:0 12px 28px rgba(16,24,40,.14)!important;
+  box-sizing:border-box;
+}
+html body .mac-billing-block .mac-billing-date-picker.ref-range-picker.show{
+  display:flex!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-range-calendar{
+  width:100%!important;
+  padding:8px 8px 4px!important;
+  border:0!important;
+  box-sizing:border-box;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-head{
+  gap:2px;
+  margin-bottom:4px;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-head > button{
+  height:28px!important;
+  min-width:28px;
+  padding:0 4px!important;
+  font-size:12px!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  color:#374151!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-head-pick{
+  font-size:12px!important;
+  font-weight:800!important;
+  padding:0 6px!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:hover,
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:focus{
+  border-color:#D97706!important;
+  color:#B45309!important;
+  background:rgba(217,119,6,.10)!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-week{
+  gap:2px;
+  margin-bottom:2px;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-week span{
+  font-size:10px!important;
+  padding-bottom:2px;
+  color:#71717A!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days{
+  gap:2px;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button{
+  height:28px!important;
+  border-radius:7px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  opacity:1!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:not(.selected){
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#374151!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:hover:not(.selected):not(:disabled){
+  background:rgba(217,119,6,.10)!important;
+  color:#B45309!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.muted,
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:disabled{
+  color:#57534E!important;
+  background:transparent!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.selected{
+  background:#D97706!important;
+  color:#FFFFFF!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-month-grid,
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid{
+  gap:6px;
+  padding:8px 2px 4px;
+}
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-month-grid button,
+html body .mac-billing-block .mac-billing-date-picker .ref-cal-year-grid button{
+  height:30px!important;
+  font-size:11px!important;
+  border-radius:8px!important;
+}
+html body .mac-billing-block .mac-billing-date-foot{
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  padding:6px 8px 8px;
+  border-top:1px solid #EADCC8;
+  background:#FFFCF7;
+}
+html body .mac-billing-block .mac-billing-date-foot button{
+  height:26px!important;
+  min-height:0!important;
+  padding:0 10px!important;
+  border:1px solid #DCC9A8!important;
+  border-radius:6px!important;
+  background:#FFF8EB!important;
+  box-shadow:none!important;
+  color:#18191C!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  cursor:pointer;
+}
+html body .mac-billing-block .mac-billing-date-foot button:hover{
+  border-color:#D97706!important;
+  color:#D97706!important;
 }
 
 html[data-bo-theme="dark"] .mac-billing-left:not([hidden]){
@@ -47,6 +233,74 @@ html[data-bo-theme="dark"] .mac-billing-left:not([hidden]){
 html[data-bo-theme="dark"] .mac-billing-note:not([hidden]){
   color:#A1A1AA;
 }
-html[data-bo-theme="dark"] .mac-billing-block input[type="date"]{
-  color-scheme:dark;
+html[data-bo-theme="dark"] #merchantBillingStartTrigger,
+html[data-bo-theme="dark"] #madBillingStartTrigger{
+  border-color:rgba(255,255,255,.12)!important;
+  background:#2A2C36!important;
+  color:#F5F5F4!important;
+}
+html[data-bo-theme="dark"] #merchantBillingStartTrigger.is-empty,
+html[data-bo-theme="dark"] #madBillingStartTrigger.is-empty{
+  color:#A1A1AA!important;
+}
+html[data-bo-theme="dark"] #merchantBillingStartTrigger .ref-range-icon,
+html[data-bo-theme="dark"] #madBillingStartTrigger .ref-range-icon{
+  color:#F59E0B;
+}
+html[data-bo-theme="dark"] #merchantBillingStartTrigger:hover,
+html[data-bo-theme="dark"] #madBillingStartTrigger:hover,
+html[data-bo-theme="dark"] #merchantBillingStartTrigger[aria-expanded="true"],
+html[data-bo-theme="dark"] #madBillingStartTrigger[aria-expanded="true"]{
+  border-color:#F59E0B!important;
+}
+html[data-bo-theme="dark"] #merchantBillingStartTrigger:focus-visible,
+html[data-bo-theme="dark"] #madBillingStartTrigger:focus-visible,
+html[data-bo-theme="dark"] #merchantBillingStartTrigger[aria-expanded="true"],
+html[data-bo-theme="dark"] #madBillingStartTrigger[aria-expanded="true"]{
+  box-shadow:0 0 0 3px rgba(245,158,11,.2)!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker.ref-range-picker{
+  background:#383A46!important;
+  border-color:rgba(255,255,255,.14)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.4)!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-head > button{
+  color:#E7E5E4!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:hover,
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-head .ref-head-pick:focus{
+  border-color:#F59E0B!important;
+  color:#FBBF24!important;
+  background:rgba(245,158,11,.14)!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-week span{
+  color:#A1A1AA!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:not(.selected){
+  color:#F5F5F4!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:hover:not(.selected):not(:disabled){
+  background:rgba(245,158,11,.14)!important;
+  color:#FBBF24!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.muted,
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days button:disabled{
+  color:#A1A1AA!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-picker .ref-cal-days button.selected{
+  background:#F59E0B!important;
+  color:#2A2C36!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot{
+  border-top-color:rgba(255,255,255,.1);
+  background:#383A46;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot button{
+  border-color:rgba(255,255,255,.12)!important;
+  background:#2A2C36!important;
+  color:#F5F5F4!important;
+}
+html[data-bo-theme="dark"] body .mac-billing-block .mac-billing-date-foot button:hover{
+  border-color:#F59E0B!important;
+  color:#FBBF24!important;
 }
