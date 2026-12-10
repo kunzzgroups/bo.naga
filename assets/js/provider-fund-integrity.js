@@ -15,6 +15,35 @@ document.addEventListener('DOMContentLoaded',function(){
     $('fundPage').textContent='Page '+pageStack.length;
     for(const el of body.querySelectorAll('button'))el.disabled=busy;
   }
+  function evidencePanel(title,value){
+    $('fundEvidenceTitle').textContent=title;
+    $('fundEvidenceBody').textContent=JSON.stringify(value,null,2);
+    $('fundEvidencePanel').hidden=false;
+  }
+  $('fundEvidenceClose').addEventListener('click',()=>{$('fundEvidencePanel').hidden=true;$('fundEvidenceBody').textContent='';});
+  const verifyEligible=row=>row.journalVerifyEligible===true||row.journalVerifyEligible===1;
+  async function verifyJournal(row){
+    if(busy||!verifyEligible(row))return;
+    let reference=null;if(!root){reference=window.prompt('Enter the exact original system order number: '+row.reference_no);if(reference!==String(row.reference_no))return;}
+    busy=true;setControls();$('fundMessage').textContent='Verifying '+row.reference_no+' (no money request)...';
+    try{
+      const res=await fetch(endpoint+'/fund-integrity/verify/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify(root?{}:{referenceNo:reference})});
+      const json=await res.json();if(!res.ok||json.status!=='success')throw new Error(json.message||'Verification unavailable');
+      evidencePanel('Verification · '+row.reference_no,json.data);
+      $('fundMessage').textContent=row.reference_no+' · '+json.data.status+' · '+json.data.reason;
+    }catch(e){$('fundMessage').textContent=e.message||'Verification failed';}
+    finally{busy=false;setControls();}
+  }
+  async function historyJournal(row){
+    if(busy)return;busy=true;setControls();
+    try{
+      const res=await fetch(endpoint+'/fund-integrity/history/'+encodeURIComponent(row.id),{headers:{...BO_AUTH.authHeader(),'X-Brand-Id':String(row.brand_id)},cache:'no-store'});
+      const json=await res.json();if(!res.ok||json.status!=='success')throw new Error(json.message||'History unavailable');
+      const history=(Array.isArray(json.data)?json.data:[]).map(item=>{let details=null;try{details=JSON.parse(item.response_payload);}catch(e){}return {id:item.id,type:item.tx_type,status:item.status,time:item.created_at,reason:item.remark,details};});
+      evidencePanel('History · '+row.reference_no,history);
+    }catch(e){$('fundMessage').textContent=e.message||'History failed';}
+    finally{busy=false;setControls();}
+  }
   async function recoverJournal(row,reference){
     const res=await fetch(endpoint+'/fund-integrity/recover/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify(root?{}:{referenceNo:reference})});
     const json=await res.json();
@@ -96,7 +125,9 @@ document.addEventListener('DOMContentLoaded',function(){
       for(const row of rows){
         const tr=document.createElement('tr');for(const key of fields){const td=document.createElement('td');td.textContent=row[key]==null?'—':String(row[key]);tr.append(td);}
         const action=document.createElement('td');
+        if(verifyEligible(row))action.append(actionButton('Verify',()=>verifyJournal(row)));
         if(eligibleJournal(row))action.append(actionButton('Recover',()=>runJournal(row),'btn-outline-success'));
+        action.append(actionButton('History',()=>historyJournal(row)));
         // Legacy external attestations remain ROOT-only, explicitly separate from
         // automatic recovery. Never invent external proof from the system order.
         if(root){
