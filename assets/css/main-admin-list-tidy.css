@@ -18,18 +18,20 @@
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table{table-layout:fixed!important;width:100%!important;min-width:1200px!important}
 
   /* Columns: Username | Role | 2FA | Credit Balance | Last Active | Status | Created By | Last Login |
-     Last Logout | Actions. Actions is fixed (room for five 34px icons: add credit, password, edit, reset
-     authenticator, delete); Username takes the rest. */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(1){width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:20px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(2){width:10.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(3){width:9.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(4){width:8.5%!important;min-width:0!important;max-width:none!important;text-align:right!important;padding-left:12px!important;padding-right:20px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(5){width:8.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(6){width:10%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(7){width:7%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(8){width:7.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(9){width:7.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:12px!important;padding-right:12px!important}
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(10){width:204px!important;min-width:0!important;max-width:none!important;text-align:center!important;padding-left:12px!important;padding-right:12px!important}
+     Last Logout | Actions. Actions is as wide as the row with the most icons (main-admin-detail.js sets
+     --mad-action-slots: 4 normally, 5 when a Delete row is listed); Username takes the rest. The
+     shares are measured at 1534px wide (table 1254px), the tightest layout in use: each one fits its
+     header with the sort triangle and its widest chip or date on one line. */
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(1){width:auto!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:20px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(2){width:10.25%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(3){width:9.25%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(4){width:10.25%!important;min-width:0!important;max-width:none!important;text-align:right!important;padding-left:10px!important;padding-right:12px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(5){width:7.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(6){width:9.5%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(7){width:7.25%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(8){width:7%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(9){width:7.75%!important;min-width:0!important;max-width:none!important;text-align:left!important;padding-left:10px!important;padding-right:10px!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th,td):nth-child(10){width:calc(var(--mad-action-slots, 4) * 34px + (var(--mad-action-slots, 4) - 1) * 2px + 20px)!important;min-width:0!important;max-width:none!important;text-align:center!important;padding-left:10px!important;padding-right:10px!important}
   /* Headers on one line. bo-ui-standard.css forces header wrapping at three id steps; the table carries
      its kill-switch id (bo-th-wrap-off-3) so this rule can keep them on one line. */
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th{white-space:nowrap!important}
@@ -55,7 +57,7 @@
   /* Actions: all icons on one line, in 34px slots from the left, so each icon sits under the same icon
      on every row. The box is as wide as the row with the most icons (main-admin-detail.js sets
      --mad-action-slots on the table) and centred under the "Actions" header. */
-  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:start!important;align-items:center!important;width:calc(var(--mad-action-slots, 3) * 34px + (var(--mad-action-slots, 3) - 1) * 2px)!important;flex-wrap:nowrap!important}
+  html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions{display:inline-grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:34px!important;column-gap:2px!important;justify-content:start!important;align-items:center!important;width:calc(var(--mad-action-slots, 4) * 34px + (var(--mad-action-slots, 4) - 1) * 2px)!important;flex-wrap:nowrap!important}
   html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table td[data-label="Actions"] .mad-actions > .mad-icon-btn{width:34px!important;height:34px!important;margin:0!important}
 }
 
@@ -65,3 +67,25 @@ html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-tabl
 html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(5),td[data-label="Last Active"]){text-align:left!important}
 html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(4),td[data-label="Credit Balance"]){text-align:right!important}
 html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table :is(th:nth-child(10),td[data-label="Actions"]){text-align:center!important}
+
+/* Column sort. Same look as the report tables (bo-report-family.css section 23, DESIGN.md "Every report table
+   now sorts by column"): the label is a span role="button" (not a <button>, which bo-ui-standard.js would
+   paint as a primary pill), a CSS double triangle sits in the cell's left padding so the label stays on
+   the data's edge, the sorted column's triangle turns amber and the inactive half dims. The right-aligned
+   Credit Balance keeps its triangle in line, just before the label (.is-inline). */
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;color:inherit;font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;white-space:nowrap;border-radius:6px}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort:hover{color:#92400E}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4;flex:0 0 auto}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort.is-inline .mad-sort-ico{position:relative;left:auto;top:auto;transform:none}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort-ico::before,
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort-ico::before{top:0;border-bottom:4.5px solid currentColor}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort-ico::after{bottom:0;border-top:4.5px solid currentColor}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort:hover .mad-sort-ico{opacity:.75}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th.is-sorted .mad-sort-ico{opacity:1;color:#D97706}
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th.is-asc .mad-sort-ico::after,
+html body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th.is-desc .mad-sort-ico::before{opacity:.25}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort:hover{color:#FBBF24}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead .mad-sort:focus-visible{outline-color:#F59E0B}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_admin_detail"] .mad-table thead th.is-sorted .mad-sort-ico{color:#F59E0B}

@@ -53,6 +53,8 @@
   let allAdmins = [];
   let filteredAdmins = [];
   let currentPage = 1;
+  let sortKey = '';   /* column sort, see sortAdmins() */
+  let sortDir = 0;
   let statusPill = 'active';
   let lastSyncedAt = null;
   const selectedAdminIds = new Set();
@@ -440,8 +442,68 @@
       if(statusSelect !== '' && String(row.status == null ? 1 : row.status) !== String(statusSelect)) return false;
       return true;
     });
+    sortAdmins();
     currentPage = 1;
     renderAdmins();
+  }
+
+  /* Column sort (house recipe: DESIGN.md "Every report table now sorts by column"): a head label is a
+     <span role="button" data-mad-sort> with a CSS-drawn double triangle; a click goes none -> ascending
+     -> descending -> none. The whole filtered list is sorted (it is fetched whole and paginated here),
+     so the order holds across pages, the status pills, search and Export. Empty values always go last;
+     equal keys keep the list's own order. */
+  const sortText = v => { const s = String(v == null ? '' : v).trim(); return s === '-' ? '' : s.toLowerCase(); };
+  const sortTime = v => { const t = v ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+  const SORT_VALUE = {
+    username: row => sortText(row.displayName || row.username),
+    role: row => sortText(roleName(row)),
+    mfa: row => sortText(mfaLabel(row)),
+    credit: row => (row && (row.creditBalance != null || row.credit != null) ? creditBalanceNumber(row) : null),
+    lastActive: row => sortTime(lastActive(row)),
+    status: row => (isActive(row) ? 1 : 0),
+    createdBy: row => sortText(row.createdByName || row.createdByUsername || row.createdBy || row.creator),
+    lastLogin: row => sortTime(row.lastLoginAt || row.lastLogin || row.loginAt),
+    lastLogout: row => sortTime(lastLogout(row))
+  };
+  function sortAdmins(){
+    const get = SORT_VALUE[sortKey];
+    if(!get || !sortDir) return;
+    const keyed = filteredAdmins.map((row, i) => ({ row, i, v: get(row) }));
+    const empty = v => v === null || v === '';
+    keyed.sort((a, b) => {
+      if(empty(a.v) || empty(b.v)) return empty(a.v) === empty(b.v) ? a.i - b.i : (empty(a.v) ? 1 : -1);
+      const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v), undefined, { numeric: true });
+      return c ? c * sortDir : a.i - b.i;
+    });
+    filteredAdmins = keyed.map(k => k.row);
+  }
+  function syncSortHeads(){
+    document.querySelectorAll('.mad-table thead [data-mad-sort]').forEach(btn => {
+      const th = btn.closest('th');
+      const on = btn.dataset.madSort === sortKey && sortDir !== 0;
+      if(th){
+        th.classList.toggle('is-sorted', on);
+        th.classList.toggle('is-asc', on && sortDir === 1);
+        th.classList.toggle('is-desc', on && sortDir === -1);
+        th.setAttribute('aria-sort', on ? (sortDir === 1 ? 'ascending' : 'descending') : 'none');
+      }
+    });
+  }
+  function toggleSort(key){
+    if(sortKey !== key){ sortKey = key; sortDir = 1; }
+    else sortDir = sortDir === 1 ? -1 : (sortDir === -1 ? 0 : 1);
+    if(!sortDir) sortKey = '';
+    syncSortHeads();
+    applyFilters();
+  }
+  const sortHead = document.querySelector('.mad-table thead');
+  if(sortHead){
+    listen(sortHead, 'click', e => { const btn = e.target.closest('[data-mad-sort]'); if(btn) toggleSort(btn.dataset.madSort); });
+    listen(sortHead, 'keydown', e => {
+      const btn = e.target.closest('[data-mad-sort]');
+      if(btn && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); toggleSort(btn.dataset.madSort); }
+    });
+    syncSortHeads();
   }
 
   function selectableIdsOnPage(){
