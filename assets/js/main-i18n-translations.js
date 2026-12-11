@@ -7026,6 +7026,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Player Selected": "玩家选择",
   "Actual Receiving Bank": "实际收款银行",
   "Payment proof": "付款凭证",
+  "No proof uploaded": "未上传凭证",
   "Proof": "凭证",
   "Approve Deposit": "批准存款",
   "Player-selected bank is preselected automatically. Change it only when the money was actually received by another bank.": "已自动预选玩家选择的银行。只有在钱实际进入其他银行时才需要更改。",

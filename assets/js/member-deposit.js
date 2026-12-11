@@ -202,7 +202,7 @@
             `<div class="dap-amount"><span>Amount</span><b>${money(row.amount)}</b></div>`+
             `<h4 class="dap-cap">Player selected bank</h4>`+
             `<dl class="dap-dl">${details.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`+
-            (proofUrl?`<h4 class="dap-cap">Proof</h4><button type="button" class="dap-proof" data-proof-preview="${esc(proofUrl)}" data-bo-ui-skip title="Click to view deposit proof"><img src="${esc(proofUrl)}" alt="Deposit proof" loading="lazy"><span>Payment proof</span><em><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> View</em></button>`:'')+
+            `<h4 class="dap-cap">Proof</h4>`+(proofUrl?`<button type="button" class="dap-proof" data-proof-preview="${esc(proofUrl)}" data-bo-ui-skip title="Click to view deposit proof"><img src="${esc(proofUrl)}" alt="Deposit proof" loading="lazy"><span>Payment proof</span><em><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> View</em></button>`:`<div class="dap-proof is-empty"><span class="dap-proof-empty" aria-hidden="true"><i class="bi bi-image"></i></span><span>No proof uploaded</span></div>`)+
           `</section>`+
           `<section class="dap-right" aria-label="Approval">`+
             `<label class="dap-label" for="dapBank">${esc(options.bankLabel||'Actual Receiving Bank')}</label><select id="dapBank" class="form-select" data-bank><option value="">-- Select bank / payment method --</option>${options.methods.map(m=>`<option value="${esc(m.id)}" ${String(m.id)===String(options.defaultBankId||'')?'selected':''}>${esc(bankLabel(m))}${Number(m.status)===1?'':' [INACTIVE]'}</option>`).join('')}</select>`+

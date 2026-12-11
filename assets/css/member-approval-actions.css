@@ -200,3 +200,9 @@ html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-foot{background:#24262F;b
   #bankApprovalPopup.dap .dap-foot{border-radius:0 0 16px 16px}
   html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-left{border-bottom-color:rgba(255,255,255,.08)}
 }
+/* No proof uploaded: the Proof block stays (same layout as the mockup) but is not clickable. */
+#bankApprovalPopup.dap .dap-proof.is-empty{cursor:default}
+#bankApprovalPopup.dap .dap-proof.is-empty:hover{border-color:#DCC9A8;background:transparent}
+#bankApprovalPopup.dap .dap-proof-empty{width:44px;height:44px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center;border:1px solid #EADCC8;background:repeating-linear-gradient(45deg,#F5EBDC 0 6px,#F0E4D0 6px 12px);color:#A8A29E;font-size:16px}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof.is-empty:hover{border-color:rgba(255,255,255,.16);background:transparent}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof-empty{border-color:rgba(255,255,255,.12);background:repeating-linear-gradient(45deg,#383A46 0 6px,#41434F 6px 12px);color:#71717A}
