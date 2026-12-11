@@ -363,11 +363,7 @@ const GAME_API_HUB = {
      catalogue and setup this login loaded are kept in one localStorage entry (bound to the login token /
      brand / API base, removed by BO_AUTH.logout) and drawn at once; fresh data replaces them quietly. */
   const GAME_CACHE_KEY = 'bo_game_catalog_cache';
-  function gameCacheScope() {
-    const t = String(localStorage.getItem('bo_admin_token') || '');
-    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
-    return [API_CONFIG.BASE_URL, localStorage.getItem('bo_active_brand_id') || '', (h >>> 0).toString(36)].join('|');
-  }
+  function gameCacheScope() { return BO_AUTH.cacheScope(); }
   function readGameCache() {
     try {
       const c = JSON.parse(localStorage.getItem(GAME_CACHE_KEY) || 'null');

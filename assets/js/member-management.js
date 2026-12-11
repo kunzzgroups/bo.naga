@@ -970,17 +970,34 @@
     return [];
   }
 
+  function walletMapFromRows(rows, map = new Map()){
+    (Array.isArray(rows) ? rows : []).forEach(r => {
+      const key = String(first(r, ['memberId','id','userId'], '') || '');
+      if(key) map.set(key, r);
+    });
+    return map;
+  }
+  /* Merged with the wallet summary, newest registration first (id breaks ties). */
+  function buildMemberRows(members, walletMap){
+    return mergeMemberRuntimeData(members, walletMap).sort((a, b) => {
+      const dateValue = row => {
+        const raw = first(row, ['createdAt','registerDate','created_at'], '');
+        const time = raw ? new Date(raw).getTime() : 0;
+        return Number.isFinite(time) ? time : 0;
+      };
+      const byDate = dateValue(b) - dateValue(a);
+      if (byDate !== 0) return byDate;
+      return num(first(b, ['id','memberId','userId'], 0)) - num(first(a, ['id','memberId','userId'], 0));
+    });
+  }
+
   async function loadWalletSummaryMap(){
     const map = new Map();
     if(!API_CONFIG.ENDPOINTS.MEMBER_WALLET_LIST) return map;
     try{
       const params = new URLSearchParams({page:'1', size:'10000'});
       const json = await api(API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.MEMBER_WALLET_LIST + '?' + params.toString(), {headers:{...BO_AUTH.authHeader()}});
-      const rows = normalizePageRows(json.data || json);
-      rows.forEach(r => {
-        const key = String(first(r, ['memberId','id','userId'], '') || '');
-        if(key) map.set(key, r);
-      });
+      walletMapFromRows(normalizePageRows(json.data || json), map);
     }catch(err){
       console.warn('Member wallet summary load skipped:', err.message || err);
     }
@@ -1018,17 +1035,16 @@
      (one localStorage entry, bound to this login token / brand / API base and removed by BO_AUTH.logout) and
      drawn at once; the fresh list replaces it when it arrives, keeping the page the admin is on. */
   const MEMBER_CACHE_KEY='bo_member_list_cache';
-  function memberCacheScope(){
-    const t=String(localStorage.getItem('bo_admin_token')||'');
-    let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0;
-    return [API_CONFIG.BASE_URL, localStorage.getItem('bo_active_brand_id')||'', (h>>>0).toString(36)].join('|');
-  }
+  function memberCacheScope(){ return BO_AUTH.cacheScope(); }
   function readMemberCache(){
     try{
       const c=JSON.parse(localStorage.getItem(MEMBER_CACHE_KEY)||'null');
-      if(!c||!Array.isArray(c.rows)) return null;
+      if(!c) return null;
       if(c.scope!==memberCacheScope()){ localStorage.removeItem(MEMBER_CACHE_KEY); return null; }
-      return c.rows;
+      if(Array.isArray(c.rows)) return c.rows;
+      /* Saved by auth.js's background prefetch: the raw list + wallet summary, merged here like a live load. */
+      if(c.raw && Array.isArray(c.raw.members)) return buildMemberRows(c.raw.members, walletMapFromRows(c.raw.wallets ? normalizePageRows(c.raw.wallets) : []));
+      return null;
     }catch(e){ return null; }
   }
   function writeMemberCache(rows){
@@ -1067,16 +1083,7 @@
       const res = await api(BO_AUTH.memberListUrl(),{headers:{...BO_AUTH.authHeader()}});
       const members = Array.isArray(res.data) ? res.data : (res.data && Array.isArray(res.data.content) ? res.data.content : []);
       const walletMap = await walletMapPromise;
-      allMembers = mergeMemberRuntimeData(members, walletMap).sort((a, b) => {
-        const dateValue = row => {
-          const raw = first(row, ['createdAt','registerDate','created_at'], '');
-          const time = raw ? new Date(raw).getTime() : 0;
-          return Number.isFinite(time) ? time : 0;
-        };
-        const byDate = dateValue(b) - dateValue(a);
-        if (byDate !== 0) return byDate;
-        return num(first(b, ['id','memberId','userId'], 0)) - num(first(a, ['id','memberId','userId'], 0));
-      });
+      allMembers = buildMemberRows(members, walletMap);
       writeMemberCache(allMembers);
       updateStats(allMembers);
       applySearch(!showedCache);

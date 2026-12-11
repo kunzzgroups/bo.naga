@@ -643,6 +643,13 @@
   }
 
   window.BO_AUTH = {
+    /* Scope of the per-login list caches (bo_member_list_cache, bo_game_catalog_cache): API base, brand and a
+       hash of the login token. A cache from another login, brand or server is ignored and dropped. */
+    cacheScope: function(){
+      const t=String(localStorage.getItem('bo_admin_token')||'');
+      let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0;
+      return [(window.API_CONFIG&&API_CONFIG.BASE_URL)||'', localStorage.getItem('bo_active_brand_id')||'', (h>>>0).toString(36)].join('|');
+    },
     isMainPortalAccount: function(user){
       if(!user) return false;
       if(typeof user.mainPortalAccount === 'boolean') return user.mainPortalAccount;
@@ -2509,5 +2516,56 @@
       document.removeEventListener('bo:spa:content', queue);
       clearInterval(timer);
     };
+  }catch(e){}
+})();
+
+/* Background prefetch of the two slow lists (User Management ~3 s, Game catalogue ~3 s on live), so the first
+   visit after login draws at once from the cache those pages already read. Runs once per full page load on a BO
+   page, after the page's own requests (load + 1.2 s, idle), only for a list the account may open, only when no
+   cache exists for this login, and never on the list's own page (it loads it itself). */
+(function(){
+  try{
+    if(window.__boListPrefetchBound) return;
+    window.__boListPrefetchBound=true;
+    const run=function(){
+      try{
+        if(document.documentElement.getAttribute('data-bo-shell')!=='bo') return;
+        const A=window.BO_AUTH; if(!A||!A.token||!A.token()||!window.API_CONFIG) return;
+        const user=A.user&&A.user(); if(!user||(A.isMainPortalAccount&&A.isMainPortalAccount(user))) return;
+        const page=String(location.pathname||'').split('/').pop().toLowerCase()||'index.html';
+        const root=user.rootAdmin===true||String(user.roleType||'').toUpperCase()==='ROOT';
+        const files=root?null:(A.allowedMenus?A.allowedMenus(user):[]).map(function(m){return String(m.url||'').split('/').pop().split('?')[0].toLowerCase();});
+        const can=function(f){return root||files.indexOf(f)!==-1;};
+        const scope=A.cacheScope();
+        const has=function(k){try{const c=JSON.parse(localStorage.getItem(k)||'null');return !!(c&&c.scope===scope);}catch(e){return false;}};
+        const get=function(u){return fetch(u).then(function(r){return r.json().then(function(j){if(!r.ok||j.status==='error')throw new Error('prefetch');return j;});});};
+        const save=function(k,o){
+          if(A.cacheScope()!==scope||has(k)) return; /* logged out meanwhile, or the page already saved fresh data */
+          try{localStorage.setItem(k,JSON.stringify(Object.assign({scope:scope,at:Date.now(),prefetched:true},o)));}
+          catch(e){try{localStorage.removeItem(k);}catch(_){}}
+        };
+        const E=API_CONFIG.ENDPOINTS||{}, B=API_CONFIG.BASE_URL;
+        if(page!=='index.html'&&can('index.html')&&!has('bo_member_list_cache')&&A.memberListUrl){
+          Promise.all([
+            get(A.memberListUrl()),
+            E.MEMBER_WALLET_LIST?get(B+E.MEMBER_WALLET_LIST+'?page=1&size=10000').catch(function(){return null;}):Promise.resolve(null)
+          ]).then(function(r){
+            const d=r[0].data; const members=Array.isArray(d)?d:((d&&d.content)||[]);
+            save('bo_member_list_cache',{raw:{members:members,wallets:r[1]?(r[1].data||r[1]):null}});
+          }).catch(function(){});
+        }
+        if(page!=='game.html'&&can('game.html')&&!has('bo_game_catalog_cache')&&E.GAME_LIST&&E.GAME_CATEGORY_LIST&&E.GAME_SUB_CATEGORY_LIST){
+          Promise.all([
+            get(B+E.GAME_CATEGORY_LIST), get(B+E.GAME_SUB_CATEGORY_LIST),
+            E.GAME_PROVIDER_LIST?get(B+E.GAME_PROVIDER_LIST).catch(function(){return {data:[]};}):Promise.resolve({data:[]}),
+            get(B+E.GAME_LIST)
+          ]).then(function(r){
+            save('bo_game_catalog_cache',{setup:{cat:r[0].data||[],sub:r[1].data||[],prov:r[2].data||[]},games:r[3].data||[]});
+          }).catch(function(){});
+        }
+      }catch(e){}
+    };
+    const later=function(){setTimeout(function(){(window.requestIdleCallback||function(f){setTimeout(f,0);})(run,{timeout:3000});},1200);};
+    if(document.readyState==='complete') later(); else window.addEventListener('load',later,{once:true});
   }catch(e){}
 })();
