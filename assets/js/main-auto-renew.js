@@ -56,7 +56,9 @@
     tab: 'due',
     query: '',
     page: 1,
-    autoPageSize: null
+    autoPageSize: null,
+    sortKey: '',
+    sortDir: 0
   };
 
   /* overdue | soon | upcoming | renewed */
@@ -104,7 +106,41 @@
     return `${row.merchantName} ${row.id} ${row.owner || ''}`.toLowerCase().includes(q);
   }
 
-  const filteredRows = () => state.rows.filter((x) => inTab(x, state.tab) && matchesQuery(x));
+  /* Column sort (same control as the other Main lists; DESIGN.md "Every report table now sorts by
+     column"): a head label is a <span role="button" data-mts-sort> with a CSS double triangle
+     (main-table-sort.css). A click goes none -> ascending -> descending -> none; the whole filtered
+     list is sorted before paging. Each key sorts what the cell shows: Status by days left (overdue
+     first, renewed rows after every due one), Expiry / Renews To by the dates in those cells, Cycle
+     by its length in months. Empty values go last; equal keys keep the list's own order. */
+  const SORT = {
+    merchant: (x) => String(x.merchantName || '').trim().toLowerCase() || null,
+    status: (x) => (x.renewed ? 1e9 : daysLeft(x)),
+    expiry: (x) => String(x.renewed ? x.paidAt || '' : x.expiryDate || '') || null,
+    renewsTo: (x) => String(x.renewed ? x.expiryDate || '' : nextExpiry(x)) || null,
+    cycle: (x) => (CYCLE_MONTHS[x.cycle] != null ? CYCLE_MONTHS[x.cycle] : null),
+    amount: (x) => (x.amount == null || x.amount === '' ? null : Number(x.amount))
+  };
+  const sortEmpty = (v) => v === null || v === undefined || v === '' || (typeof v === 'number' && !Number.isFinite(v));
+  function sortRows(list) {
+    const get = SORT[state.sortKey];
+    if (!get || !state.sortDir) return list;
+    return list.map((x, i) => ({ x, i, v: get(x) })).sort((a, b) => {
+      const ea = sortEmpty(a.v), eb = sortEmpty(b.v);
+      if (ea || eb) return ea === eb ? a.i - b.i : (ea ? 1 : -1);
+      const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v), undefined, { numeric: true });
+      return c ? c * state.sortDir : a.i - b.i;
+    }).map((k) => k.x);
+  }
+  function syncSortHeads() {
+    document.querySelectorAll('.main-auto-renew-page .mad-table thead [data-mts-sort]').forEach((btn) => {
+      const th = btn.closest('th'), on = btn.dataset.mtsSort === state.sortKey && state.sortDir !== 0;
+      if (!th) return;
+      th.classList.toggle('is-sorted', on); th.classList.toggle('is-asc', on && state.sortDir === 1); th.classList.toggle('is-desc', on && state.sortDir === -1);
+      th.setAttribute('aria-sort', on ? (state.sortDir === 1 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  const filteredRows = () => sortRows(state.rows.filter((x) => inTab(x, state.tab) && matchesQuery(x)));
   const selectedRows = () => state.rows.filter((x) => state.selected.has(String(x.id)));
   const sum = (rows) => rows.reduce((a, x) => a + Number(x.amount || 0), 0);
 
@@ -359,6 +395,22 @@
     state.page = 1;
     renderRows();
   });
+  {
+    /* The table head is page content, so an SPA swap brings a fresh one: element listeners are enough. */
+    const head = document.querySelector('.main-auto-renew-page .mad-table thead');
+    const toggle = (key) => {
+      if (state.sortKey !== key) { state.sortKey = key; state.sortDir = 1; }
+      else { state.sortDir = state.sortDir === 1 ? -1 : (state.sortDir === -1 ? 0 : 1); if (!state.sortDir) state.sortKey = ''; }
+      syncSortHeads();
+      state.page = 1;
+      renderRows();
+    };
+    if (head) {
+      head.addEventListener('click', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b) toggle(b.dataset.mtsSort); });
+      head.addEventListener('keydown', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(b.dataset.mtsSort); } });
+      syncSortHeads();
+    }
+  }
   $('arSearch')?.addEventListener('input', (e) => {
     state.query = String(e.target.value || '').trim().toLowerCase();
     state.page = 1;
