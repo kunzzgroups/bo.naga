@@ -264,7 +264,9 @@ body.bo-wallet-tx.bulk-bonus-adjustment-page .bulk-panel-ops .operation-form-gri
 body.bo-wallet-tx.bulk-adjustment-page .bulk-panel-ops .selected-table-wrap,
 body.bo-wallet-tx.bulk-bonus-adjustment-page .bulk-panel-ops .selected-table-wrap{
   flex:1 1 auto;
-  min-height:0; max-height:min(320px,36vh); 
+  min-height:0; max-height:min(320px,36vh);
+  /* The gap above the footer lives here: the footer's own top margin is `auto` (below). */
+  margin-bottom:12px;
 }
 body.bo-wallet-tx.bulk-adjustment-page .operation-footer,
 body.bo-wallet-tx.bulk-bonus-adjustment-page .operation-footer{
@@ -273,7 +275,9 @@ body.bo-wallet-tx.bulk-bonus-adjustment-page .operation-footer{
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
-  margin-top:12px;
+  /* Pinned to the bottom of the panel: the column stretches to the member list's height and the
+     selected table is capped, so a fixed 12px left the summary + Submit floating mid-panel. */
+  margin-top:auto;
   padding-top:12px;
   border-top:1px solid #EADCC8;
 }
