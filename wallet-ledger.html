@@ -445,6 +445,41 @@ html[data-bo-theme="dark"] .wl-time-tip{
 }
 html[data-bo-theme="dark"] .wallet-ledger-page .bo-tx-datetime{color:#D4D4D8}
 
+/* Column sort — the same control as the 8.x reports and User Management (report-table-sort.js builds a
+   span.bo-tx-sort-btn + .bo-tx-sort-ico in each head cell and adds body.bo-sortable-tables). Values copied
+   from bo-report-family.css §23–23c, which this page does not load. The head cell keeps its own padding
+   (the family zeroes it): the icon sits in that left padding so each label still lines up with its data. */
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable{vertical-align:middle!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn{
+  position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:5px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  color:inherit!important;font:inherit!important;font-weight:700!important;letter-spacing:inherit!important;text-transform:inherit!important;
+  text-align:left!important;white-space:normal!important;line-height:1.2!important;cursor:pointer!important;-webkit-user-select:none;user-select:none;
+}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:hover{color:#92400E!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:focus-visible{outline:2px solid #D97706;outline-offset:2px;border-radius:6px}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico{
+  display:inline-block!important;width:0.7em!important;height:0.9em!important;flex:0 0 auto!important;
+  position:absolute!important;left:-10px!important;top:50%!important;transform:translateY(-50%)!important;opacity:.4!important;
+}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn.bo-sort-inline .bo-tx-sort-ico{
+  position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;
+}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico::before,
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico::after{
+  content:''!important;position:absolute!important;left:50%!important;transform:translateX(-50%)!important;
+  border-left:3.5px solid transparent!important;border-right:3.5px solid transparent!important;
+}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico::before{top:0!important;border-bottom:4.5px solid currentColor!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico::after{bottom:0!important;border-top:4.5px solid currentColor!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:hover .bo-tx-sort-ico{opacity:.75!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable.is-sorted .bo-tx-sort-ico{opacity:1!important;color:#D97706!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable.is-asc .bo-tx-sort-ico::after{opacity:.25!important}
+body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable.is-desc .bo-tx-sort-ico::before{opacity:.25!important}
+html[data-bo-theme="dark"] body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:hover{color:#FBBF24!important}
+html[data-bo-theme="dark"] body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:focus-visible{outline-color:#F59E0B}
+html[data-bo-theme="dark"] body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable.is-sorted .bo-tx-sort-ico{color:#F59E0B!important}
+
 </style>
 <body class="bo-ss-scroll report-body standardized-listing-page wallet-ledger-page bo-wallet-tx bo-account-chip">
 <div class="report-shell">
@@ -524,7 +559,7 @@ html[data-bo-theme="dark"] .wallet-ledger-page .bo-tx-datetime{color:#D4D4D8}
 <script src="assets/js/auth.js?v=17ea0c95"></script>
 <script src="assets/js/reports.js?v=493c7124"></script>
 <script src="assets/js/bo-date-range.js?v=e0eca802"></script>
-<script src="assets/js/wallet-ledger.js?v=f036ef2a"></script>
+<script src="assets/js/wallet-ledger.js?v=49dd5cc9"></script><script src="assets/js/report-table-sort.js?v=7dd39eca"></script>
 <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>

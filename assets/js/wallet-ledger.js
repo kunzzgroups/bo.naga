@@ -276,7 +276,10 @@
         : raw.slice(0,8);
       // DD/MM/YYYY — same as Admin Last Login tip text
       const day=`${String(m[3]).padStart(2,'0')}/${String(m[2]).padStart(2,'0')}/${m[1]}`;
-      return {full,day,time};
+      // Column sort key (report-table-sort.js reads data-sort-value): YYYYMMDDHHMMSS as one number, so the
+      // DD/MM/YYYY text never decides the order and rows of the same day still sort by their hidden time.
+      const sortKey=`${m[1]}${String(m[2]).padStart(2,'0')}${String(m[3]).padStart(2,'0')}${(time.match(/\d+/g)||[]).map(x=>x.padStart(2,'0')).join('').padEnd(6,'0').slice(0,6)}`;
+      return {full,day,time,sortKey};
     }
     return {full,day:full,time:''};
   }
@@ -284,8 +287,9 @@
     const p=dtParts(v);
     if(p.full==='-') return '<span class="mad-muted">-</span>';
     // Cell = date (DD/MM/YYYY) · cream pill tip (no arrow) = HH:MM:SS
-    if(!p.time) return `<span class="bo-tx-datetime">${esc(p.day)}</span>`;
-    return `<span class="bo-tx-datetime" tabindex="0" data-tip="${esc(p.time)}">${esc(p.day)}</span>`;
+    const key=p.sortKey?` data-sort-value="${esc(p.sortKey)}"`:'';
+    if(!p.time) return `<span class="bo-tx-datetime"${key}>${esc(p.day)}</span>`;
+    return `<span class="bo-tx-datetime" tabindex="0" data-tip="${esc(p.time)}"${key}>${esc(p.day)}</span>`;
   }
   function ensureTimeTip(){
     let tip=document.getElementById('wlTimeTip');
@@ -615,7 +619,7 @@
         <td>${esc(r.createdBy || r.adjustedBy || '-')}</td>
         <td>${esc(r.approvedBy || r.reviewedBy || '-')}</td>
         <td class="detail-cell" title="${esc(r.reasonCode || r.reason || '-')}"><div class="detail-clamp" data-i18n-code>${esc(r.reasonCode || r.reason || '-')}</div></td>
-        <td class="detail-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div></td>
+        <td class="detail-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}" data-sort-value="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '')}"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div></td>
         <td class="detail-cell" title="${esc(r.remark || '-')}"><div class="detail-clamp">${esc(r.remark || '-')}</div></td>
         <td><span class="status-pill ${statusCls}" data-i18n-code>${esc(status)}</span></td>
       </tr>`;

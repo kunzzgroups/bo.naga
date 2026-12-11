@@ -146,6 +146,16 @@
   function valueOf(tr, index) {
     var cell = tr.children[index];
     if (!cell) return { n: NaN, s: '' };
+    /* Opt-in: a page can give a cell (or one element inside it) an explicit `data-sort-value` when its
+       visible text sorts wrongly — Wallet Ledger's DD/MM/YYYY dates (time only in a tooltip) and its
+       "BO-MEMBER-179…" references, which the numeric parse below would read as negative numbers.
+       A numeric key compares as a number, any other key as text. Cells without it are unchanged. */
+    var keyEl = cell.hasAttribute('data-sort-value') ? cell : cell.querySelector('[data-sort-value]');
+    if (keyEl) {
+      var key = String(keyEl.getAttribute('data-sort-value') || '').trim();
+      var kn = /^-?\d+(\.\d+)?$/.test(key) ? Number(key) : NaN;
+      return { n: kn, s: key.toLocaleLowerCase() };
+    }
     var text = (cell.textContent || '').trim();
     var cleaned = text.replace(/[^0-9eE+\-.,%]/g, '');
     var n = NaN;
