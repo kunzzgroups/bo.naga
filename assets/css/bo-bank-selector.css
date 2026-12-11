@@ -228,6 +228,12 @@ body.bo-wallet-tx .bo-bank-card-value.is-unknown{
 
 /* More than two rows of banks (bo-bank-selector.js adds .is-capped and the two-row height): the strip scrolls inside
    itself, with a visible thin bar as the cue, and the cards keep one width so a short last row is not stretched. */
-html body.bo-wallet-tx .bo-bank-cards.is-capped{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:auto;padding-right:4px}
+html body.bo-wallet-tx .bo-bank-cards.is-capped{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:auto;padding-right:4px}
 html body.bo-wallet-tx .bo-bank-cards.is-capped::-webkit-scrollbar{display:block;width:6px;height:6px}
 html body.bo-wallet-tx .bo-bank-cards.is-capped::-webkit-scrollbar-thumb{background:rgba(217,119,6,.55);border-radius:6px}
+
+/* One width for every card, however many banks there are. The row used to share its width out (`flex:1 1 0`),
+   so a brand with a single receiving bank got one card stretched across the whole page. The same auto-fill
+   grid as the capped strip keeps empty tracks, so one card is as wide as one of many. 200px keeps a name like
+   "UEN:FEFEAFAE54534" whole (168px clipped it). */
+html body.bo-wallet-tx .bo-bank-cards:not(.is-capped){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
