@@ -40,7 +40,11 @@
     if(!scrollEl || scrollEl._boLedgerHDrag) return;
     scrollEl._boLedgerHDrag = true;
     let down=false, moved=false, startX=0, startLeft=0, grabEl=null, grabId=null;
-    const interactive='a,button,input,select,textarea,label,.bo-tx-action-btn';
+    /* .bo-tx-sort-btn: a press on a column heading is always a sort click, never the start of a drag. With
+       the 4px drag threshold, a click whose pointer slid a few pixels (common on a trackpad) became a "drag"
+       and its click was swallowed, so the sort only worked sometimes ("偶尔点sort 会卡着"). The body rows
+       still drag-scroll; the heading row is entirely sort controls, so it no longer pans. */
+    const interactive='a,button,input,select,textarea,label,.bo-tx-action-btn,.bo-tx-sort-btn';
     const onDown=(e)=>{
       if(e.button!=null && e.button!==0) return;
       if(e.target.closest(interactive)) return;
