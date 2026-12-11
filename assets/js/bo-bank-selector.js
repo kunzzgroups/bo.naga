@@ -67,8 +67,9 @@
           '</button>'+
         '</header>'+
         '<div class="bo-bank-card-row"><span>Start</span>'+value(c.start)+'</div>'+
-        '<div class="bo-bank-card-row"><span>Deposit</span>'+value(c.flow)+'</div>'+
-        // Optional: only Deposit Approval passes `withdraw` (today's approved withdrawals).
+        // `flowLabel`: Withdraw Approval's flow is withdrawals, so it names the row "Withdrawn".
+        '<div class="bo-bank-card-row"><span>'+esc(c.flowLabel||'Deposit')+'</span>'+value(c.flow)+'</div>'+
+        // Optional `withdraw`: today's approved withdrawals (Deposit and Withdraw Approval both pass it).
         (c.withdraw?'<div class="bo-bank-card-row"><span>Withdraw</span>'+value(c.withdraw)+'</div>':'')+
         '<div class="bo-bank-card-foot"><span>Balance</span>'+value(c.balance,' is-total')+'</div>'+
       '</article>';

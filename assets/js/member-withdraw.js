@@ -259,6 +259,26 @@
     }
     return all;
   }
+  /* Today's approved withdrawals for the cards' Withdraw row - the same figure Deposit Approval's
+     cards show (member-deposit.js loadTodayWithdrawals): the browser's today, APPROVED only, because a
+     pending or rejected request has not left the bank. */
+  function todayIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  async function loadTodayWithdrawals(){
+    const day=todayIso(),all=[];
+    let p=1,guard=0;
+    while(guard++<500){
+      const params=new URLSearchParams({page:String(p),size:'100',status:'APPROVED',dateFrom:day,dateTo:day});
+      const json=await api(endpoint('MEMBER_WITHDRAW_LIST')+'?'+params);
+      const d=json.data||{};
+      const rows=d.content||d.items||d.list||[];
+      all.push(...rows.filter(r=>String(r?.status||'').toUpperCase()==='APPROVED'));
+      const pg=json.pagination||d.pagination||d;
+      const totalPages=Number(pg.totalPages||1)||1;
+      if(p>=totalPages||!rows.length)break;
+      p++;
+    }
+    return all;
+  }
   /* A card per bank, every bank complete without a click. `flow` is this bank's ALL-TIME total and
      `pending` counts every dated request: the strip is a page-level summary and does not move with the
      date range or the page size (owner's rule), where it used to follow the table's filters so the two
@@ -273,8 +293,9 @@
     try{
       // Fresh payment methods: `bankUsage` moves with every approved deposit/withdrawal, so a
       // cached balance would print a stale number right after an approval.
-      const [methods,dated,filtered]=await Promise.all([
-        paymentMethods(true),loadDatedWithdrawals(true),loadBankRows(true)
+      // A failed fetch of today's withdrawals must not blank the other figures: the row prints n/a.
+      const [methods,dated,filtered,withdrawn]=await Promise.all([
+        paymentMethods(true),loadDatedWithdrawals(true),loadBankRows(true),loadTodayWithdrawals().catch(()=>null)
       ]);
       if(!methods.length){
         bankIndex=null;
@@ -293,8 +314,13 @@
           // A missing or zero usage figure is reported as not available rather than as a real
           // 0.00: the field is what the withdrawal flow deducts from, and 0 there already means
           // "this bank cannot fund anything".
-          balanceKnown:usage>0,pending:0,flow:0}];
+          balanceKnown:usage>0,pending:0,flow:0,withdraw:0,withdrawKnown:withdrawn!=null}];
       }));
+      (withdrawn||[]).forEach(function(r){
+        const m=matchWithdrawBank(r,methods);
+        const entry=m&&bankIndex.get(String(m.id));
+        if(entry) entry.withdraw+=Math.abs(num(r.amount));
+      });
       dated.forEach(function(r){
         const m=matchWithdrawBank(r,methods);
         if(!m)return;
@@ -332,7 +358,10 @@
         aria:[bank.name,num(bank.pending)>0?', '+num(bank.pending)+' pending':''].join(''),
         start:{value:derived,known:hasStart,text:'n/a',
           title:hasStart?'Balance plus the withdrawal in this range':'Not derivable from the current balance'},
+        flowLabel:'Withdrawn',
         flow:{value:num(bank.flow),known:true,title:'Withdrawals in the range shown above'},
+        withdraw:{value:num(bank.withdraw),known:bank.withdrawKnown,text:'n/a',
+          title:bank.withdrawKnown?'Approved withdrawals paid from this bank today':'Today\'s withdrawals could not be loaded'},
         balance:{value:bank.balance,known:hasBalance,text:'n/a',title:'Bank usage from the payment method list'}
       });
     });

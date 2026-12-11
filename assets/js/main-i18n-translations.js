@@ -7016,5 +7016,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Delete Renewal": "删除续费",
   "Select all renewals": "全选续费",
   "Submit By": "提交人",
-  "Delete By": "删除人"
+  "Delete By": "删除人",
+  "Withdrawn": "已提款"
 });
