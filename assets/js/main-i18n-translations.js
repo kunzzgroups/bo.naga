@@ -7019,5 +7019,15 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Delete By": "删除人",
   "Withdrawn": "已提款",
   "Approved withdrawals paid from this bank today": "今天从此银行支出的已批准提款",
-  "Today's withdrawals could not be loaded": "无法加载今天的提款"
+  "Today's withdrawals could not be loaded": "无法加载今天的提款",
+  "Final Deposit Confirmation": "存款最终确认",
+  "Confirm the bank that actually received this money.": "请确认实际收到这笔钱的银行。",
+  "Player selected bank": "玩家选择的银行",
+  "Player Selected": "玩家选择",
+  "Actual Receiving Bank": "实际收款银行",
+  "Payment proof": "付款凭证",
+  "Proof": "凭证",
+  "Approve Deposit": "批准存款",
+  "Player-selected bank is preselected automatically. Change it only when the money was actually received by another bank.": "已自动预选玩家选择的银行。只有在钱实际进入其他银行时才需要更改。",
+  "This older/ambiguous request does not contain a unique bank ID. Please select the actual receiving bank before approval.": "此旧申请/不明确的申请没有唯一的银行 ID。请在批准前选择实际收款银行。"
 });

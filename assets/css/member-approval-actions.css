@@ -100,3 +100,85 @@ html body.bo-wallet-tx.withdraw-approval-page .bo-tx-table-head::-webkit-scrollb
   height:0!important;
   background:transparent!important;
 }
+
+/* ---- Final Deposit Confirmation popup (member-deposit.js approvalPopup, layout 2 of _deposit-confirm-options.html) ----
+   Left: the request (player name, member, amount, the bank the player chose, reference, proof). Right: the decision
+   (actual receiving bank, remark, hint, buttons). Own .dap-* classes, so the older #bankApprovalPopup .bank-approval-*
+   rules in bo-wallet-transaction-amber.css (still used by the withdraw popup) do not reach it. The dialog keeps
+   overflow visible so the themed select's menu is not clipped. Stacks under 760px. */
+#bankApprovalPopup.dap .dap-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(24,25,28,.46)}
+#bankApprovalPopup.dap .dap-dialog{width:min(900px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;background:#FFFCF7;border:1px solid #DCC9A8;border-radius:16px;box-shadow:0 24px 60px -18px rgba(107,54,12,.38),0 2px 6px rgba(107,54,12,.10);color:#18191C}
+#bankApprovalPopup.dap .dap-head{display:flex;align-items:flex-start;gap:12px;padding:16px 20px 14px;border-bottom:1px solid #EADCC8;border-radius:16px 16px 0 0}
+#bankApprovalPopup.dap .dap-ico{width:38px;height:38px;flex:0 0 auto;border-radius:10px;display:grid;place-items:center;background:rgba(217,119,6,.10);color:#D97706;font-size:18px}
+#bankApprovalPopup.dap .dap-titles{min-width:0}
+#bankApprovalPopup.dap .dap-head h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#18191C}
+#bankApprovalPopup.dap .dap-head small{display:block;margin-top:2px;font-size:12.5px;color:#78716C}
+#bankApprovalPopup.dap .dap-x{margin-left:auto;width:32px;height:32px;flex:0 0 auto;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#78716C;display:grid;place-items:center;font-size:14px;cursor:pointer;box-shadow:none}
+#bankApprovalPopup.dap .dap-x:hover,#bankApprovalPopup.dap .dap-x:focus-visible{background:#FFE8CC;border-color:#F59E0B;color:#18191C;outline:none}
+#bankApprovalPopup.dap .dap-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0;flex:1 1 auto}
+#bankApprovalPopup.dap .dap-left{padding:16px 20px 18px;background:#FFF8EB;border-right:1px solid #EADCC8;border-radius:0 0 0 16px;overflow-y:auto;min-height:0}
+#bankApprovalPopup.dap .dap-right{padding:16px 20px 0;display:flex;flex-direction:column;min-width:0}
+#bankApprovalPopup.dap .dap-member{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #EADCC8;border-radius:12px;background:#FFFCF7}
+#bankApprovalPopup.dap .dap-avatar{width:44px;height:44px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);color:#fff;font-weight:900;font-size:16px;letter-spacing:.02em}
+#bankApprovalPopup.dap .dap-who{min-width:0;display:flex;flex-direction:column;gap:2px}
+#bankApprovalPopup.dap .dap-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;background:rgba(217,119,6,.10);color:#B45309;font-size:11px;font-weight:800;letter-spacing:.04em}
+#bankApprovalPopup.dap .dap-name{font-size:16px;font-weight:800;color:#18191C;overflow-wrap:anywhere}
+#bankApprovalPopup.dap .dap-name.is-pending{color:#A8A29E}
+#bankApprovalPopup.dap .dap-sub{font-size:12.5px;font-weight:700;color:#78716C;overflow-wrap:anywhere}
+#bankApprovalPopup.dap .dap-amount{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:11px 14px;border-radius:12px;background:rgba(217,119,6,.09);border:1px solid rgba(217,119,6,.32)}
+#bankApprovalPopup.dap .dap-amount span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#78716C}
+#bankApprovalPopup.dap .dap-amount b{font-size:28px;line-height:1.1;font-weight:900;color:#B45309;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bankApprovalPopup.dap .dap-cap{margin:14px 0 8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b360c}
+#bankApprovalPopup.dap .dap-dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+#bankApprovalPopup.dap .dap-dl dt{font-size:12px;font-weight:700;color:#78716C}
+#bankApprovalPopup.dap .dap-dl dd{margin:0;font-size:13.5px;font-weight:700;color:#18191C;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#bankApprovalPopup.dap .dap-proof{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #DCC9A8;border-radius:10px;background:transparent;color:#78716C;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer;box-shadow:none}
+#bankApprovalPopup.dap .dap-proof img{width:44px;height:44px;flex:0 0 auto;object-fit:cover;border-radius:8px;border:1px solid #EADCC8;background:#F5EBDC}
+#bankApprovalPopup.dap .dap-proof em{margin-left:auto;font-style:normal;color:#B45309;display:inline-flex;align-items:center;gap:5px}
+#bankApprovalPopup.dap .dap-proof:hover{border-color:#F59E0B;background:rgba(217,119,6,.06)}
+#bankApprovalPopup.dap .dap-label{display:block;margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#78716C}
+#bankApprovalPopup.dap .dap-right textarea{min-height:84px;resize:vertical}
+#bankApprovalPopup.dap .dap-right textarea,#bankApprovalPopup.dap .dap-right .form-select{margin-bottom:14px}
+#bankApprovalPopup.dap .dap-hint{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:rgba(217,119,6,.09);border:1px solid rgba(217,119,6,.32);color:#B45309;font-size:12.5px;font-weight:600;line-height:1.45}
+#bankApprovalPopup.dap .dap-hint i{margin-top:1px;font-size:14px}
+#bankApprovalPopup.dap .dap-foot{margin:auto -20px 0;padding:14px 20px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #EADCC8;background:#FFF8EB;border-radius:0 0 16px 0}
+#bankApprovalPopup.dap .dap-right .dap-hint+.dap-foot,#bankApprovalPopup.dap .dap-right .form-control+.dap-foot{margin-top:auto}
+#bankApprovalPopup.dap .dap-right>.dap-hint{margin-bottom:16px}
+
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-backdrop{background:rgba(0,0,0,.55)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-dialog{background:#2A2C36;border-color:rgba(255,255,255,.10);box-shadow:0 24px 60px -18px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.3);color:#F5F5F4}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-head{border-bottom-color:rgba(255,255,255,.08)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-ico{background:rgba(245,158,11,.13);color:#F59E0B}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-head h3,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-name,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-dl dd{color:#F5F5F4}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-head small,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-x,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-sub,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-amount span,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-dl dt,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-label,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof{color:#A8A29E}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-name.is-pending{color:#71717A}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-x:hover,
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-x:focus-visible{background:#383A46;border-color:#F59E0B;color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-left{background:#24262F;border-right-color:rgba(255,255,255,.08)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-member{background:#2A2C36;border-color:rgba(255,255,255,.10)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-pill{background:rgba(245,158,11,.13);color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-amount{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.32)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-amount b{color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-cap{color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof{border-color:rgba(255,255,255,.16)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof img{border-color:rgba(255,255,255,.12);background:#383A46}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof em{color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-proof:hover{border-color:#F59E0B;background:rgba(245,158,11,.08)}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-hint{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.30);color:#FBBF24}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-foot{background:#24262F;border-top-color:rgba(255,255,255,.08)}
+
+@media (max-width:760px){
+  #bankApprovalPopup.dap .dap-dialog{overflow-y:auto}
+  #bankApprovalPopup.dap .dap-split{grid-template-columns:1fr}
+  #bankApprovalPopup.dap .dap-left{border-right:0;border-bottom:1px solid #EADCC8;border-radius:0;overflow:visible}
+  #bankApprovalPopup.dap .dap-foot{border-radius:0 0 16px 16px}
+  html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-left{border-bottom-color:rgba(255,255,255,.08)}
+}
