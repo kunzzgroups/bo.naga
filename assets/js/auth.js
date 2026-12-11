@@ -1148,7 +1148,12 @@
       const moduleKey = currentTab ? currentTab.module
         : (isSectionPage ? MODULE_TABS[MODULE_SECTION_PAGES[current]].module : null);
       const menus = this.navigationMenus(user || this.user());
+      /* A section page (Promo Adjustment = bulk-bonus-adjustment.html) belongs to the group of the page it
+         is a section of (bulk-adjustment.html). Without this, a hidden menu row for the section page itself
+         (showInSidebar 0, any group) found no group and then stopped the module path below, so the
+         Transaction row vanished on Promo Adjustment while Points Adjustment kept all its tabs. */
       const group = navigationGroupForPage(menus, current) || navigationGroupForPage(menus, sidebarActivePage()) ||
+        (isSectionPage ? navigationGroupForPage(menus, MODULE_SECTION_PAGES[current]) : null) ||
         (current==='payment-gateway.html'&&navigationGroupPages(menus,'transaction').length?'transaction':null);
       const groupPages = navigationGroupPages(menus, group);
       if(!group && (!moduleKey || menus.some(m=>m.parentKey&&pageFile(m.url)===current))) return '';
