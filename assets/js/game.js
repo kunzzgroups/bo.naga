@@ -359,16 +359,54 @@ const GAME_API_HUB = {
     }
   }
 
+  /* Instant first paint: the catalogue and its setup lists take seconds on live, so the last unfiltered
+     catalogue and setup this login loaded are kept in one localStorage entry (bound to the login token /
+     brand / API base, removed by BO_AUTH.logout) and drawn at once; fresh data replaces them quietly. */
+  const GAME_CACHE_KEY = 'bo_game_catalog_cache';
+  function gameCacheScope() {
+    const t = String(localStorage.getItem('bo_admin_token') || '');
+    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return [API_CONFIG.BASE_URL, localStorage.getItem('bo_active_brand_id') || '', (h >>> 0).toString(36)].join('|');
+  }
+  function readGameCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(GAME_CACHE_KEY) || 'null');
+      if (!c || c.scope !== gameCacheScope()) { if (c) localStorage.removeItem(GAME_CACHE_KEY); return null; }
+      return c;
+    } catch (_) { return null; }
+  }
+  function writeGameCache(patch) {
+    try {
+      const c = readGameCache() || { scope: gameCacheScope() };
+      localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(Object.assign(c, patch, { at: Date.now() })));
+    } catch (_) { try { localStorage.removeItem(GAME_CACHE_KEY); } catch (__) {} }
+  }
+  let appliedSetupSig = '';
+  function applySetup(catData, subData, providerData) {
+    const sig = JSON.stringify([catData, subData, providerData]);
+    if (sig === appliedSetupSig) return; /* unchanged: leave the dropdowns (and what the admin picked) alone */
+    appliedSetupSig = sig;
+    const keep = { cat: categoryFilter.value, prov: providerFilter?.value || '', sub: subCategoryFilter.value };
+    categories = (catData || []).map(normalizeCategory);
+    subCategories = (subData || []).map(normalizeSubCategory);
+    providers = (providerData || []);
+    fillOptions();
+    const restore = (el, v) => { if (el && v && Array.from(el.options).some(o => o.value === String(v))) el.value = String(v); };
+    restore(categoryFilter, keep.cat);
+    restore(providerFilter, keep.prov);
+    refreshFilterSubCategoryOptions();
+    restore(subCategoryFilter, keep.sub);
+  }
+
   async function loadSetup() {
     const [catJson, subJson, providerJson] = await Promise.all([
       fetchJson(GAME_API_CATEGORY_HUB.list),
       fetchJson(GAME_API_SUB_CATEGORY_HUB.list),
       fetchJson(GAME_API_PROVIDER_HUB.list).catch(() => ({ data: [] }))
     ]);
-    categories = (catJson.data || []).map(normalizeCategory);
-    subCategories = (subJson.data || []).map(normalizeSubCategory);
-    providers = (providerJson.data || []);
-    fillOptions();
+    const setup = { cat: catJson.data || [], sub: subJson.data || [], prov: providerJson.data || [] };
+    applySetup(setup.cat, setup.sub, setup.prov);
+    writeGameCache({ setup });
   }
 
   function resolveImageUrl(url, filename, fallbackUrl) {
@@ -731,7 +769,12 @@ const GAME_API_HUB = {
        which re-fired a list observer → clearLocked → re-render → flicker loop. */
     const host = tableWrap || panel;
     if (!host || host._boEvenFillObs) return;
+    /* Skip the callback every ResizeObserver fires once on observe(): it reports no resize, and arriving
+       ~0.3 s in it re-measured a list the cached first paint had already fitted (6 -> 7 -> 6 flicker).
+       First fits come from renderList -> scheduleAutofit; real resizes still land here. */
+    let primed = false;
     host._boEvenFillObs = new ResizeObserver(() => {
+      if (!primed) { primed = true; return; }
       if (!isAutoPageSize(pageSizeEl?.value)) return;
       if (autofitReloading) return;
       clearTimeout(host._boEvenFillTimer);
@@ -872,10 +915,16 @@ const GAME_API_HUB = {
     else syncAutofitLabel();
   }
 
-  async function loadGames() {
-    clearLockedAutoSize();
-    isLoadingGames = true;
-    showLoadingState();
+  let gamesLoadSeq = 0;
+  /* opts.quiet: a background refresh of what is already on screen (no skeleton, same page, a failure keeps
+     the rows). opts.prefetched: the unfiltered request already in flight from init. A newer load wins. */
+  async function loadGames(opts = {}) {
+    const seq = ++gamesLoadSeq;
+    if (!opts.quiet) {
+      clearLockedAutoSize();
+      isLoadingGames = true;
+      showLoadingState();
+    }
     try {
       // Send catalogue filters to Spring Boot instead of always downloading the
       // complete game catalogue. This is important for large providers and also
@@ -888,7 +937,10 @@ const GAME_API_HUB = {
       if (selectedSubCategory) params.set('subCategoryId', selectedSubCategory);
       if (selectedProvider) params.set('providerCode', selectedProvider);
       const requestUrl = GAME_API_HUB.list + (params.toString() ? `?${params.toString()}` : '');
-      const json = await fetchJson(requestUrl);
+      const unfiltered = !params.toString();
+      const json = await ((unfiltered && opts.prefetched) ? opts.prefetched : fetchJson(requestUrl));
+      if (seq !== gamesLoadSeq) return;
+      if (unfiltered) writeGameCache({ games: json.data || [] });
       let rows = (json.data || []).map(normalizeGame);
 
       if (selectedCategory) {
@@ -902,8 +954,10 @@ const GAME_API_HUB = {
       }
 
       isLoadingGames = false;
-      renderList(rows, true);
+      renderList(rows, !opts.quiet);
     } catch (err) {
+      if (seq !== gamesLoadSeq) return;
+      if (opts.quiet) { console.warn('Game list refresh failed; showing the last loaded list:', err.message || err); return; }
       isLoadingGames = false;
       list.removeAttribute('aria-busy');
       list.innerHTML = '';
@@ -1130,14 +1184,33 @@ const GAME_API_HUB = {
 
   (async function init() {
     syncAutofitMode();
-    isLoadingGames = true;
-    showLoadingState();
     bindEvenFillObserver();
+    /* The unfiltered list does not depend on the setup lists: ask for all four at once. */
+    const gamesReq = fetchJson(GAME_API_HUB.list);
+    gamesReq.catch(() => {});
+    const cached = readGameCache();
+    const showedCache = !!(cached && cached.setup && Array.isArray(cached.games));
+    if (showedCache) {
+      /* Draw once fonts and the shell layout have settled, so the fit-to-screen row count is measured once
+         instead of 12 -> 6 -> 7 -> 6 while the page is still laying out. Still ~0.2 s, not the server's seconds. */
+      isLoadingGames = true;
+      showLoadingState();
+      try { await Promise.race([document.fonts ? document.fonts.ready : null, new Promise(r => setTimeout(r, 600))]); } catch (_) {}
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      applySetup(cached.setup.cat, cached.setup.sub, cached.setup.prov);
+      resetForm();
+      isLoadingGames = false;
+      renderList(cached.games.map(normalizeGame), true);
+    } else {
+      isLoadingGames = true;
+      showLoadingState();
+    }
     try {
       await loadSetup();
-      resetForm();
-      await loadGames();
+      if (!showedCache) resetForm();
+      await loadGames({ quiet: showedCache, prefetched: gamesReq });
     } catch (err) {
+      if (showedCache) { console.warn('Game setup refresh failed; showing the last loaded list:', err.message || err); return; }
       isLoadingGames = false;
       list.removeAttribute('aria-busy');
       list.innerHTML = '';
