@@ -85,3 +85,18 @@ html:not(#bo-act-off):not(#bo-act-off-2) body:not(#bo-act-off-3).bo-wallet-tx.wi
     width:112px!important;
   }
 }
+
+/* Header / body column alignment. The table is two tables (fixed header + scrolling body) that both reserve a
+   scrollbar gutter (scrollbar-gutter:stable). The body's scrollbar is 14px (bo-wallet-transaction-amber.css) but the
+   header kept bo-scrollbar.css's global 6px, so the header table was 8px wider and every column drifted right of its
+   cells, up to 8px at ACTION. The header now reserves the same 14px (it never shows a bar: overflow is hidden). */
+html body.bo-wallet-tx.deposit-approval-page .bo-tx-table-head,
+html body.bo-wallet-tx.withdraw-approval-page .bo-tx-table-head{
+  scrollbar-width:auto!important;
+}
+html body.bo-wallet-tx.deposit-approval-page .bo-tx-table-head::-webkit-scrollbar,
+html body.bo-wallet-tx.withdraw-approval-page .bo-tx-table-head::-webkit-scrollbar{
+  width:14px!important;
+  height:0!important;
+  background:transparent!important;
+}
