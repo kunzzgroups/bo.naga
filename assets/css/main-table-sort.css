@@ -32,3 +32,15 @@ html[data-bo-theme="dark"] body:is(.main-merchant-profit-page,.main-merchant-sec
 @media (min-width: 992px){
   html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table :is(th,td):first-child{padding-left:20px!important}
 }
+
+/* Merchant Security & Audit: the search box grew to fill every spare pixel of the toolbar (owner: "这个
+   searchbar 不用那么宽。可以缩短一些"). It is now at most 320px and may shrink to 180px when the row is
+   tight; the date range, the three selects and Reset keep to the right edge (margin-left:auto on the
+   date field takes up the gap; Reset's own margin-left:auto is cleared, or the gap would be split and
+   Reset would float off on its own). Three ID steps: bo-security-audit.css sets the search with two
+   (:not(#mas-fr-1):not(#mas-fr-2)) and !important. Desktop only: below 992px the toolbar stacks. */
+@media (min-width: 992px){
+  html body.main-merchant-security-page.report-body:not(#mms-s1):not(#mms-s2):not(#mms-s3) .mas-panel > .mad-filter-bar .mas-filters > .mas-search{flex:0 1 320px!important;width:320px!important;max-width:320px!important;min-width:180px!important}
+  html body.main-merchant-security-page.report-body:not(#mms-s1):not(#mms-s2):not(#mms-s3) .mas-panel > .mad-filter-bar .mas-filters > .mas-date-field{margin-left:auto!important}
+  html body.main-merchant-security-page.report-body:not(#mms-s1):not(#mms-s2):not(#mms-s3) .mas-panel > .mad-filter-bar .mas-filters > .mad-btn{margin-left:0!important}
+}
