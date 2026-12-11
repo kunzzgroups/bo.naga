@@ -31,6 +31,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-settlement-sort.css?v=f1800e49" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-report-exec-page main-merchant-report-page bo-account-chip" data-access-page="main_merchant_detail" data-report-view="settlement">
 <div class="report-shell">
@@ -212,13 +213,13 @@
       <table class="mad-table settlement-table msr-settle-table mad-sticky-actions">
         <thead>
           <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Merchant</th>
-            <th scope="col">Type</th>
-            <th scope="col" class="mre-num">Amount Due</th>
-            <th scope="col" class="mre-num">Paid</th>
-            <th scope="col" class="mre-num">Outstanding</th>
-            <th scope="col">Status</th>
+            <th scope="col" aria-sort="none"><span class="msr-sort" role="button" tabindex="0" data-msr-sort="date"><i class="msr-sort-ico" aria-hidden="true"></i>Date</span></th>
+            <th scope="col" aria-sort="none"><span class="msr-sort" role="button" tabindex="0" data-msr-sort="merchant"><i class="msr-sort-ico" aria-hidden="true"></i>Merchant</span></th>
+            <th scope="col" aria-sort="none"><span class="msr-sort" role="button" tabindex="0" data-msr-sort="type"><i class="msr-sort-ico" aria-hidden="true"></i>Type</span></th>
+            <th scope="col" class="mre-num" aria-sort="none"><span class="msr-sort is-inline" role="button" tabindex="0" data-msr-sort="due"><i class="msr-sort-ico" aria-hidden="true"></i>Amount Due</span></th>
+            <th scope="col" class="mre-num" aria-sort="none"><span class="msr-sort is-inline" role="button" tabindex="0" data-msr-sort="paid"><i class="msr-sort-ico" aria-hidden="true"></i>Paid</span></th>
+            <th scope="col" class="mre-num" aria-sort="none"><span class="msr-sort is-inline" role="button" tabindex="0" data-msr-sort="outstanding"><i class="msr-sort-ico" aria-hidden="true"></i>Outstanding</span></th>
+            <th scope="col" aria-sort="none"><span class="msr-sort" role="button" tabindex="0" data-msr-sort="status"><i class="msr-sort-ico" aria-hidden="true"></i>Status</span></th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -436,7 +437,7 @@
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/main-footer-pagination.js?v=b676ac15"></script>
 <script src="assets/js/main-merchant-report.js?v=dfd7c456"></script>
-<script src="assets/js/main-merchant-report-extra.js?v=a4aff2a8"></script>
+<script src="assets/js/main-merchant-report-extra.js?v=5f2cca34"></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>

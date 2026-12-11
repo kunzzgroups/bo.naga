@@ -1,0 +1,34 @@
+/* Merchant Settlement Ledger (main-merchant-settlement.html): column sort headers.
+
+   Same look as the Merchants list (main-merchant-sort.css), the Admin list and the report tables
+   (bo-report-family.css section 23, DESIGN.md "Every report table now sorts by column"): the label is a
+   span role="button" (not a <button>, which bo-ui-standard.js would paint as a primary pill), a CSS double
+   triangle sits in the cell's left padding so the label stays on the data's edge, the sorted column's
+   triangle turns amber and the inactive half dims. Columns that are not left-aligned keep the triangle in
+   line, just before the label (.is-inline). Sorting itself is in main-merchant-report-extra.js
+   (settlementSorted). */
+
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;color:inherit;font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:6px;white-space:nowrap}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort:hover{color:#92400E}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4;flex:0 0 auto}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort.is-inline .msr-sort-ico{position:relative;left:auto;top:auto;transform:none}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort-ico::before,
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort-ico::before{top:0;border-bottom:4.5px solid currentColor}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort-ico::after{bottom:0;border-top:4.5px solid currentColor}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort:hover .msr-sort-ico{opacity:.75}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead th.is-sorted .msr-sort-ico{opacity:1;color:#D97706}
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead th.is-asc .msr-sort-ico::after,
+html body[data-report-view="settlement"] .mad-table.msr-settle-table thead th.is-desc .msr-sort-ico::before{opacity:.25}
+html[data-bo-theme="dark"] body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort:hover{color:#FBBF24}
+html[data-bo-theme="dark"] body[data-report-view="settlement"] .mad-table.msr-settle-table thead .msr-sort:focus-visible{outline-color:#F59E0B}
+html[data-bo-theme="dark"] body[data-report-view="settlement"] .mad-table.msr-settle-table thead th.is-sorted .msr-sort-ico{color:#F59E0B}
+
+/* Date is the first column and had only a few px of left padding, which put its triangle against the
+   card's edge (owner, on the same problem in the Merchants list: "这个title 贴太边了"). It gets 20px, on the
+   header and the cells alike, so the label still starts where the dates do. Desktop only: below 992px
+   the list is cards. */
+@media (min-width: 992px){
+  html body[data-report-view="settlement"] .mad-table.msr-settle-table :is(th,td):first-child{padding-left:20px!important}
+}

@@ -12,6 +12,7 @@ const add=(a,b)=>Number(a||0)+Number(b||0),pos=v=>Math.max(Number(v||0),0),neg=v
 let merchantDirectory=[],balanceRows=[],balancePage=1,balancePageSize=10;
 let historyRows=[],historyFiltered=[],historyType='all',historyPage=1,historyPageSize=10;
 let settlementRows=[],settlementPage=1,settlementPageSize=10;
+let settlementSortKey='',settlementSortDir=0; /* column sort on the settlement table, see settlementSorted() */
 
 async function api(path,opt={}){const base=String((window.API_CONFIG&&window.API_CONFIG.BASE_URL)||'').replace(/\/$/,'');if(!base)throw Error('API base URL is not configured');const method=opt.method||'GET',headers={...BO_AUTH.authHeader(),'X-Brand-Id':'1'};if(opt.body!==undefined)headers['Content-Type']='application/json';const r=await fetch(base+path,{method,headers,body:opt.body===undefined?undefined:JSON.stringify(opt.body),cache:'no-store'}),j=await r.json().catch(()=>({}));if(!r.ok||j.status==='error')throw Error(j.message||'Request failed');return j.data??j}
 function addDay(v){const a=String(v||'').split('-').map(Number);if(a.length!==3||!a[0])return v;return new Date(Date.UTC(a[0],a[1]-1,a[2]+1)).toISOString().slice(0,10)}
@@ -54,7 +55,54 @@ function fillSettlementMerchants(){const sel=$('settlementParty');if(!sel)return
 function merchantSettlementSummary(rows){let collect=0,pay=0,paid=0,carry=0,open=0;(rows||[]).forEach(x=>{const bal=Number(x.balanceAmount||0);if(x.direction==='COLLECT')collect+=Math.max(bal,0);else pay+=Math.max(bal,0);paid+=Number(x.paidAmount||0);carry+=Number(x.carryInAmount||0);if(bal>0&&!/paid|settled|carried/i.test(String(x.status||'')))open++});return{collect,pay,paid,carry,open}}
 function renderSettlementSummary(rows){if(!$('settlementSummary'))return;const s=merchantSettlementSummary(rows);$('settlementSummary').innerHTML=[summaryCard('Outstanding to Collect',money(s.collect),'Receivable from Merchants'),summaryCard('Outstanding to Pay',money(s.pay),'Payable to Merchants'),summaryCard('Paid This Ledger',money(s.paid),'Recorded partial/full payments'),summaryCard('Carried Forward',money(s.carry),'Moved into following month'),summaryCard('Open Items',num(s.open),'Open or partially paid')].join('')}
 function merchantOnly(rows){return(rows||[]).filter(x=>/brand|merchant/i.test(String(x.counterpartyType||x.entityType||'BRAND')))}
-function renderSettlements(){/* The footer's Show control is the app-wide one: `-` fits the panel, `All` shows every row. */const rawSize=$('settlementPageSize')?.value;settlementPageSize=window.boMad?boMad.resolve(rawSize,$('settlementRows')):(Number(rawSize)||10);const total=settlementRows.length,pages=Math.max(1,Math.ceil(total/settlementPageSize)||1);settlementPage=Math.max(1,Math.min(settlementPage,pages));const start=(settlementPage-1)*settlementPageSize,shown=settlementRows.slice(start,start+settlementPageSize);if($('settlementRows'))$('settlementRows').innerHTML=shown.map(x=>{const closed=/paid|settled|carried/i.test(String(x.status||''));return `<tr><td>${esc(periodDate(x))}</td><td><b>${esc(x.counterpartyName||merchantNameById(x.counterpartyKey,'Merchant'))}</b><small class="d-block text-muted">Merchant</small></td><td>${directionChip(x.direction)}</td><td class="mre-num value-neutral">${money(x.totalDue)}</td><td class="mre-num value-positive">${money(x.paidAmount)}</td><td class="mre-num ${Number(x.balanceAmount)>0?'value-negative':'value-positive'}">${money(x.balanceAmount)}</td><td>${statusBadge(x.status)}</td><td class="msr-action-cell"><div class="settlement-actions msr-actions"><button type="button" class="mad-icon-btn" data-tip="Record Amount" title="Record Amount" aria-label="Record Amount" data-payment-id="${esc(x.id)}" data-payment-name="${esc(x.counterpartyName||'Merchant')}" data-payment-balance="${Number(x.balanceAmount||0)}" data-payment-direction="${esc(x.direction||'')}" ${closed?'disabled':''}><i class="bi bi-cash-coin" aria-hidden="true"></i></button><button type="button" class="mad-icon-btn" data-tip="Carry Forward" title="Carry Forward" aria-label="Carry Forward" data-carry-id="${esc(x.id)}" ${closed||Number(x.balanceAmount)<=0?'disabled':''}><i class="bi bi-arrow-right-circle" aria-hidden="true"></i></button><button type="button" class="mad-icon-btn" data-tip="History" title="History" aria-label="History" data-history-id="${esc(x.id)}"><i class="bi bi-clock-history" aria-hidden="true"></i></button></div></td></tr>`}).join('')||'<tr><td colspan="8" class="mad-empty">No Merchant settlement records for this period.</td></tr>';if($('settlementInfo'))$('settlementInfo').textContent=total?`Showing ${start+1} to ${start+shown.length} of ${total} entries`:'Showing 0 to 0 of 0 entries';if($('settlementPager'))$('settlementPager').innerHTML=total?pageButtons(settlementPage,pages):'';window.boMad&&boMad.settle($('settlementRows'),renderSettlements)}
+function renderSettlements(){/* The footer's Show control is the app-wide one: `-` fits the panel, `All` shows every row. */const rawSize=$('settlementPageSize')?.value;settlementPageSize=window.boMad?boMad.resolve(rawSize,$('settlementRows')):(Number(rawSize)||10);const total=settlementRows.length,pages=Math.max(1,Math.ceil(total/settlementPageSize)||1);settlementPage=Math.max(1,Math.min(settlementPage,pages));const start=(settlementPage-1)*settlementPageSize,shown=settlementSorted().slice(start,start+settlementPageSize);if($('settlementRows'))$('settlementRows').innerHTML=shown.map(x=>{const closed=/paid|settled|carried/i.test(String(x.status||''));return `<tr><td>${esc(periodDate(x))}</td><td><b>${esc(x.counterpartyName||merchantNameById(x.counterpartyKey,'Merchant'))}</b></td><td>${directionChip(x.direction)}</td><td class="mre-num value-neutral">${money(x.totalDue)}</td><td class="mre-num value-positive">${money(x.paidAmount)}</td><td class="mre-num ${Number(x.balanceAmount)>0?'value-negative':'value-positive'}">${money(x.balanceAmount)}</td><td>${statusBadge(x.status)}</td><td class="msr-action-cell"><div class="settlement-actions msr-actions"><button type="button" class="mad-icon-btn" data-tip="Record Amount" title="Record Amount" aria-label="Record Amount" data-payment-id="${esc(x.id)}" data-payment-name="${esc(x.counterpartyName||'Merchant')}" data-payment-balance="${Number(x.balanceAmount||0)}" data-payment-direction="${esc(x.direction||'')}" ${closed?'disabled':''}><i class="bi bi-cash-coin" aria-hidden="true"></i></button><button type="button" class="mad-icon-btn" data-tip="Carry Forward" title="Carry Forward" aria-label="Carry Forward" data-carry-id="${esc(x.id)}" ${closed||Number(x.balanceAmount)<=0?'disabled':''}><i class="bi bi-arrow-right-circle" aria-hidden="true"></i></button><button type="button" class="mad-icon-btn" data-tip="History" title="History" aria-label="History" data-history-id="${esc(x.id)}"><i class="bi bi-clock-history" aria-hidden="true"></i></button></div></td></tr>`}).join('')||'<tr><td colspan="8" class="mad-empty">No Merchant settlement records for this period.</td></tr>';if($('settlementInfo'))$('settlementInfo').textContent=total?`Showing ${start+1} to ${start+shown.length} of ${total} entries`:'Showing 0 to 0 of 0 entries';if($('settlementPager'))$('settlementPager').innerHTML=total?pageButtons(settlementPage,pages):'';window.boMad&&boMad.settle($('settlementRows'),renderSettlements)}
+/* Settlement table column sort (same control as the Merchants and Admin lists; DESIGN.md "Every report
+   table now sorts by column"): a head label is a <span role="button" data-msr-sort> with a CSS double
+   triangle; a click goes none -> ascending -> descending -> none. The month's whole list is sorted before
+   paging. Empty values go last; equal keys keep the API's order. Only the settlement table: the other
+   report views this script serves are untouched. */
+const SETTLEMENT_SORT={
+  date:x=>periodDate(x)||null,
+  merchant:x=>String(x.counterpartyName||merchantNameById(x.counterpartyKey,'')||'').trim().toLowerCase()||null,
+  type:x=>x.direction==='COLLECT'?'to collect':(x.direction?'to pay':null),
+  due:x=>x.totalDue==null||x.totalDue===''?null:Number(x.totalDue),
+  paid:x=>x.paidAmount==null||x.paidAmount===''?null:Number(x.paidAmount),
+  outstanding:x=>x.balanceAmount==null||x.balanceAmount===''?null:Number(x.balanceAmount),
+  status:x=>String(x.status||'OPEN').toLowerCase()
+};
+function settlementSorted(){
+  const get=SETTLEMENT_SORT[settlementSortKey];
+  if(!get||!settlementSortDir)return settlementRows;
+  const empty=v=>v===null||v===''||(typeof v==='number'&&!Number.isFinite(v));
+  return settlementRows.map((x,i)=>({x,i,v:get(x)})).sort((a,b)=>{
+    if(empty(a.v)||empty(b.v))return empty(a.v)===empty(b.v)?a.i-b.i:(empty(a.v)?1:-1);
+    const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});
+    return c?c*settlementSortDir:a.i-b.i;
+  }).map(k=>k.x);
+}
+function syncSettlementSortHeads(){
+  document.querySelectorAll('.msr-settle-table thead [data-msr-sort]').forEach(btn=>{
+    const th=btn.closest('th'),on=btn.dataset.msrSort===settlementSortKey&&settlementSortDir!==0;
+    if(!th)return;
+    th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&settlementSortDir===1);th.classList.toggle('is-desc',on&&settlementSortDir===-1);
+    th.setAttribute('aria-sort',on?(settlementSortDir===1?'ascending':'descending'):'none');
+  });
+}
+function toggleSettlementSort(key){
+  if(settlementSortKey!==key){settlementSortKey=key;settlementSortDir=1;}else settlementSortDir=settlementSortDir===1?-1:(settlementSortDir===-1?0:1);
+  if(!settlementSortDir)settlementSortKey='';
+  syncSettlementSortHeads();
+  settlementPage=1;
+  renderSettlements();
+}
+{
+  const head=document.querySelector('.msr-settle-table thead');
+  if(head){
+    listen(head,'click',e=>{const btn=e.target.closest('[data-msr-sort]');if(btn)toggleSettlementSort(btn.dataset.msrSort);});
+    listen(head,'keydown',e=>{const btn=e.target.closest('[data-msr-sort]');if(btn&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleSettlementSort(btn.dataset.msrSort);}});
+    syncSettlementSortHeads();
+  }
+}
 async function loadSettlements(){await ensureDirectory();const month=$('settlementMonth')?.value||monthFromDate($('reportDateFrom')?.value)||monthFromDate(today());if($('settlementMonth'))$('settlementMonth').value=month;try{const d=await api('/admin/main/settlements?month='+encodeURIComponent(month));settlementRows=merchantOnly(d.rows||[]);settlementPage=1;renderSettlementSummary(settlementRows);renderSettlements()}catch(e){if($('settlementRows'))$('settlementRows').innerHTML=`<tr><td colspan="8" class="mad-empty text-danger">${esc(e.message)}</td></tr>`}}
 async function submitSettlement(){const party=$('settlementParty'),opt=party?.options[party.selectedIndex];if(!party?.value){alert('Please select a Merchant');return}const amt=Number($('settlementAmount').value||0);if(!(amt>0)){alert('Please enter an amount greater than 0');return}const btn=$('settlementSubmit');btn.disabled=true;try{await api('/admin/main/settlements',{method:'POST',body:{month:$('settlementMonth').value,counterpartyType:'BRAND',counterpartyKey:party.value,counterpartyName:opt?.dataset.name||opt?.textContent||party.value,direction:$('settlementDirection').value,amount:amt,note:$('settlementNote').value}});$('settlementAmount').value='';$('settlementNote').value='';await loadSettlements()}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function prefillSettlement(btn){document.querySelector('[data-report-tab="settlement"]')?.click();fillSettlementMerchants();$('settlementParty').value=String(btn.dataset.settleKey||'');$('settlementDirection').value=btn.dataset.settleDirection||'COLLECT';$('settlementAmount').value=Number(btn.dataset.settleAmount||0).toFixed(2);$('settlementMonth').value=monthFromDate($('reportDateFrom').value);$('settlementNote').focus();loadSettlements()}
