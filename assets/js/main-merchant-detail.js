@@ -448,8 +448,8 @@
    const resetPassBtn=`<button class="mad-merchant-icon-btn mad-merchant-key-btn" data-reset-pass="${esc(b.id)}" type="button" data-tip="Reset password" aria-label="Reset password"><i class="bi bi-key" aria-hidden="true"></i></button>`;
    const editBtn=b.canEditMerchant===true?`<button class="mad-merchant-icon-btn" data-view="${esc(b.id)}" type="button" data-tip="Edit" aria-label="View / Edit Merchant"><i class="bi bi-pencil" aria-hidden="true"></i></button>`:'';
    return `<tr class="mad-row${canDelete?' is-suspended-row':''}">`+
-     `<td data-label="Merchant"><div class="mad-user">${selectHtml}<span class="mad-avatar">${esc(avatarInitials(b))}</span><div class="mad-user-copy"><b data-report-merchant-provider="${esc(String(b.id))}">${esc(b.code||'-')}</b><div class="mad-user-meta">#${esc(b.id)}</div></div></div></td>`+
-     `<td data-label="Company"><b>${esc(b.name||'-')}</b><small class="d-block text-muted">${esc(b.primaryDomain||'-')}</small>${deploymentLink(b)}</td>`+
+     `<td data-label="Merchant"><div class="mad-user">${selectHtml}<span class="mad-avatar">${esc(avatarInitials(b))}</span><div class="mad-user-copy"><b data-report-merchant-provider="${esc(String(b.id))}">${esc(b.code||'-')}</b></div></div></td>`+
+     `<td data-label="Company"><b>${esc(b.name||'-')}</b></td>`+
      `<td data-label="Role"><span class="mad-role ${roleTone(rn)}">${esc(rn)}</span></td>`+
      `<td data-label="Currency">${esc(b.currency||'MYR')}</td>`+
      `<td data-label="Credit Balance"><span class="mad-money">${money(b.creditBalance)}</span></td>`+
@@ -466,7 +466,9 @@
   $('madTableInfo').textContent=filtered.length?`Showing ${st+1} to ${st+s.length} of ${filtered.length} merchants`:'Showing 0 to 0 of 0 merchants';
   $('madPager').innerHTML=pageButtons(page, pages);
   syncSelectionUi();
-  queueDeploymentStatuses(s);
+  /* The row no longer shows the merchant ID, domain or deployment status (owner: "这些小小的字我不要"), so the
+     per-row deployment status requests are not made either. deploymentLink() / queueDeploymentStatuses() stay
+     for when the line comes back; the deployment log itself is still at main-merchant-create.html?deployment=<id>. */
  }
  async function deleteMerchantsByIds(ids){
   const list=[...new Set((ids||[]).map(String).filter(Boolean))];
