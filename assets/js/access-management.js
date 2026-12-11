@@ -11,6 +11,7 @@
   try{(JSON.parse(localStorage.getItem('bo_menu_group_meta_v1')||'[]')||[]).forEach(function(g){if(window.BO_MENU_GROUP_META&&g.groupKey&&!window.BO_MENU_GROUP_META[g.groupKey])window.BO_MENU_GROUP_META[g.groupKey]={title:g.title,icon:g.icon,sortOrder:g.sortOrder,status:Number(g.status==null?1:g.status)};});}catch(e){}
   const page = document.body.dataset.accessPage;
   const isMerchantRolesPage = document.body.classList.contains('main-merchant-roles-page');
+  let hiddenGrantIds=[]; // Main grants of the role being edited, hidden on BO pages and kept on save
   const isMenuPermissionPage = page === 'menu-permission' || isMerchantRolesPage;
   /* ADMIN sidebar -> menu-permission.html: MAIN menus only (no BO tab / BO matrix). */
   const initialActor=(window.BO_AUTH&&BO_AUTH.user())||{};
@@ -273,9 +274,14 @@
       return;
     }
     const set=new Set((selected||[]).map(String));
-    // Always render the complete active Menu Management catalogue for every editable role.
-    // ROOT decides the permission assignment; role type must not silently hide menu choices.
-    const visibleMenus=menuCache;
+    // A BO-shell page (role.html / role-create.html) offers BO menus only: Main menus are assigned
+    // in the Main panel (owner's rule: Main 的只会出现在 Main). A Main grant the role already holds
+    // is not shown but is kept on save (hiddenGrantIds), so editing a role here never silently
+    // takes away access it was given in Main.
+    const boShell=document.documentElement.getAttribute('data-bo-shell')==='bo';
+    const visibleMenus=boShell?(menuCache||[]).filter(m=>!isMainMenu(m)):menuCache;
+    const shown=new Set((visibleMenus||[]).map(m=>String(m.id)));
+    if(boxId==='checkList') hiddenGrantIds=[...set].filter(id=>!shown.has(id)).map(Number).filter(Number.isFinite);
     box.innerHTML=groupMenus(visibleMenus).map(g=>{
       const meta=groupMeta(g.key);
       return `<section class="permission-group" data-permission-group="${esc(g.key)}">
@@ -790,7 +796,9 @@
   async function saveRole(e){
     e.preventDefault();
     const btn=document.getElementById('saveRoleBtn')||document.getElementById('rcSubmit'), name=document.getElementById('name').value.trim(), editId=document.getElementById('roleEditId').value, oldCode=document.getElementById('roleEditCode').value;
-    const ids=expandAdminMenuAliases([...document.querySelectorAll('#checkList .permission-item input:checked')].map(x=>Number(x.value)));
+    const checkedIds=[...document.querySelectorAll('#checkList .permission-item input:checked')].map(x=>Number(x.value));
+    if(!checkedIds.length){msg(roleStatusEl,'Please select at least one menu permission.','error');return;}
+    const ids=expandAdminMenuAliases([...new Set(checkedIds.concat(editId?hiddenGrantIds:[]))]);
     if(tenantAdmin&&new URLSearchParams(location.search||'').get('roleId')&&!editId){msg(roleStatusEl,'This permission group is protected or unavailable.','error');return;}
     if(!name){msg(roleStatusEl,'Group name is required.','error');return;}
     if(!ids.length){msg(roleStatusEl,'Please select at least one menu permission.','error');return;}
