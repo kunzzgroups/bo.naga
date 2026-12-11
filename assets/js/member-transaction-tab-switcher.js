@@ -200,7 +200,7 @@
     else body.innerHTML=rows.map(r=>{
       const status=String(r.status||'-').toUpperCase(),pending=status==='PENDING';
       const actions=pending
-        ? `<div class="bo-tx-actions"><button type="button" class="bo-tx-action-btn is-approve" data-tab-approve="${esc(r.id)}" title="Approve" aria-label="Approve"><i class="bi bi-check-lg"></i></button><button type="button" class="bo-tx-action-btn is-reject" data-tab-reject="${esc(r.id)}" title="Reject" aria-label="Reject"><i class="bi bi-x-lg"></i></button></div>`
+        ? `<div class="bo-tx-seg" role="group"><button type="button" class="bo-tx-seg-btn is-approve" data-tab-approve="${esc(r.id)}" data-bo-ui-skip title="Approve"><i class="bi bi-check-lg" aria-hidden="true"></i><span>Approve</span></button><button type="button" class="bo-tx-seg-btn is-reject" data-tab-reject="${esc(r.id)}" data-bo-ui-skip title="Reject"><i class="bi bi-x-lg" aria-hidden="true"></i><span>Reject</span></button></div>`
         : '-';
       const common=`<td>${dtCell(r.createdAt||r.created_at)}</td><td>${esc(r.username||'-')}</td><td>${money(r.amount)}</td>`;
       const bank=withdraw?(r.bankName||'-'):(r.bankName||r.paymentMethodDisplayName||r.paymentMethodBankName||r.paymentMethod||'-');

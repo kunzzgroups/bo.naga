@@ -7017,5 +7017,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Select all renewals": "全选续费",
   "Submit By": "提交人",
   "Delete By": "删除人",
-  "Withdrawn": "已提款"
+  "Withdrawn": "已提款",
+  "Approved withdrawals paid from this bank today": "今天从此银行支出的已批准提款",
+  "Today's withdrawals could not be loaded": "无法加载今天的提款"
 });

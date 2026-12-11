@@ -478,6 +478,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function normalize(root){
     (root || document).querySelectorAll('.report-table tbody td:last-child a, .report-table tbody td:last-child button').forEach(function(btn){
       if(btn.classList.contains('bo-icon-action')) return;
+      // Deposit/Withdraw Approval's segmented "✓ Approve | ✕ Reject" keeps its labels (member-approval-actions.css).
+      if(btn.closest('.bo-tx-seg')) return;
       const raw=(btn.textContent || '').trim().replace(/\s+/g,' ').toLowerCase();
       const key=Object.keys(actionMap).find(function(k){ return raw === k || raw.startsWith(k+' '); });
       if(!key) return;

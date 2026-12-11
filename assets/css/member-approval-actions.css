@@ -1,0 +1,87 @@
+/* Deposit / Withdraw Approval (and the All tab): the Approve / Reject control in the ACTION column.
+   ------------------------------------------------------------------
+   Owner's pick (option 4 of _approve-button-options.html): one 36px segmented pill, "✓ Approve | ✕ Reject",
+   replacing two 26px icon squares that clients found too small. Its own classes (.bo-tx-seg / .bo-tx-seg-btn),
+   so the 26px !important rules on .bo-tx-action-btn in bo-wallet-transaction-amber.css do not apply and the
+   other pages that use .bo-tx-action-btn are unchanged. The buttons carry data-bo-ui-skip so the global button
+   standard does not repaint them from their text. Click handling is unchanged (data-approve / data-reject /
+   data-tab-approve / data-tab-reject). Light: the cream secondary-button gradient; dark: graphite. The hovered
+   half fills solid green / red. Linked last on member-deposit.html and member-withdraw.html. */
+
+html body.bo-wallet-tx .bo-tx-seg{
+  display:inline-flex;
+  align-items:stretch;
+  height:36px;
+  border:1px solid #DCC9A8;
+  border-radius:9px;
+  overflow:hidden;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+  white-space:nowrap;
+  vertical-align:middle;
+}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn{
+  appearance:none;
+  -webkit-appearance:none;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:auto;
+  min-height:0;
+  margin:0;
+  padding:0 13px 0 11px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  font-size:13px;
+  font-weight:800;
+  line-height:1;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn i{
+  font-size:18px;
+  line-height:1;
+  margin:0;
+  pointer-events:none;
+  -webkit-text-stroke:.5px currentColor;
+}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn span{pointer-events:none}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-approve{color:#067647}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-reject{color:#B42318;border-left:1px solid #DCC9A8}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-approve:hover{background:#16A34A;color:#fff}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-reject:hover{background:#DC2626;color:#fff}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(245,158,11,.55)}
+html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn:disabled{opacity:.5;cursor:not-allowed}
+
+html[data-bo-theme="dark"] body.bo-wallet-tx .bo-tx-seg{
+  border-color:rgba(255,255,255,.14);
+  background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);
+}
+html[data-bo-theme="dark"] body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-approve{color:#6EE7B7}
+html[data-bo-theme="dark"] body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-reject{color:#F87171;border-left-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-approve:hover{background:#16A34A;color:#fff}
+html[data-bo-theme="dark"] body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn.is-reject:hover{background:#DC2626;color:#fff}
+
+/* The ACTION column was sized for two 26px squares (84-96px, several !important rules, some per screen width in
+   bo-wallet-transaction-amber.css). It now fits the pill: ~196px + the cell's 12px side padding. Three ids so it
+   wins over the strongest of those rules (two ids) at every width. */
+html:not(#bo-act-off):not(#bo-act-off-2) body:not(#bo-act-off-3).bo-wallet-tx.deposit-approval-page .bo-tx-col-action,
+html:not(#bo-act-off):not(#bo-act-off-2) body:not(#bo-act-off-3).bo-wallet-tx.withdraw-approval-page .bo-tx-col-action{
+  width:224px!important;
+}
+
+/* Up to 1280px the approval table is already the compact fixed-column table (bo-wallet-transaction-amber.css
+   @media max-width:1280px / 1100px). The pill keeps its 36px height and 18px icons but drops the words, so the
+   column stays near its old width instead of pushing the table sideways. The label remains as the tooltip. */
+@media (max-width:1280px){
+  html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn{padding:0 11px}
+  html body.bo-wallet-tx .bo-tx-seg .bo-tx-seg-btn span{
+    position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+  html:not(#bo-act-off):not(#bo-act-off-2) body:not(#bo-act-off-3).bo-wallet-tx.deposit-approval-page .bo-tx-col-action,
+  html:not(#bo-act-off):not(#bo-act-off-2) body:not(#bo-act-off-3).bo-wallet-tx.withdraw-approval-page .bo-tx-col-action{
+    width:112px!important;
+  }
+}
