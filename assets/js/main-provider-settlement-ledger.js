@@ -11,6 +11,48 @@ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,
 const money=v=>Number(v||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 let settlementRows=[],settlementPage=1,settlementPageSize=10,syncedAt=Date.now();let providerDirectory=[];
+let sortKey='',sortDir=0;
+/* Column sort (same control as the other Main lists; DESIGN.md "Every report table now sorts by
+   column"): a head label is a <span role="button" data-mts-sort> with a CSS double triangle
+   (main-table-sort.css). A click goes none -> ascending -> descending -> none. Empty values go last;
+   equal keys keep the list's own order. */
+const mtsEmpty=v=>v===null||v===undefined||v===''||v==='—'||v==='-'||(typeof v==='number'&&!Number.isFinite(v));
+function mtsSort(list,get,dir){
+  if(!get||!dir)return list;
+  return list.map((x,i)=>({x,i,v:get(x)})).sort((a,b)=>{
+    const ea=mtsEmpty(a.v),eb=mtsEmpty(b.v);
+    if(ea||eb)return ea===eb?a.i-b.i:(ea?1:-1);
+    const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});
+    return c?c*dir:a.i-b.i;
+  }).map(k=>k.x);
+}
+function mtsSyncHeads(head,key,dir){
+  if(!head)return;
+  head.querySelectorAll('[data-mts-sort]').forEach(btn=>{
+    const th=btn.closest('th'),on=btn.dataset.mtsSort===key&&dir!==0;
+    if(!th)return;
+    th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&dir===1);th.classList.toggle('is-desc',on&&dir===-1);
+    th.setAttribute('aria-sort',on?(dir===1?'ascending':'descending'):'none');
+  });
+}
+const mtsNext=(curKey,curDir,key)=>{if(curKey!==key)return[key,1];const d=curDir===1?-1:(curDir===-1?0:1);return[d?key:'',d];};
+const mtsText=h=>String(h??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+/* Binds click + Enter/Space on a table head; `listenFn` is the page's own (unbindable) listener. */
+function mtsBind(head,listenFn,onToggle){
+  if(!head)return;
+  listenFn(head,'click',e=>{const b=e.target.closest('[data-mts-sort]');if(b)onToggle(b.dataset.mtsSort);});
+  listenFn(head,'keydown',e=>{const b=e.target.closest('[data-mts-sort]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onToggle(b.dataset.mtsSort);}});
+}
+const SORT={
+  period:x=>String(x.month||'')||null,
+  provider:x=>String(x.counterpartyName||providerNameById(x.counterpartyKey,'')||'').trim().toLowerCase()||null,
+  type:x=>x.direction==='COLLECT'?'to collect':(x.direction?'to pay':null),
+  due:x=>x.totalDue==null||x.totalDue===''?null:Number(x.totalDue),
+  paid:x=>x.paidAmount==null||x.paidAmount===''?null:Number(x.paidAmount),
+  outstanding:x=>x.balanceAmount==null||x.balanceAmount===''?null:Number(x.balanceAmount),
+  status:x=>String(x.status||'OPEN').toLowerCase()
+};
+
 
 async function api(path,opt={}){
   const base=String((window.API_CONFIG&&window.API_CONFIG.BASE_URL)||'').replace(/\/$/,'');
@@ -70,7 +112,7 @@ function renderSettlements(){
   settlementPageSize=window.boMad?boMad.resolve(rawSize,$('settlementRows')):(Number(rawSize)||10);
   const total=settlementRows.length,pages=Math.max(1,Math.ceil(total/settlementPageSize)||1);
   settlementPage=Math.max(1,Math.min(settlementPage,pages));
-  const start=(settlementPage-1)*settlementPageSize,shown=settlementRows.slice(start,start+settlementPageSize);
+  const start=(settlementPage-1)*settlementPageSize,shown=mtsSort(settlementRows,SORT[sortKey],sortDir).slice(start,start+settlementPageSize);
   if($('settlementRows')) $('settlementRows').innerHTML=shown.map(x=>{
     const closed=/paid|settled|carried/i.test(String(x.status||''));
     const name=x.counterpartyName||providerNameById(x.counterpartyKey,'Provider');
@@ -84,6 +126,11 @@ function renderSettlements(){
   window.boMad&&boMad.settle($('settlementRows'),renderSettlements);
 }
 
+{
+  const head=document.querySelector('.msr-settle-table thead');
+  mtsBind(head,listen,key=>{[sortKey,sortDir]=mtsNext(sortKey,sortDir,key);mtsSyncHeads(head,sortKey,sortDir);settlementPage=1;renderSettlements();});
+  mtsSyncHeads(head,sortKey,sortDir);
+}
 async function loadSettlements(){
   await ensureDirectory();
   const month=$('settlementMonth')?.value||monthFromDate($('reportDateFrom')?.value)||monthFromDate(today());

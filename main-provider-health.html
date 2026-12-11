@@ -27,6 +27,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-table-sort.css?v=f253c776" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-provider-stub-page main-provider-family-page bo-account-chip" data-access-page="main_provider_detail">
 <div class="report-shell">
@@ -106,7 +107,7 @@
       </div>
       <button class="mad-btn mad-btn-ghost" id="mpaRefresh" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
     </div>
-    <div class="mad-table-wrap"><table class="mad-table"><thead><tr><th>Date &amp; Time</th><th>Provider / Target</th><th>Action</th><th>Performed By</th><th>Details</th><th>IP Address</th><th>Status</th></tr></thead><tbody id="mpaRows"><tr><td colspan="7" class="mad-empty">Loading activity...</td></tr></tbody></table></div>
+    <div class="mad-table-wrap"><table class="mad-table"><thead><tr><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="time"><i class="mts-sort-ico" aria-hidden="true"></i>Date &amp; Time</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="target"><i class="mts-sort-ico" aria-hidden="true"></i>Provider / Target</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="action"><i class="mts-sort-ico" aria-hidden="true"></i>Action</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="actor"><i class="mts-sort-ico" aria-hidden="true"></i>Performed By</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="details"><i class="mts-sort-ico" aria-hidden="true"></i>Details</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="ip"><i class="mts-sort-ico" aria-hidden="true"></i>IP Address</span></th><th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="status"><i class="mts-sort-ico" aria-hidden="true"></i>Status</span></th></tr></thead><tbody id="mpaRows"><tr><td colspan="7" class="mad-empty">Loading activity...</td></tr></tbody></table></div>
     <div class="mad-footer">
       <label class="mad-page-size-control entries-control" for="mpaEntriesPageSize">Show
         <select id="mpaEntriesPageSize" class="mad-page-size-select" aria-label="Rows per page">
@@ -141,7 +142,7 @@
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
 <script src="assets/js/livechat-global-notification.js?v=6bb96bce"></script>
 <script src="assets/js/operation-global-notification.js?v=ed9bcecb"></script>
-<script src="assets/js/main-provider-activity.js?v=89954a0f"></script>
+<script src="assets/js/main-provider-activity.js?v=a9067b64"></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/main-sidebar-account.js?v=39104aac"></script>

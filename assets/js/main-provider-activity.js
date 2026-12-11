@@ -8,6 +8,51 @@ const unbinds=window.__boMpaUnbinds;
 const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let page=0,totalPages=0,pageSize=20,autoPageSize=null,resizeTimer=null;
+/* Sorting: this list is paged by the server (page/size), so sorting one page would only reorder
+   those rows. While a column sort is on, every record for the current filter is fetched once
+   (500 a request, as the security log does), sorted here and paged here; Refresh or a new filter
+   fetches again. With no sort the page goes back to asking the server one page at a time. */
+let sortKey='',sortDir=0,sortCache=null,sortCacheKey='';
+/* Column sort (same control as the other Main lists; DESIGN.md "Every report table now sorts by
+   column"): a head label is a <span role="button" data-mts-sort> with a CSS double triangle
+   (main-table-sort.css). A click goes none -> ascending -> descending -> none. Empty values go last;
+   equal keys keep the list's own order. */
+const mtsEmpty=v=>v===null||v===undefined||v===''||v==='—'||v==='-'||(typeof v==='number'&&!Number.isFinite(v));
+function mtsSort(list,get,dir){
+  if(!get||!dir)return list;
+  return list.map((x,i)=>({x,i,v:get(x)})).sort((a,b)=>{
+    const ea=mtsEmpty(a.v),eb=mtsEmpty(b.v);
+    if(ea||eb)return ea===eb?a.i-b.i:(ea?1:-1);
+    const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});
+    return c?c*dir:a.i-b.i;
+  }).map(k=>k.x);
+}
+function mtsSyncHeads(head,key,dir){
+  if(!head)return;
+  head.querySelectorAll('[data-mts-sort]').forEach(btn=>{
+    const th=btn.closest('th'),on=btn.dataset.mtsSort===key&&dir!==0;
+    if(!th)return;
+    th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&dir===1);th.classList.toggle('is-desc',on&&dir===-1);
+    th.setAttribute('aria-sort',on?(dir===1?'ascending':'descending'):'none');
+  });
+}
+const mtsNext=(curKey,curDir,key)=>{if(curKey!==key)return[key,1];const d=curDir===1?-1:(curDir===-1?0:1);return[d?key:'',d];};
+const mtsText=h=>String(h??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+/* Binds click + Enter/Space on a table head; `listenFn` is the page's own (unbindable) listener. */
+function mtsBind(head,listenFn,onToggle){
+  if(!head)return;
+  listenFn(head,'click',e=>{const b=e.target.closest('[data-mts-sort]');if(b)onToggle(b.dataset.mtsSort);});
+  listenFn(head,'keydown',e=>{const b=e.target.closest('[data-mts-sort]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onToggle(b.dataset.mtsSort);}});
+}
+const SORT={
+  time:x=>{const t=Date.parse(x.createdAt||'');return Number.isFinite(t)?t:null},
+  target:x=>mtsText(providerTarget(x)).toLowerCase()||null,
+  action:x=>String(x.action||'').toLowerCase()||null,
+  actor:x=>String(x.actor||'SYSTEM').toLowerCase(),
+  details:x=>mtsText(detail(x)).toLowerCase()||null,
+  ip:x=>String(x.ipAddress||'')||null,
+  status:x=>mtsText(status(x)).toLowerCase()||null
+};
 /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
 let autoPageSizeProvisional = false;
 const PAGE=20;
@@ -144,7 +189,20 @@ async function load(){
     if($('mpaActor')?.value.trim())q.set('actor',$('mpaActor').value.trim());
     if($('reportDateFrom')?.value)q.set('from',$('reportDateFrom').value);
     if($('reportDateTo')?.value)q.set('to',$('reportDateTo').value);
-    const d=await api('/admin/main/provider-activity?'+q),a=d.content||[];
+    let d,a;
+    if(sortKey&&sortDir){
+      const key=[q.get('actor')||'',q.get('from')||'',q.get('to')||''].join('|');
+      if(!sortCache||sortCacheKey!==key){
+        const all=[];let p=0,tp=1;
+        do{const qa=new URLSearchParams(q);qa.set('page',String(p));qa.set('size','500');const r=await api('/admin/main/provider-activity?'+qa);all.push(...(r.content||[]));tp=Number(r.totalPages||1);p++;}while(p<tp);
+        sortCache=all;sortCacheKey=key;
+      }
+      const sorted=mtsSort(sortCache,SORT[sortKey],sortDir);
+      const tp=Math.max(1,Math.ceil(sorted.length/size));if(page>=tp)page=tp-1;
+      d={totalPages:tp,totalElements:sorted.length};a=sorted.slice(page*size,page*size+size);
+    }else{
+      d=await api('/admin/main/provider-activity?'+q);a=d.content||[];
+    }
     totalPages=Number(d.totalPages||0);
     if(!a.length){
       resetEvenFill();
@@ -290,8 +348,13 @@ load().then(()=>requestAnimationFrame(()=>{
     load();
   }
 }));
-$('mpaRefresh')?.addEventListener('click',()=>{page=0;load()});
-$('mpaActor')?.addEventListener('change',()=>{page=0;load()});
+{
+  const head=$('mpaRows')?.closest('table')?.querySelector('thead');
+  mtsBind(head,listen,key=>{[sortKey,sortDir]=mtsNext(sortKey,sortDir,key);mtsSyncHeads(head,sortKey,sortDir);page=0;load();});
+  mtsSyncHeads(head,sortKey,sortDir);
+}
+$('mpaRefresh')?.addEventListener('click',()=>{sortCache=null;page=0;load()});
+$('mpaActor')?.addEventListener('change',()=>{sortCache=null;page=0;load()});
 $('mpaPager')?.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b||b.disabled)return;const p=Number(b.dataset.page)-1;if(!Number.isFinite(p)||p===page)return;page=p;load()});
 pageSizeEl?.addEventListener('change',()=>{autoPageSize=null;page=0;load()});
 listen(window,'resize',()=>{

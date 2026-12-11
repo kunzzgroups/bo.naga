@@ -27,6 +27,46 @@
   /* Measured with no data row to sample (only the Loading... placeholder): re-fit once from the painted rows. */
   let autoPageSizeProvisional = false;
   let resizeTimer = null;
+  let sortKey = '', sortDir = 0;
+/* Column sort (same control as the other Main lists; DESIGN.md "Every report table now sorts by
+     column"): a head label is a <span role="button" data-mts-sort> with a CSS double triangle
+     (main-table-sort.css). A click goes none -> ascending -> descending -> none. Empty values go last;
+     equal keys keep the list's own order. */
+  const mtsEmpty=v=>v===null||v===undefined||v===''||v==='—'||v==='-'||(typeof v==='number'&&!Number.isFinite(v));
+  function mtsSort(list,get,dir){
+    if(!get||!dir)return list;
+    return list.map((x,i)=>({x,i,v:get(x)})).sort((a,b)=>{
+      const ea=mtsEmpty(a.v),eb=mtsEmpty(b.v);
+      if(ea||eb)return ea===eb?a.i-b.i:(ea?1:-1);
+      const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});
+      return c?c*dir:a.i-b.i;
+    }).map(k=>k.x);
+  }
+  function mtsSyncHeads(head,key,dir){
+    if(!head)return;
+    head.querySelectorAll('[data-mts-sort]').forEach(btn=>{
+      const th=btn.closest('th'),on=btn.dataset.mtsSort===key&&dir!==0;
+      if(!th)return;
+      th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&dir===1);th.classList.toggle('is-desc',on&&dir===-1);
+      th.setAttribute('aria-sort',on?(dir===1?'ascending':'descending'):'none');
+    });
+  }
+  const mtsNext=(curKey,curDir,key)=>{if(curKey!==key)return[key,1];const d=curDir===1?-1:(curDir===-1?0:1);return[d?key:'',d];};
+  const mtsText=h=>String(h??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+  /* Binds click + Enter/Space on a table head; `listenFn` is the page's own (unbindable) listener. */
+  function mtsBind(head,listenFn,onToggle){
+    if(!head)return;
+    listenFn(head,'click',e=>{const b=e.target.closest('[data-mts-sort]');if(b)onToggle(b.dataset.mtsSort);});
+    listenFn(head,'keydown',e=>{const b=e.target.closest('[data-mts-sort]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onToggle(b.dataset.mtsSort);}});
+  }
+  const SORT = {
+    provider: r => String(r.name || '').trim().toLowerCase() || null,
+    currency: r => String(r.currency || '').toUpperCase() || null,
+    rate: r => { const v = parseFloat(String(r.providerRate ?? '').replace('%', '')); return Number.isFinite(v) ? v : null; },
+    settlement: r => (r.settleNet == null ? null : r.settleNet),
+    status: r => String(r.status || '').toLowerCase() || null,
+    outstanding: r => (r.outstandingNum == null ? null : r.outstandingNum)
+  };
 
   function isAutoPageSize(value){
     const v = String(value == null ? '-' : value).trim();
@@ -245,6 +285,7 @@
       }
       return true;
     });
+    filtered = mtsSort(filtered, SORT[sortKey], sortDir);
     currentPage = 1;
     render();
   }
@@ -301,6 +342,16 @@
     });
   });
 
+  {
+    /* The table head is page content (an SPA swap brings a fresh one), so element listeners are enough. */
+    const head = tbody && tbody.closest('table') ? tbody.closest('table').querySelector('thead') : null;
+    mtsBind(head, (t, ty, fn) => t.addEventListener(ty, fn), key => {
+      [sortKey, sortDir] = mtsNext(sortKey, sortDir, key);
+      mtsSyncHeads(head, sortKey, sortDir);
+      applyFilters();
+    });
+    mtsSyncHeads(head, sortKey, sortDir);
+  }
   let searchTimer = null;
   searchInput && searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
@@ -528,7 +579,7 @@
           else settlement='Settled';
         }
         const rate=x.providerRate??x.rate??x.settlementRate??x.settlementCostPercent??x.costPercent??x.defaultChargePercent??report.upstreamCostPercent??'';
-        return {id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||((c=>CATEGORY_LABELS[String(c||'').toUpperCase()]||c)(x.category||x.providerType))||'',currency:cur,configuredCurrency:currencyCode(x.currency??x.defaultCurrency??x.settlementCurrency),activeCurrencies:activeCurrencyCodes(x.activeCurrencies),providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
+        return {settleNet:(collect>0||pay>0)?net:null,outstandingNum:outstanding,id:key||x.id,name:x.name||x.providerName||report.providerName||key||'Provider',initials:(key||x.name||'PR').slice(0,2),desc:x.description||((c=>CATEGORY_LABELS[String(c||'').toUpperCase()]||c)(x.category||x.providerType))||'',currency:cur,configuredCurrency:currencyCode(x.currency??x.defaultCurrency??x.settlementCurrency),activeCurrencies:activeCurrencyCodes(x.activeCurrencies),providerRate:rate,settlement,status:providerStatus(x),outstanding:cur+' '+outstanding.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),type:String(x.type||x.providerType||'direct').toLowerCase(),typeLabel:x.type||x.providerType||'Direct',env:String(x.environment||x.env||'production').toLowerCase(),verified:true};
       });
       consumeCreatedProvider(); syncedAt=Date.now(); syncCurrencyOptions(); applyFilters(); updateSyncLabel();
     }catch(e){ loadError=true; allRows=[]; filtered=[]; updateCounts([]); if(tbody)tbody.innerHTML='<tr><td colspan="7" class="mad-empty text-danger">'+esc(e.message)+'</td></tr>'; if(infoEl)infoEl.textContent='Unable to load providers'; return false; }
