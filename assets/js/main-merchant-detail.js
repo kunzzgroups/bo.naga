@@ -24,6 +24,7 @@
  }
  const selectAllInput=$('madSelectAll'),selectAllWrap=$('madSelectAllWrap'),bulkDeleteBtn=$('madBulkDeleteBtn'),resetBtn=$('madResetBtn');
  let rows=[],filtered=[],page=1,status='active',editing=null,editingMaster=null,detail=null;
+ let sortKey='',sortDir=0; /* column sort, see sortMerchants() */
  let editingFeatureAccess={socialPluginEnabled:0,leaderboardEnabled:1,vipEnabled:1};
  let platformProviders=[];
  let pricingReady=false;
@@ -370,8 +371,61 @@
    if(q && ![b.code,b.name,b.primaryDomain,b.createdByName,b.masterUsername,roleName(b)].join(' ').toLowerCase().includes(q)) return false;
    return true;
   });
+  sortMerchants();
   page=1;
   render();
+ }
+ /* Column sort, same as the Admin list (main-admin-detail.js; DESIGN.md "Every report table now sorts by
+    column"): a head label is a <span role="button" data-mad-sort> with a CSS double triangle; a click goes
+    none -> ascending -> descending -> none. The whole filtered list is sorted before paging, so the order
+    holds across pages, the pills, the filters and search. Empty values always go last; equal keys keep
+    the list's own order. */
+ const sortText=v=>{const t=String(v==null?'':v).trim();return t==='-'?'':t.toLowerCase();};
+ const sortTime=v=>{const t=v?Date.parse(v):NaN;return Number.isFinite(t)?t:null;};
+ const sortNum=v=>{if(v==null||v==='')return null;const n=Number(v);return Number.isFinite(n)?n:null;};
+ const SORT_VALUE={
+  merchant:b=>sortText(b.code),
+  company:b=>sortText(b.name),
+  role:b=>sortText(roleName(b)),
+  currency:b=>sortText(b.currency||'MYR'),
+  credit:b=>sortNum(b.creditBalance),
+  lastActive:b=>sortTime(b.lastActiveAt||b.masterLastLoginAt||b.updatedAt),
+  status:b=>(active(b)?1:0),
+  createdBy:b=>sortText(b.createdByName||b.createdByUsername||'Legacy / Migration'),
+  lastLogin:b=>sortTime(b.masterLastLoginAt),
+  lastLogout:b=>sortTime(b.masterLastLogoutAt)
+ };
+ function sortMerchants(){
+  const get=SORT_VALUE[sortKey];
+  if(!get||!sortDir)return;
+  const empty=v=>v===null||v==='';
+  filtered=filtered.map((b,i)=>({b,i,v:get(b)})).sort((x,y)=>{
+   if(empty(x.v)||empty(y.v))return empty(x.v)===empty(y.v)?x.i-y.i:(empty(x.v)?1:-1);
+   const c=typeof x.v==='number'&&typeof y.v==='number'?x.v-y.v:String(x.v).localeCompare(String(y.v),undefined,{numeric:true});
+   return c?c*sortDir:x.i-y.i;
+  }).map(k=>k.b);
+ }
+ function syncSortHeads(){
+  document.querySelectorAll('.mad-table thead [data-mad-sort]').forEach(btn=>{
+   const th=btn.closest('th'),on=btn.dataset.madSort===sortKey&&sortDir!==0;
+   if(!th)return;
+   th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&sortDir===1);th.classList.toggle('is-desc',on&&sortDir===-1);
+   th.setAttribute('aria-sort',on?(sortDir===1?'ascending':'descending'):'none');
+  });
+ }
+ function toggleSort(key){
+  if(sortKey!==key){sortKey=key;sortDir=1;}else sortDir=sortDir===1?-1:(sortDir===-1?0:1);
+  if(!sortDir)sortKey='';
+  syncSortHeads();
+  apply();
+ }
+ {
+  const head=document.querySelector('.mad-table thead');
+  if(head){
+   listen(head,'click',e=>{const btn=e.target.closest('[data-mad-sort]');if(btn)toggleSort(btn.dataset.madSort);});
+   listen(head,'keydown',e=>{const btn=e.target.closest('[data-mad-sort]');if(btn&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggleSort(btn.dataset.madSort);}});
+   syncSortHeads();
+  }
  }
  function syncFilterOptions(){
   const roles=[...new Set(rows.map(roleName).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));

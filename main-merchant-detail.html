@@ -29,6 +29,7 @@
 <link href="assets/css/main-merchant-reset-actions.css?v=2a5816b1" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
 <link href="assets/css/main-merchant-billing.css?v=31a8a767" rel="stylesheet"/>
+<link href="assets/css/main-merchant-sort.css?v=e814a7a4" rel="stylesheet"/>
 <style>body.main-merchant-detail-page #madEditDeploymentLink[hidden]{display:none!important}</style>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
@@ -107,20 +108,20 @@
         <caption class="mad-sr-only">Merchant accounts</caption>
         <thead>
           <tr>
-            <th scope="col" class="mad-th-user">
+            <th scope="col" class="mad-th-user" aria-sort="none">
               <span class="mad-th-user-inner">
-                <span>Merchant</span>
+                <span class="mad-sort" role="button" tabindex="0" data-mad-sort="merchant"><i class="mad-sort-ico" aria-hidden="true"></i>Merchant</span>
               </span>
             </th>
-            <th scope="col">Company</th>
-            <th scope="col">Role</th>
-            <th scope="col">Currency</th>
-            <th scope="col">Credit Balance</th>
-            <th scope="col">Last Active</th>
-            <th scope="col">Status</th>
-            <th scope="col">Created By</th>
-            <th scope="col">Last Login</th>
-            <th scope="col">Last Logout</th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="company"><i class="mad-sort-ico" aria-hidden="true"></i>Company</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="role"><i class="mad-sort-ico" aria-hidden="true"></i>Role</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="currency"><i class="mad-sort-ico" aria-hidden="true"></i>Currency</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort is-inline" role="button" tabindex="0" data-mad-sort="credit"><i class="mad-sort-ico" aria-hidden="true"></i>Credit Balance</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="lastActive"><i class="mad-sort-ico" aria-hidden="true"></i>Last Active</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="status"><i class="mad-sort-ico" aria-hidden="true"></i>Status</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="createdBy"><i class="mad-sort-ico" aria-hidden="true"></i>Created By</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="lastLogin"><i class="mad-sort-ico" aria-hidden="true"></i>Last Login</span></th>
+            <th scope="col" aria-sort="none"><span class="mad-sort" role="button" tabindex="0" data-mad-sort="lastLogout"><i class="mad-sort-ico" aria-hidden="true"></i>Last Logout</span></th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -745,7 +746,7 @@
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/login-as-actions.js?v=c52bb854"></script>
-<script src="assets/js/main-merchant-detail.js?v=cca65110"></script>
+<script src="assets/js/main-merchant-detail.js?v=6632e410"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

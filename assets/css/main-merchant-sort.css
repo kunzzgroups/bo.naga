@@ -1,0 +1,27 @@
+/* Merchants list (main-merchant-detail.html): column sort headers.
+
+   Same look as the Admin list (main-admin-list-tidy.css) and the report tables (bo-report-family.css
+   section 23, DESIGN.md "Every report table now sorts by column"): the label is a span role="button"
+   (not a <button>, which bo-ui-standard.js would paint as a primary pill), a CSS double triangle sits in
+   the cell's left padding so the label stays on the data's edge, the sorted column's triangle turns
+   amber and the inactive half dims. The right-aligned Credit Balance keeps its triangle in line, just
+   before the label (.is-inline). Sorting itself is in main-merchant-detail.js (sortMerchants). */
+
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;color:inherit;font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:6px}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:hover{color:#92400E}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4;flex:0 0 auto}
+/* The Merchant column has only 8px of left padding: its triangle moves in so it stays inside the card. */
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th:first-child .mad-sort-ico{left:-7px}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort.is-inline .mad-sort-ico{position:relative;left:auto;top:auto;transform:none}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::before,
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::before{top:0;border-bottom:4.5px solid currentColor}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::after{bottom:0;border-top:4.5px solid currentColor}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:hover .mad-sort-ico{opacity:.75}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th.is-sorted .mad-sort-ico{opacity:1;color:#D97706}
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th.is-asc .mad-sort-ico::after,
+html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th.is-desc .mad-sort-ico::before{opacity:.25}
+html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:hover{color:#FBBF24}
+html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:focus-visible{outline-color:#F59E0B}
+html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th.is-sorted .mad-sort-ico{color:#F59E0B}
