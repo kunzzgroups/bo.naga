@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Renew – 6 Bento</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;min-width:0}
+.tile h3{margin:0;font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tile h3 i{font-size:14px}
+.s5{grid-column:span 5}.s4{grid-column:span 4}.s3{grid-column:span 3}.s7{grid-column:span 7}.s12{grid-column:span 12}
+/* ring tile */
+.ringwrap{display:flex;gap:22px;align-items:center;flex:1}
+.ring{position:relative;width:150px;height:150px;flex:0 0 auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .mid b{font-size:26px;font-weight:800;display:block;line-height:1}
+.ring .mid small{font-size:11px;color:var(--muted);font-weight:700}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.big span{font-size:14px;color:var(--muted);font-weight:700;margin-right:4px;letter-spacing:0}
+.leg{display:flex;flex-direction:column;gap:8px;font-size:12px}
+.leg div{display:flex;align-items:center;gap:8px}
+.leg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+/* next-due tile */
+.hero-tile{background:linear-gradient(140deg,#FFF3DC,#FFE3B8 60%,#FFD08A);border-color:#F6C47A}
+[data-theme="dark"] .hero-tile{background:linear-gradient(140deg,#3A3226,#4A3A20 60%,#5C4317);border-color:#6B4E1E}
+.nd{display:flex;align-items:center;gap:12px}
+.nd .avatar{width:44px;height:44px;border-radius:12px;font-size:15px;background:rgba(255,255,255,.6)}
+[data-theme="dark"] .nd .avatar{background:rgba(0,0,0,.25)}
+.nd b{font-size:16px}
+.countdown{font-size:13px;font-weight:800;color:var(--warn)}
+.hero-tile .btn-primary{justify-content:center;margin-top:auto}
+/* overdue tile */
+.od{font-size:48px;font-weight:800;color:var(--danger);line-height:1}
+.faces{display:flex}
+.faces .avatar{width:32px;height:32px;border:2px solid var(--panel);margin-left:-8px;background:var(--danger-bg);color:var(--danger)}
+.faces .avatar:first-child{margin-left:0}
+/* forecast */
+.chart{display:flex;align-items:flex-end;gap:14px;height:150px;padding-top:10px}
+.wk{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.wk .b{width:100%;max-width:64px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,#FBBF24,#F59E0B);position:relative;min-height:4px;transition:height .3s}
+.wk .b.past{background:linear-gradient(180deg,#F97066,#D92D20)}
+.wk .b span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:800;white-space:nowrap}
+.wk small{font-size:11px;color:var(--muted);font-weight:700}
+/* list tile */
+.rowl{display:grid;grid-template-columns:auto minmax(0,1.4fr) 1fr 1fr 120px 110px;gap:14px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+.rowl:first-of-type{border-top:0}
+.rowl .num b{font-size:14px}
+@media (max-width:1100px){.s5,.s4,.s3,.s7{grid-column:span 12}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div id="hdr"></div>
+  <div class="bento" id="bento"></div>
+</div>
+<script src="_data.js"></script>
+<script>
+(function(){
+  document.getElementById('hdr').innerHTML = AR.header('Template 6 · Bento dashboard');
+  const sum = (l) => l.reduce((a, r) => a + r.amount, 0);
+  function ring(parts, total){
+    const C = 2 * Math.PI * 62; let off = 0;
+    return `<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--panel3)" stroke-width="14"/>` +
+      parts.map(([v, c]) => { const len = total ? v / total * C : 0; const s = `<circle cx="75" cy="75" r="62" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(0, len - 4)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('') + '</svg>';
+  }
+  function render(){
+    const open = AR.rows.filter((r) => !r.renewed), paid = AR.rows.filter((r) => r.renewed);
+    const ov = open.filter((r) => AR.status(r) === 'expired'), soon = open.filter((r) => AR.status(r) === 'soon'), later = open.filter((r) => AR.status(r) === 'later');
+    const all = sum(AR.rows), pct = Math.round(sum(paid) * 100 / all);
+    const next = open.filter((r) => AR.status(r) !== 'expired').sort((a, b) => a.expiry.localeCompare(b.expiry))[0];
+    const weeks = [[-14, -1, 'Overdue'], [0, 6, 'This week'], [7, 13, 'Next week'], [14, 20, 'In 2 wks'], [21, 30, 'In 3–4 wks']].map(([a, b, l]) => [l, sum(open.filter((r) => r.expiry >= AR.day(a) && r.expiry <= AR.day(b))), a < 0]);
+    const max = Math.max(1, ...weeks.map((w) => w[1]));
+    document.getElementById('bento').innerHTML = `
+      <section class="tile s5"><h3>This cycle <i class="bi bi-pie-chart"></i></h3>
+        <div class="ringwrap"><div class="ring">${ring([[sum(paid), '#12B76A'], [sum(ov), '#F04438'], [sum(soon), '#F79009'], [sum(later), '#FBBF24']], all)}<div class="mid"><div><b>${pct}%</b><small>collected</small></div></div></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:14px"><div><small class="muted" style="font-weight:700;font-size:12px">Still to collect</small><div class="big"><span>MYR</span>${AR.money(sum(open))}</div></div>
+            <div class="leg"><div style="--c:#12B76A"><i></i>Collected<b>${AR.money(sum(paid))}</b></div><div style="--c:#F04438"><i></i>Overdue<b>${AR.money(sum(ov))}</b></div>
+              <div style="--c:#F79009"><i></i>Due in 7 days<b>${AR.money(sum(soon))}</b></div><div style="--c:#FBBF24"><i></i>Upcoming<b>${AR.money(sum(later))}</b></div></div></div></div></section>
+      <section class="tile s4 hero-tile"><h3>Next up <i class="bi bi-lightning-charge-fill" style="color:var(--amber)"></i></h3>
+        ${next ? `<div class="nd"><span class="avatar">${AR.initials(next.name)}</span><div class="merchant"><b>${AR.esc(next.name)}</b><small>${next.id} · ${AR.CYCLE[next.cycle][0]}</small></div></div>
+          <div class="big"><span>MYR</span>${AR.money(next.amount)}</div><span class="countdown"><i class="bi bi-alarm"></i> ${AR.dueLabel(next)} · ${next.expiry}</span>
+          <button class="btn btn-primary" data-acc="${next.id}"><i class="bi bi-check2-circle"></i>Payment received</button>` : '<p class="muted">Nothing due soon.</p>'}</section>
+      <section class="tile s3"><h3>Overdue <i class="bi bi-exclamation-octagon" style="color:var(--danger)"></i></h3>
+        <div class="od">${ov.length}</div><span class="muted">MYR ${AR.money(sum(ov))} · permission suspended</span>
+        <div class="faces">${ov.map((r) => `<span class="avatar" title="${AR.esc(r.name)}">${AR.initials(r.name)}</span>`).join('')}</div>
+        ${ov.length ? `<button class="btn btn-sm" data-accov style="margin-top:auto;justify-content:center">Accept all ${ov.length}</button>` : ''}</section>
+      <section class="tile s7"><h3>Cash forecast <span class="muted">next 30 days</span></h3>
+        <div class="chart">${weeks.map(([l, v, past]) => `<div class="wk"><div class="b ${past ? 'past' : ''}" style="height:${v ? Math.max(8, v * 110 / max) : 4}px">${v ? `<span>${(v / 1000).toFixed(1)}k</span>` : ''}</div><small>${l}</small></div>`).join('')}</div></section>
+      <section class="tile s5"><h3>Recently renewed <i class="bi bi-check2-all" style="color:var(--ok)"></i></h3>
+        ${paid.slice().sort((a, b) => b.last.localeCompare(a.last)).slice(0, 4).map((r) => `<div class="nd" style="gap:10px"><span class="avatar" style="width:32px;height:32px;font-size:12px;background:var(--ok-bg);color:var(--ok)">${AR.initials(r.name)}</span><div class="merchant" style="flex:1"><b style="font-size:13px">${AR.esc(r.name)}</b><small>Paid ${r.last} · until ${r.expiry}</small></div><b class="mono">${AR.money(r.amount)}</b></div>`).join('') || '<p class="muted">None yet.</p>'}</section>
+      <section class="tile s12"><h3>All unpaid <span class="muted">${open.length} merchants</span></h3>
+        ${open.sort((a, b) => a.expiry.localeCompare(b.expiry)).map((r) => { const s = AR.status(r); return `<div class="rowl"><span class="avatar">${AR.initials(r.name)}</span>
+          <div class="merchant"><b>${AR.esc(r.name)}</b><small>${r.id} · ${AR.esc(r.owner)}</small></div>
+          <span><span class="pill ${s === 'expired' ? 'p-expired' : 'p-soon'}">${AR.dueLabel(r)}</span></span>
+          <span class="mono muted">${r.expiry} → ${AR.nextExpiry(r)}</span>
+          <span class="num"><b>${AR.money(r.amount)}</b></span>
+          <span class="num"><button class="btn btn-sm" data-acc="${r.id}"><i class="bi bi-check2"></i>Accept</button></span></div>`; }).join('')}</section>`;
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-acc]'); if (a) { AR.accept([AR.rows.find((r) => r.id === a.dataset.acc)], render); return; }
+    if (e.target.closest('[data-accov]')) AR.accept(AR.rows.filter((r) => AR.status(r) === 'expired'), render);
+  });
+  AR.themeToggle(); render();
+})();
+</script>
+</body>
+</html>

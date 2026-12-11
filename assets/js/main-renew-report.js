@@ -123,7 +123,48 @@
     if (!q) return true;
     return `${row.merchantName} ${row.merchantId} ${row.submittedBy} ${row.deletedBy || ''} ${row.id}`.toLowerCase().includes(q);
   }
-  const filteredRows = () => state.rows.filter(matchesQuery);
+  let sortKey = '', sortDir = 0;
+  /* Column sort (same control as the other Main lists; DESIGN.md "Every report table now sorts by
+     column"): a head label is a <span role="button" data-mts-sort> with a CSS double triangle
+     (main-table-sort.css). A click goes none -> ascending -> descending -> none. Empty values go last;
+     equal keys keep the list's own order. */
+  const mtsEmpty=v=>v===null||v===undefined||v===''||v==='—'||v==='-'||(typeof v==='number'&&!Number.isFinite(v));
+  function mtsSort(list,get,dir){
+    if(!get||!dir)return list;
+    return list.map((x,i)=>({x,i,v:get(x)})).sort((a,b)=>{
+      const ea=mtsEmpty(a.v),eb=mtsEmpty(b.v);
+      if(ea||eb)return ea===eb?a.i-b.i:(ea?1:-1);
+      const c=typeof a.v==='number'&&typeof b.v==='number'?a.v-b.v:String(a.v).localeCompare(String(b.v),undefined,{numeric:true});
+      return c?c*dir:a.i-b.i;
+    }).map(k=>k.x);
+  }
+  function mtsSyncHeads(head,key,dir){
+    if(!head)return;
+    head.querySelectorAll('[data-mts-sort]').forEach(btn=>{
+      const th=btn.closest('th'),on=btn.dataset.mtsSort===key&&dir!==0;
+      if(!th)return;
+      th.classList.toggle('is-sorted',on);th.classList.toggle('is-asc',on&&dir===1);th.classList.toggle('is-desc',on&&dir===-1);
+      th.setAttribute('aria-sort',on?(dir===1?'ascending':'descending'):'none');
+    });
+  }
+  const mtsNext=(curKey,curDir,key)=>{if(curKey!==key)return[key,1];const d=curDir===1?-1:(curDir===-1?0:1);return[d?key:'',d];};
+  const mtsText=h=>String(h??'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
+  /* Binds click + Enter/Space on a table head; `listenFn` is the page's own (unbindable) listener. */
+  function mtsBind(head,listenFn,onToggle){
+    if(!head)return;
+    listenFn(head,'click',e=>{const b=e.target.closest('[data-mts-sort]');if(b)onToggle(b.dataset.mtsSort);});
+    listenFn(head,'keydown',e=>{const b=e.target.closest('[data-mts-sort]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onToggle(b.dataset.mtsSort);}});
+  }
+  const SORT = {
+    date: (x) => String(x.submittedAt || '') || null,
+    merchant: (x) => String(x.merchantName || '').trim().toLowerCase() || null,
+    cycle: (x) => CYCLE_MONTHS[x.cycle] ?? null,
+    period: (x) => String(x.periodFrom || '') || null,
+    amount: (x) => (x.amount == null || x.amount === '' ? null : Number(x.amount)),
+    submitBy: (x) => String(x.submittedBy || '').trim().toLowerCase() || null,
+    deleteBy: (x) => String(x.deletedBy || '').trim().toLowerCase() || null
+  };
+  const filteredRows = () => mtsSort(state.rows.filter(matchesQuery), SORT[sortKey], sortDir);
   const isDeleted = (row) => !!row.deletedBy;
   const sum = (rows) => rows.filter((x) => !isDeleted(x)).reduce((a, x) => a + Number(x.amount || 0), 0);
 
@@ -333,6 +374,16 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
 
+  {
+    const head = $('rrRows')?.closest('table')?.querySelector('thead');
+    mtsBind(head, (t, ty, fn) => t.addEventListener(ty, fn), (key) => {
+      [sortKey, sortDir] = mtsNext(sortKey, sortDir, key);
+      mtsSyncHeads(head, sortKey, sortDir);
+      state.page = 1;
+      renderRows();
+    });
+    mtsSyncHeads(head, sortKey, sortDir);
+  }
   $('rrSearch')?.addEventListener('input', (e) => {
     state.query = String(e.target.value || '').trim().toLowerCase();
     state.page = 1;

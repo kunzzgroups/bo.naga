@@ -31,6 +31,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-table-sort.css?v=4c9fb646" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-report-exec-page main-win-lose-page bo-account-chip" data-access-page="main_report" data-report-view="winlose">
 <div class="report-shell">
@@ -146,12 +147,12 @@
       <table class="mad-table mre-table wl-table mad-sticky-actions">
         <thead>
           <tr>
-            <th>Merchant</th>
-            <th class="mre-num">Total Bet</th>
-            <th class="mre-num">Total ValidBet</th>
-            <th class="mre-num">Total In</th>
-            <th class="mre-num">Total Out</th>
-            <th class="mre-num">Total Win/Lose</th>
+            <th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="merchant"><i class="mts-sort-ico" aria-hidden="true"></i>Merchant</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="bet"><i class="mts-sort-ico" aria-hidden="true"></i>Total Bet</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="valid"><i class="mts-sort-ico" aria-hidden="true"></i>Total ValidBet</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="in"><i class="mts-sort-ico" aria-hidden="true"></i>Total In</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="out"><i class="mts-sort-ico" aria-hidden="true"></i>Total Out</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="winlose"><i class="mts-sort-ico" aria-hidden="true"></i>Total Win/Lose</span></th>
             <th>Action</th>
           </tr>
         </thead>
@@ -205,7 +206,7 @@
 <script src="assets/js/permission-tabs.js?v=6e11dc31"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/main-exec-date-range.js?v=c48bd797"></script>
-<script src="assets/js/main-win-lose-report.js?v=12b35bd0"></script>
+<script src="assets/js/main-win-lose-report.js?v=8cad1027"></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>

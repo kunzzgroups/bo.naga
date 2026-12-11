@@ -26,6 +26,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-table-sort.css?v=4c9fb646" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-renew-report-page mad-view-active bo-account-chip" data-access-page="main_merchant_detail">
 <div class="report-shell">
@@ -120,13 +121,13 @@
                 <span class="rr-check-box" aria-hidden="true"></span>
               </label>
             </th>
-            <th scope="col">Date</th>
-            <th scope="col">Merchant</th>
-            <th scope="col">Cycle</th>
-            <th scope="col">Period</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Submit By</th>
-            <th scope="col">Delete By</th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="date"><i class="mts-sort-ico" aria-hidden="true"></i>Date</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="merchant"><i class="mts-sort-ico" aria-hidden="true"></i>Merchant</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="cycle"><i class="mts-sort-ico" aria-hidden="true"></i>Cycle</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="period"><i class="mts-sort-ico" aria-hidden="true"></i>Period</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="amount"><i class="mts-sort-ico" aria-hidden="true"></i>Amount</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="submitBy"><i class="mts-sort-ico" aria-hidden="true"></i>Submit By</span></th>
+            <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="deleteBy"><i class="mts-sort-ico" aria-hidden="true"></i>Delete By</span></th>
             <th scope="col">Action</th>
           </tr>
         </thead>
@@ -166,7 +167,7 @@
 <script src="assets/js/auth.js?v=90e6d739"></script>
 <script src="assets/js/main-exec-date-range.js?v=c48bd797"></script>
 <script src="assets/js/permission-tabs.js?v=6e11dc31"></script>
-<script src="assets/js/main-renew-report.js?v=9594905d"></script>
+<script src="assets/js/main-renew-report.js?v=213f5379"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>

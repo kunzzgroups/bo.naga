@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Renew – 2 Focused table</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+.kpis{display:flex;gap:28px;padding:18px 20px;border-bottom:1px solid var(--line);align-items:flex-end}
+.kpi small{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.kpi b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi.big b{font-size:28px;color:var(--amber)}
+.kpi .sub{font-size:12px;color:var(--muted);font-weight:600;margin-left:6px}
+.kpis .sep{width:1px;align-self:stretch;background:var(--line)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap}
+.tw{padding:0 20px 20px}
+.tw table{border:1px solid var(--line);border-radius:10px}
+.days{display:flex;flex-direction:column;gap:5px;min-width:130px}
+.days b{font-size:12px;font-weight:800}
+.track{height:5px;border-radius:99px;background:var(--panel3);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px}
+.d-expired b{color:var(--danger)} .d-expired .track i{background:var(--danger)}
+.d-soon b{color:var(--warn)} .d-soon .track i{background:var(--warn)}
+.d-later b{color:var(--ink)} .d-later .track i{background:var(--amber)}
+.d-renewed b{color:var(--ok)} .d-renewed .track i{background:var(--ok)}
+.mrow{display:flex;gap:10px;align-items:center}
+.arrow{color:var(--soft);margin:0 4px}
+tr.sel td{background:var(--amber-tint)!important}
+.selbar{position:sticky;bottom:16px;margin:0 20px 20px;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:12px;background:var(--ink);color:var(--bg);
+  transform:translateY(8px);opacity:0;pointer-events:none;transition:.18s}
+.selbar.show{transform:none;opacity:1;pointer-events:auto}
+.selbar .grow{flex:1}
+.selbar b{font-variant-numeric:tabular-nums}
+.selbar .btn:not(.btn-primary){background:transparent;border-color:rgba(255,255,255,.25);color:inherit}
+[data-theme="dark"] .selbar .btn:not(.btn-primary){border-color:rgba(0,0,0,.2)}
+.empty td{text-align:center;color:var(--soft);padding:36px!important}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div id="hdr"></div>
+  <div class="panel">
+    <div class="kpis" id="kpis"></div>
+    <div class="bar">
+      <div class="seg" id="seg"></div>
+      <label class="search"><i class="bi bi-search"></i><input id="q" aria-label="Search merchant" placeholder="Search merchant or ID"></label>
+    </div>
+    <div class="tw">
+      <table class="t">
+        <thead><tr><th style="width:44px"><input type="checkbox" class="chk" id="all" aria-label="Select all"></th>
+          <th>Merchant</th><th>Due</th><th>Expiry</th><th>Cycle</th><th class="num">Renew amount (MYR)</th><th style="width:120px"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="selbar" id="selbar"><span><b id="selN">0</b> selected</span><span class="grow">Total <b id="selT">0.00</b></span>
+      <button class="btn btn-sm" id="clr">Clear</button><button class="btn btn-primary btn-sm" id="accSel"><i class="bi bi-check2-all"></i>Accept selected</button></div>
+  </div>
+</div>
+<script src="_data.js"></script>
+<script>
+(function(){
+  document.getElementById('hdr').innerHTML = AR.header('Template 2 · Focused table');
+  const TABS = [['due', 'Needs payment'], ['expired', 'Overdue'], ['soon', 'Due in 7 days'], ['later', 'Upcoming'], ['renewed', 'Renewed'], ['all', 'All']];
+  let tab = 'due', q = '', sel = new Set();
+  const match = (r) => { const s = AR.status(r); return tab === 'all' || s === tab || (tab === 'due' && (s === 'expired' || s === 'soon')); };
+  function render(){
+    const due = AR.rows.filter((r) => ['expired', 'soon'].includes(AR.status(r)));
+    const ov = due.filter((r) => AR.status(r) === 'expired');
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi big"><small>Waiting for payment</small><b>MYR ${AR.money(due.reduce((a, r) => a + r.amount, 0))}</b><span class="sub">${due.length} merchants</span></div>
+      <div class="sep"></div>
+      <div class="kpi"><small>Overdue</small><b style="color:var(--danger)">${ov.length}</b></div>
+      <div class="kpi"><small>Due in 7 days</small><b style="color:var(--warn)">${due.length - ov.length}</b></div>
+      <div class="kpi"><small>Renewed this month</small><b style="color:var(--ok)">${AR.rows.filter((r) => r.renewed).length}</b></div>`;
+    document.getElementById('seg').innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${AR.rows.filter((r) => k === 'all' || AR.status(r) === k || (k === 'due' && ['expired', 'soon'].includes(AR.status(r)))).length}</span></button>`).join('');
+    const list = AR.rows.filter(match).filter((r) => !q || (r.name + r.id).toLowerCase().includes(q)).sort((a, b) => a.expiry.localeCompare(b.expiry));
+    document.getElementById('rows').innerHTML = list.map((r) => {
+      const s = AR.status(r), n = AR.daysLeft(r);
+      const pct = s === 'expired' ? 100 : s === 'renewed' ? 100 : Math.max(6, 100 - n * 100 / 30);
+      return `<tr class="${sel.has(r.id) ? 'sel' : ''}">
+        <td><input type="checkbox" class="chk" data-sel="${r.id}" ${sel.has(r.id) ? 'checked' : ''} ${r.renewed ? 'disabled' : ''} aria-label="Select ${AR.esc(r.name)}"></td>
+        <td><div class="mrow"><span class="avatar">${AR.initials(r.name)}</span><div class="merchant"><b>${AR.esc(r.name)}</b><small>${r.id} · ${AR.esc(r.owner)}</small></div></div></td>
+        <td><div class="days d-${s}"><b>${AR.dueLabel(r)}</b><div class="track"><i style="width:${pct}%"></i></div></div></td>
+        <td class="mono">${r.renewed ? `<span class="muted">${r.last}</span><span class="arrow">→</span>${r.expiry}` : `${r.expiry}<span class="arrow">→</span><span class="muted">${AR.nextExpiry(r)}</span>`}</td>
+        <td>${AR.CYCLE[r.cycle][0]}</td>
+        <td class="num"><b>${AR.money(r.amount)}</b></td>
+        <td class="num">${r.renewed ? '<span class="pill p-ok">Paid</span>' : `<button class="btn btn-sm" data-acc="${r.id}"><i class="bi bi-check2"></i>Accept</button>`}</td></tr>`;
+    }).join('') || '<tr class="empty"><td colspan="7">No merchants match</td></tr>';
+    const picked = AR.rows.filter((r) => sel.has(r.id));
+    document.getElementById('selN').textContent = picked.length;
+    document.getElementById('selT').textContent = 'MYR ' + AR.money(picked.reduce((a, r) => a + r.amount, 0));
+    document.getElementById('selbar').classList.toggle('show', picked.length > 0);
+    const open = list.filter((r) => !r.renewed);
+    const all = document.getElementById('all');
+    all.checked = open.length > 0 && open.every((r) => sel.has(r.id));
+    all.indeterminate = !all.checked && open.some((r) => sel.has(r.id));
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; render(); return; }
+    const a = e.target.closest('[data-acc]'); if (a) { AR.accept([AR.rows.find((r) => r.id === a.dataset.acc)], () => { sel.delete(a.dataset.acc); render(); }); return; }
+    if (e.target.closest('#clr')) { sel.clear(); render(); }
+    if (e.target.closest('#accSel')) AR.accept(AR.rows.filter((r) => sel.has(r.id)), () => { sel.clear(); render(); });
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.dataset.sel) { e.target.checked ? sel.add(e.target.dataset.sel) : sel.delete(e.target.dataset.sel); render(); }
+    if (e.target.id === 'all') { AR.rows.filter(match).filter((r) => !r.renewed).forEach((r) => e.target.checked ? sel.add(r.id) : sel.delete(r.id)); render(); }
+  });
+  document.getElementById('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });
+  AR.themeToggle(); render();
+})();
+</script>
+</body>
+</html>

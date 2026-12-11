@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Renew – 4 Bills</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding:24px;margin-bottom:18px;align-items:center}
+.hero small{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hero .big{font-size:36px;font-weight:800;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.hero .big span{font-size:16px;color:var(--muted);margin-right:6px}
+.stack{height:12px;border-radius:99px;overflow:hidden;display:flex;background:var(--panel3);margin:14px 0 10px}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px}
+.legend span{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hero-r{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2)}
+.mini b{display:block;font-size:24px;font-weight:800;margin-top:4px}
+.filters{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.bill{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.bill-top{padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px}
+.bill-h{display:flex;align-items:center;gap:10px}
+.bill-h .merchant{flex:1;min-width:0}
+.bill-amt{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.bill-amt span{font-size:12px;color:var(--muted);margin-right:4px}
+.bill-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+.bill-meta small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.bill-meta b{font-variant-numeric:tabular-nums}
+/* perforation */
+.perf{position:relative;height:0;border-top:2px dashed var(--line2);margin:0 14px}
+.perf::before,.perf::after{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.perf::before{left:-24px;clip-path:inset(0 0 0 50%)} .perf::after{right:-24px;clip-path:inset(0 50% 0 0)}
+.bill-foot{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bill-foot .btn{flex:1;justify-content:center}
+.ribbon{position:absolute;top:14px;right:-1px;padding:3px 10px 3px 12px;font-size:11px;font-weight:800;border-radius:6px 0 0 6px;background:var(--c);color:#fff}
+.b-expired{--c:#D92D20} .b-soon{--c:#DC6803} .b-later{--c:#D97706} .b-renewed{--c:#079455}
+.b-renewed{opacity:.75}
+.stamp{flex:1;text-align:center;font-weight:800;color:var(--ok);letter-spacing:.1em;text-transform:uppercase;border:2px solid var(--ok);border-radius:8px;padding:6px;transform:rotate(-2deg)}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div id="hdr"></div>
+  <div class="panel hero" id="hero"></div>
+  <div class="filters"><div class="seg" id="seg"></div><button class="btn btn-primary" id="accAll"><i class="bi bi-check2-all"></i>Accept all overdue</button></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="_data.js"></script>
+<script>
+(function(){
+  document.getElementById('hdr').innerHTML = AR.header('Template 4 · Bills');
+  const TABS = [['open', 'Unpaid'], ['expired', 'Overdue'], ['soon', 'Due in 7 days'], ['later', 'Upcoming'], ['renewed', 'Renewed'], ['all', 'All']];
+  let tab = 'open';
+  const inTab = (r, k) => { const s = AR.status(r); return k === 'all' || s === k || (k === 'open' && s !== 'renewed'); };
+  function render(){
+    const open = AR.rows.filter((r) => !r.renewed), sum = (l) => l.reduce((a, r) => a + r.amount, 0), total = sum(open) || 1;
+    const by = (k) => open.filter((r) => AR.status(r) === k);
+    const parts = [['expired', 'Overdue', '#D92D20'], ['soon', 'Due in 7 days', '#DC6803'], ['later', 'Upcoming', '#FBBF24']];
+    document.getElementById('hero').innerHTML = `<div><small>Outstanding renewals</small><div class="big"><span>MYR</span>${AR.money(sum(open))}</div>
+        <span class="muted">${open.length} merchants have not paid for the next cycle yet</span>
+        <div class="stack">${parts.map(([k, , c]) => `<i style="width:${sum(by(k)) * 100 / total}%;background:${c}"></i>`).join('')}</div>
+        <div class="legend">${parts.map(([k, l, c]) => `<span style="--c:${c}">${l} <b>${AR.money(sum(by(k)))}</b></span>`).join('')}</div></div>
+      <div class="hero-r">${parts.map(([k, l, c]) => `<div class="mini"><small>${l}</small><b style="color:${c}">${by(k).length}</b></div>`).join('')}</div>`;
+    document.getElementById('seg').innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${AR.rows.filter((r) => inTab(r, k)).length}</span></button>`).join('');
+    document.getElementById('accAll').disabled = !by('expired').length;
+    const list = AR.rows.filter((r) => inTab(r, tab)).sort((a, b) => a.expiry.localeCompare(b.expiry));
+    document.getElementById('grid').innerHTML = list.map((r) => { const s = AR.status(r); return `
+      <article class="bill b-${s}"><span class="ribbon">${AR.dueLabel(r)}</span>
+        <div class="bill-top">
+          <div class="bill-h"><span class="avatar">${AR.initials(r.name)}</span><div class="merchant"><b>${AR.esc(r.name)}</b><small>${r.id}</small></div></div>
+          <div class="bill-amt"><span>MYR</span>${AR.money(r.amount)}</div>
+          <div class="bill-meta"><div><small>${r.renewed ? 'Valid until' : 'Expires'}</small><b>${r.expiry}</b></div>
+            <div><small>Cycle</small><b>${AR.CYCLE[r.cycle][0]}</b></div>
+            <div><small>Owner</small><b>${AR.esc(r.owner)}</b></div>
+            <div><small>${r.renewed ? 'Paid on' : 'Renews until'}</small><b>${r.renewed ? r.last : AR.nextExpiry(r)}</b></div></div>
+        </div>
+        <div class="perf"></div>
+        <div class="bill-foot">${r.renewed ? '<span class="stamp">Paid</span>' : `<button class="btn btn-primary" data-acc="${r.id}"><i class="bi bi-check2-circle"></i>Mark as paid</button>`}</div>
+      </article>`; }).join('') || '<p class="muted">Nothing here.</p>';
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; render(); return; }
+    const a = e.target.closest('[data-acc]'); if (a) { AR.accept([AR.rows.find((r) => r.id === a.dataset.acc)], render); return; }
+    if (e.target.closest('#accAll')) AR.accept(AR.rows.filter((r) => AR.status(r) === 'expired'), render);
+  });
+  AR.themeToggle(); render();
+})();
+</script>
+</body>
+</html>

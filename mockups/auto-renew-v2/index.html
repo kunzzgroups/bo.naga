@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Renew – 5 templates</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.c{display:flex;flex-direction:column;gap:8px;padding:18px;text-decoration:none;color:inherit;transition:transform .12s}
+.c:hover{transform:translateY(-2px);border-color:var(--amber)}
+.c .n{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--amber-tint);color:var(--amber);font-weight:800}
+.c b{font-size:15px}
+.c p{margin:0;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="topbar"><h1><span class="tile"><i class="bi bi-clock-history"></i></span>Auto Renew · 5 个模板</h1>
+    <button class="btn" data-theme-toggle><i class="bi bi-circle-half"></i>Theme</button></div>
+  <div class="cards">
+    <a class="panel c" href="template-1-lanes.html"><span class="n">1</span><b>Lanes 分栏看板</b><p>按“已过期 / 7 天内到期 / 即将到期 / 已续费”分四栏，每栏有合计金额，卡片上直接 Accept。</p></a>
+    <a class="panel c" href="template-2-table.html"><span class="n">2</span><b>Focused table 精简表格</b><p>顶部一个大数字（待收总额），状态胶囊筛选 + 搜索，剩余天数进度条，勾选后底部浮出“已选 N · 合计 · Accept”。</p></a>
+    <a class="panel c" href="template-3-split.html"><span class="n">3</span><b>List + detail 左列表右详情</b><p>左边按紧急程度分组的商户列表，右边像账单详情：续费周期 旧到期 → 新到期、付款记录、应收金额和 Accept。</p></a>
+    <a class="panel c" href="template-4-bills.html"><span class="n">4</span><b>Bills 账单卡片</b><p>顶部总欠款 + 分段条形图；每个商户一张“账单”卡（撕票线、角标剩余天数），点“Mark as paid”盖章。</p></a>
+    <a class="panel c" href="template-5-calendar.html"><span class="n">5</span><b>Calendar 日历时间轴</b><p>35 天柱状日历看哪天要收多少钱，点某天筛选；下方按“过期 / 今天 / 本周 / 之后”分组，右侧本周应收汇总。</p></a>
+  </div>
+  <h2 style="font-size:14px;margin:28px 0 12px">更现代的 5 个（第二批）</h2>
+  <div class="cards">
+    <a class="panel c" href="template-6-bento.html"><span class="n">6</span><b>Bento 仪表盘</b><p>大圆角方块拼成的看板：收款进度环、“下一个要收”高亮卡、逾期头像、30 天现金预测柱图、未付清单。</p></a>
+    <a class="panel c" href="template-7-focus.html"><span class="n">7</span><b>Focus queue 一次处理一个</b><p>按紧急程度排队，一次只显示一张大卡片：金额、旧到期 → 新到期。按 A 收款、→ 跳过，卡片飞走，5 秒内可撤销。</p></a>
+    <a class="panel c" href="template-8-linear.html"><span class="n">8</span><b>Command list 指令式列表</b><p>Linear 风格的紧凑分组列表，悬停才出现按钮；点一行右侧滑出详情；⌘K 搜索商户并直接 Accept；J/K 键盘操作。</p></a>
+    <a class="panel c" href="template-9-timeline.html"><span class="n">9</span><b>Timeline 订阅时间线</b><p>甘特图看每个商户的权限期：今天竖线、过期断档用红色斜纹、虚线是 Accept 后的下一周期，Accept 后条形图动画延长。</p></a>
+    <a class="panel c" href="template-10-billing.html"><span class="n">10</span><b>Billing 收款记录</b><p>Stripe 风格的大数字 + 下划线标签。点“Record payment”在行内展开：实收金额、日期、方式、参考号，校验后 Confirm & renew。</p></a>
+  </div>
+</div>
+<script src="_data.js"></script>
+<script>AR.themeToggle();</script>
+</body>
+</html>

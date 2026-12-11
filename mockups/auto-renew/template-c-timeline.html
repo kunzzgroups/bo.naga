@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Renew · 模板 C 时间线</title>
+<style>
+  :root{
+    --bg:#FFF8EB; --panel:#FFFCF7; --line:#EADCC8; --ink:#18191C; --muted:#7A6A55;
+    --head:#FFE8CC; --head-ink:#6b360c; --amber1:#FBBF24; --amber2:#F59E0B; --amber3:#EA8608;
+    --danger:#B42318; --danger-bg:#FEE4E2; --warn:#B54708; --warn-bg:#FEF0C7;
+  }
+  [data-theme="dark"]{
+    --bg:#1F2129; --panel:#2A2C36; --line:#383A46; --ink:#F5F5F4; --muted:#A9AAB3;
+    --head:#383A46; --head-ink:#F5C77A; --danger:#FDA29B; --danger-bg:#55201C; --warn:#FEC84B; --warn-bg:#4A3510;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+  h1{font-size:20px;margin:0}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+  .btn-main{border:0;color:#18191C;background:linear-gradient(180deg,var(--amber1),var(--amber2) 60%,var(--amber3))}
+  .btn-main:disabled{opacity:.45}
+  .hero{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+  .hero .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .hero .lbl{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .hero .r{text-align:right}
+  .day{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+  .item{display:grid;grid-template-columns:110px 1fr auto auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .item.due{border-left-color:var(--danger)}
+  .date{font-weight:700;font-variant-numeric:tabular-nums}
+  .date small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+  .name{font-weight:600}
+  .code{color:var(--muted);font-size:12px}
+  .amt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;text-align:right}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;margin-left:8px}
+  .p-due{background:var(--danger-bg);color:var(--danger)}
+  .p-soon{background:var(--warn-bg);color:var(--warn)}
+  .btn-sm{height:32px;padding:0 12px;font-size:13px}
+  .done{opacity:.55}
+  .done .btn-sm{display:none}
+  .hint{color:var(--muted);font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Auto Renew · 续期日程</h1>
+      <div class="sub">按到期日排序。Accept 前请核对商户与应付金额。</div>
+    </div>
+    <button class="btn" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">浅色 / 深色</button>
+  </div>
+
+  <div class="hero">
+    <div>
+      <div class="lbl">待续期应付合计</div>
+      <div class="big" id="total">RM 0</div>
+      <div class="sub" id="cnt"></div>
+    </div>
+    <div class="r">
+      <div class="lbl">今日已到期</div>
+      <div class="big" id="dueCnt">0</div>
+    </div>
+    <button class="btn btn-main" id="acceptAll">全部 Accept</button>
+  </div>
+
+  <div id="list"></div>
+  <div class="hint">示意数据。已续期的商户会保留在列表中并变灰，便于核对。</div>
+</div>
+
+<script>
+(function(){
+  const items=[
+    {date:'2026-12-05',name:'Golden Star Gaming',code:'M-1042',cycle:'月付',amount:18600,status:'due'},
+    {date:'2026-12-08',name:'Lucky Dragon Bet',code:'M-1077',cycle:'月付',amount:12000,status:'due'},
+    {date:'2026-12-11',name:'Royal Ace Casino',code:'M-1031',cycle:'季付',amount:9800,status:'soon'},
+    {date:'2026-12-14',name:'Sky Win Club',code:'M-1090',cycle:'月付',amount:8200,status:'soon'},
+    {date:'2026-12-02',name:'Orient Pearl',code:'M-1005',cycle:'年付',amount:24000,status:'done'}
+  ];
+  const fmt=n=>'RM '+n.toLocaleString('en-US');
+  const pending=items.filter(i=>i.status!=='done');
+  document.getElementById('total').textContent=fmt(pending.reduce((a,i)=>a+i.amount,0));
+  document.getElementById('cnt').textContent='待处理 '+pending.length+' 个商户';
+  document.getElementById('dueCnt').textContent=items.filter(i=>i.status==='due').length;
+  const byDate={};
+  items.forEach(i=>{(byDate[i.date]=byDate[i.date]||[]).push(i);});
+  const dates=Object.keys(byDate).sort();
+  document.getElementById('list').innerHTML=dates.map(d=>`
+    <div class="day">${d}</div>
+    ${byDate[d].map(i=>`
+      <div class="item ${i.status==='due'?'due':''} ${i.status==='done'?'done':''}">
+        <div class="date">${i.date}<small>${i.cycle}</small></div>
+        <div><div class="name">${i.name}${i.status==='due'?'<span class="pill p-due">已到期</span>':i.status==='soon'?'<span class="pill p-soon">即将到期</span>':'<span class="pill p-soon" style="background:var(--head);color:var(--head-ink)">已续期</span>'}</div><div class="code">${i.code}</div></div>
+        <div class="amt">${fmt(i.amount)}</div>
+        <button class="btn btn-main btn-sm" data-accept="${i.code}">Accept</button>
+      </div>`).join('')}
+  `).join('');
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('[data-accept]');
+    if(a){alert('模板演示：Accept '+a.dataset.accept);}
+    if(e.target.id==='acceptAll'){alert('模板演示：全部 Accept，共 '+pending.length+' 个商户，'+fmt(pending.reduce((a,i)=>a+i.amount,0)));}
+  });
+})();
+</script>
+</body>
+</html>

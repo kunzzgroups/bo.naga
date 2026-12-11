@@ -28,6 +28,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-table-sort.css?v=4c9fb646" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-report-exec-page bo-account-chip" data-access-page="main_provider_report" data-report-view="provider">
 <div class="report-shell">
@@ -144,12 +145,12 @@
       <table class="mad-table mre-table">
         <thead>
           <tr>
-            <th>Provider</th>
-            <th>Game Category</th>
-            <th class="mre-num">Gross Amount <span class="mre-cur-label">(MYR)</span></th>
-            <th class="mre-num">Provider Payable</th>
-            <th class="mre-num">Company Margin</th>
-            <th class="mre-num">Merchant Receivable</th>
+            <th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="provider"><i class="mts-sort-ico" aria-hidden="true"></i>Provider</span></th>
+            <th aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="category"><i class="mts-sort-ico" aria-hidden="true"></i>Game Category</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="gross"><i class="mts-sort-ico" aria-hidden="true"></i><span>Gross Amount <span class="mre-cur-label">(MYR)</span></span></span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="payable"><i class="mts-sort-ico" aria-hidden="true"></i>Provider Payable</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="margin"><i class="mts-sort-ico" aria-hidden="true"></i>Company Margin</span></th>
+            <th class="mre-num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="receivable"><i class="mts-sort-ico" aria-hidden="true"></i>Merchant Receivable</span></th>
             <th>Action</th>
           </tr>
         </thead>
@@ -261,7 +262,7 @@
 <script src="assets/js/auth.js?v=90e6d739"></script>
 <script src="assets/js/permission-tabs.js?v=6e11dc31"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
-<script src="assets/js/main-provider-report.js?v=b5682093" data-bo-spa-rerun></script>
+<script src="assets/js/main-provider-report.js?v=caeda461" data-bo-spa-rerun></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>

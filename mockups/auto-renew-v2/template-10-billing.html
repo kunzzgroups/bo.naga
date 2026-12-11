@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Renew – 10 Billing</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+.wrap{max-width:1080px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:26px}
+.stat{padding:4px 28px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.stat small i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.stat b{display:block;font-size:34px;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stat b span{font-size:15px;color:var(--muted);letter-spacing:0;margin-right:4px}
+.stat em{font-style:normal;font-size:12px;color:var(--muted)}
+.ul-tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.ul-tabs button{background:none;border:0;padding:10px 0;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.ul-tabs button.on{color:var(--ink);border-color:var(--amber)}
+.ul-tabs .c{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--panel3)}
+.ul-tabs button.on .c{background:var(--amber-tint);color:var(--amber)}
+.inv{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;transition:box-shadow .2s,border-color .2s}
+.inv.open{border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-tint)}
+.inv-row{display:grid;grid-template-columns:auto minmax(0,1.5fr) 150px 1fr 140px 170px;gap:16px;align-items:center;padding:14px 18px}
+.inv-row .num b{font-size:16px}
+.inv-row .sub{font-size:12px;color:var(--muted)}
+.inv-row .when b{display:block;font-size:13px}
+.inv-row .when small{font-size:12px;font-weight:700;color:var(--c)}
+.s-expired{--c:var(--danger)}.s-soon{--c:var(--warn)}.s-later{--c:var(--muted)}.s-renewed{--c:var(--ok)}
+.form{display:none;border-top:1px dashed var(--line2);padding:18px;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:end;background:var(--panel2);border-radius:0 0 14px 14px}
+.inv.open .form{display:grid}
+.f label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.f input,.f select{width:100%;height:36px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;padding:0 10px}
+.f input:focus,.f select:focus{outline:2px solid var(--amber);outline-offset:-1px}
+.f .warn{font-size:11px;color:var(--danger);margin-top:4px;min-height:14px}
+.form .btns{display:flex;gap:8px}
+.ref{font-size:12px;color:var(--muted)}
+.ref b{color:var(--ink)}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{background:var(--ok-bg)}100%{background:var(--panel)}}
+@media (max-width:900px){.form{grid-template-columns:1fr 1fr}.inv-row{grid-template-columns:auto 1fr auto}.inv-row > :nth-child(3),.inv-row > :nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div id="hdr"></div>
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div class="ul-tabs" id="tabs"></div>
+    <div id="list"></div>
+  </div>
+</div>
+<script src="_data.js"></script>
+<script>
+(function(){
+  document.getElementById('hdr').innerHTML = AR.header('Template 10 · Billing');
+  const TABS = [['open', 'To collect'], ['expired', 'Overdue'], ['renewed', 'Paid'], ['all', 'All']];
+  let tab = 'open', openId = null, flashId = null;
+  const inTab = (r, k) => k === 'all' || (k === 'open' ? !r.renewed : AR.status(r) === k);
+  const sum = (l) => l.reduce((a, r) => a + r.amount, 0);
+  function render(){
+    const open = AR.rows.filter((r) => !r.renewed), ov = open.filter((r) => AR.status(r) === 'expired'), paid = AR.rows.filter((r) => r.renewed);
+    document.getElementById('stats').innerHTML = `
+      <div class="stat" style="--c:var(--amber)"><small><i></i>To collect</small><b><span>MYR</span>${AR.money(sum(open))}</b><em>${open.length} merchants · next 30 days</em></div>
+      <div class="stat" style="--c:var(--danger)"><small><i></i>Overdue</small><b><span>MYR</span>${AR.money(sum(ov))}</b><em>${ov.length} merchants without permission</em></div>
+      <div class="stat" style="--c:var(--ok)"><small><i></i>Collected this month</small><b><span>MYR</span>${AR.money(sum(paid))}</b><em>${paid.length} renewals recorded</em></div>`;
+    document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-tab="${k}">${l}<span class="c">${AR.rows.filter((r) => inTab(r, k)).length}</span></button>`).join('');
+    const list = AR.rows.filter((r) => inTab(r, tab)).sort((a, b) => (a.renewed - b.renewed) || a.expiry.localeCompare(b.expiry));
+    document.getElementById('list').innerHTML = list.map((r) => { const s = AR.status(r); return `
+      <div class="inv s-${s} ${openId === r.id ? 'open' : ''} ${flashId === r.id ? 'flash' : ''}" data-id="${r.id}">
+        <div class="inv-row"><span class="avatar">${AR.initials(r.name)}</span>
+          <div class="merchant"><b>${AR.esc(r.name)}</b><small>${r.id} · ${AR.esc(r.owner)}</small></div>
+          <div class="when"><b class="mono">${r.expiry}</b><small>${AR.dueLabel(r)}</small></div>
+          <div class="sub">${r.renewed ? `<span class="ref">Ref <b>${AR.esc(r.ref || 'TRX-' + r.id.slice(2) + '-0' + r.last.slice(8))}</b> · ${r.last}</span>` : `${AR.CYCLE[r.cycle][0]} plan · until ${AR.nextExpiry(r)}`}</div>
+          <div class="num"><b>${AR.money(r.amount)}</b><div class="sub">MYR</div></div>
+          <div class="num">${r.renewed ? '<span class="pill p-ok">Paid</span>' : openId === r.id ? '<button class="btn btn-ghost btn-sm" data-cancel>Cancel</button>' : `<button class="btn btn-sm" data-rec="${r.id}"><i class="bi bi-cash-coin"></i>Record payment</button>`}</div></div>
+        ${r.renewed ? '' : `<form class="form" data-form="${r.id}">
+          <div class="f"><label>Amount received</label><input name="amt" inputmode="decimal" value="${r.amount.toFixed(2)}"><div class="warn"></div></div>
+          <div class="f"><label>Payment date</label><input name="date" type="date" value="${AR.ymd(new Date())}"><div class="warn"></div></div>
+          <div class="f"><label>Method</label><select name="method"><option>Bank transfer</option><option>USDT</option><option>Cash</option><option>Offset from settlement</option></select><div class="warn"></div></div>
+          <div class="f"><label>Reference no.</label><input name="ref" placeholder="e.g. MBB 8812 3301"><div class="warn"></div></div>
+          <div class="btns" style="padding-bottom:18px"><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle"></i>Confirm & renew</button></div>
+        </form>`}
+      </div>`; }).join('') || '<p class="muted" style="text-align:center;padding:40px">Nothing here.</p>';
+    if (openId) { const f = document.querySelector(`[data-form="${openId}"] [name="ref"]`); if (f) f.focus(); }
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; openId = null; render(); return; }
+    const r = e.target.closest('[data-rec]'); if (r) { openId = r.dataset.rec; flashId = null; render(); return; }
+    if (e.target.closest('[data-cancel]')) { openId = null; render(); }
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
+    const r = AR.rows.find((x) => x.id === f.dataset.form);
+    const amt = parseFloat(f.amt.value.replace(/,/g, ''));
+    const w = (n, msg) => { f[n].closest('.f').querySelector('.warn').textContent = msg; };
+    ['amt', 'ref'].forEach((n) => w(n, ''));
+    let bad = false;
+    if (!(amt > 0)) { w('amt', 'Enter the amount received'); bad = true; }
+    else if (amt < r.amount) { w('amt', `Less than MYR ${AR.money(r.amount)}`); bad = true; }
+    if (!f.ref.value.trim()) { w('ref', 'Reference is required'); bad = true; }
+    if (bad) return;
+    const undo = AR.markRenewed([r], { ref: f.ref.value.trim() });
+    openId = null; flashId = r.id; render();
+    AR.toast(`${r.name} renewed until ${r.expiry}`, 'Undo', () => { undo(); flashId = null; render(); });
+  });
+  AR.themeToggle(); render();
+})();
+</script>
+</body>
+</html>
