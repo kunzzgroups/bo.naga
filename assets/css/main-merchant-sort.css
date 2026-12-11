@@ -11,8 +11,6 @@ html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .ma
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:hover{color:#92400E}
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4;flex:0 0 auto}
-/* The Merchant column has only 8px of left padding: its triangle moves in so it stays inside the card. */
-html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th:first-child .mad-sort-ico{left:-7px}
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort.is-inline .mad-sort-ico{position:relative;left:auto;top:auto;transform:none}
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::before,
 html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
@@ -25,3 +23,11 @@ html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .ma
 html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:hover{color:#FBBF24}
 html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead .mad-sort:focus-visible{outline-color:#F59E0B}
 html[data-bo-theme="dark"] body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table thead th.is-sorted .mad-sort-ico{color:#F59E0B}
+
+/* The Merchant column had only 8px of left padding, which put its triangle against the card's edge
+   (owner: "这个title 贴太边了"). It gets 20px, like the Admin list's Username column, on the header and the
+   cells alike so the label still starts where the logos do; the triangle sits in that gap. Desktop only:
+   below 992px the list is cards (main-admin-detail-executive.css). */
+@media (min-width: 992px){
+  html body.main-merchant-detail-page[data-access-page="main_merchant_detail"] .mad-table :is(th,td):first-child{padding-left:20px!important}
+}
