@@ -60,7 +60,46 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
 
   let allEvents = [];
   let filtered = [];
-  let category = 'all';
+  let sortKey = '', sortDir = 0;
+
+  /* Column sort (same control as the Merchants, Admin and Settlement lists; DESIGN.md "Every report
+     table now sorts by column"). A head label is a <span role="button" data-mts-sort> with a CSS double
+     triangle (main-table-sort.css); a click goes none -> ascending -> descending -> none. The whole
+     filtered list is sorted before paging. Empty values go last; equal keys keep the original order. */
+  const mtsEmpty = (v) => v === null || v === undefined || v === '' || v === '—' || v === '-' || (typeof v === 'number' && !Number.isFinite(v));
+  function mtsSort(list, get, dir) {
+    if (!get || !dir) return list;
+    return list.map((x, i) => ({ x, i, v: get(x) })).sort((a, b) => {
+      const ea = mtsEmpty(a.v), eb = mtsEmpty(b.v);
+      if (ea || eb) return ea === eb ? a.i - b.i : (ea ? 1 : -1);
+      const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v), undefined, { numeric: true });
+      return c ? c * dir : a.i - b.i;
+    }).map((k) => k.x);
+  }
+  function mtsSyncHeads(head, key, dir) {
+    if (!head) return;
+    head.querySelectorAll('[data-mts-sort]').forEach((btn) => {
+      const th = btn.closest('th'), on = btn.dataset.mtsSort === key && dir !== 0;
+      if (!th) return;
+      th.classList.toggle('is-sorted', on); th.classList.toggle('is-asc', on && dir === 1); th.classList.toggle('is-desc', on && dir === -1);
+      th.setAttribute('aria-sort', on ? (dir === 1 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+  /* Returns the next [key, dir] for a click on `key`. */
+  const mtsNext = (curKey, curDir, key) => {
+    if (curKey !== key) return [key, 1];
+    const d = curDir === 1 ? -1 : (curDir === -1 ? 0 : 1);
+    return [d ? key : '', d];
+  };
+
+  const MSE_SORT = {
+    time: (e) => (e.at ? e.at.getTime() : null),
+    merchant: (e) => String(e.adminName || '').trim().toLowerCase() || null,
+    event: (e) => String(e.title || '').trim().toLowerCase() || null,
+    target: (e) => String(e.target || '').trim().toLowerCase() || null,
+    ip: (e) => String(e.ip || '').trim() || null,
+    status: (e) => (e.status === 'blocked' ? 'blocked' : (e.status === 'failed' ? 'failed' : 'success'))
+  };  let category = 'all';
   let page = 1;
   let resizeTimer = null;
 
@@ -911,6 +950,22 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
     if(catAll) catAll.textContent = String(total);
   }
 
+  /* The column heads live in their own table above the scrolling body (they used to be aria-hidden;
+     now they are the sort controls, so they are exposed). */
+  {
+    const head = document.querySelector('.mas-table-head-table thead');
+    const toggle = (key) => {
+      [sortKey, sortDir] = mtsNext(sortKey, sortDir, key);
+      mtsSyncHeads(head, sortKey, sortDir);
+      applyFilters();
+    };
+    if (head) {
+      listen(head, 'click', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b) toggle(b.dataset.mtsSort); });
+      listen(head, 'keydown', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(b.dataset.mtsSort); } });
+      mtsSyncHeads(head, sortKey, sortDir);
+    }
+  }
+
   function applyFilters(){
     const q = (searchEl && searchEl.value || '').trim().toLowerCase();
     const eventType = eventTypeEl && eventTypeEl.value || '';
@@ -941,6 +996,7 @@ window.__boMseUnbind=function(){ window.__boMseUnbinds.forEach(function(fn){fn()
       if(category !== 'all' && e.category !== category) return false;
       return true;
     });
+    filtered = mtsSort(filtered, MSE_SORT[sortKey], sortDir);
     /* Any filter change is a new result set, so the old page number means nothing: back to
        the first page. The pager itself calls renderTable() directly and keeps its page. */
     page = 1;

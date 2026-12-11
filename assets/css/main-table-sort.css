@@ -1,0 +1,34 @@
+/* Column sort headers on Merchant Profit (main-merchant-profit.html) and Merchant Security & Audit
+   (main-merchant-security.html).
+
+   Same look as the Merchants list (main-merchant-sort.css), the Settlement Ledger
+   (main-settlement-sort.css) and the Admin list: the label is a span role="button" (not a <button>, which
+   bo-ui-standard.js would paint as a primary pill), a CSS double triangle sits in the cell's left padding
+   so the label stays on the data's edge, the sorted column's triangle turns amber and the inactive half
+   dims. Right-aligned columns keep the triangle in line before the label (.is-inline). Sorting itself is
+   in each page's script (mtsSort). */
+
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;color:inherit;font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:6px;white-space:nowrap}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort:hover{color:#92400E}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4;flex:0 0 auto}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort.is-inline .mts-sort-ico{position:relative;left:auto;top:auto;transform:none}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort-ico::before,
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort-ico::before{top:0;border-bottom:4.5px solid currentColor}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort-ico::after{bottom:0;border-top:4.5px solid currentColor}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort:hover .mts-sort-ico{opacity:.75}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead th.is-sorted .mts-sort-ico{opacity:1;color:#D97706}
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead th.is-asc .mts-sort-ico::after,
+html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead th.is-desc .mts-sort-ico::before{opacity:.25}
+html[data-bo-theme="dark"] body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort:hover{color:#FBBF24}
+html[data-bo-theme="dark"] body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead .mts-sort:focus-visible{outline-color:#F59E0B}
+html[data-bo-theme="dark"] body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table thead th.is-sorted .mts-sort-ico{color:#F59E0B}
+
+/* Merchant Profit and Security & Audit: the first column (Date / Time & Date) and its triangle sat against the card's edge (owner, on the
+   same problem in the Merchants list: "这个title 贴太边了"). 20px on the header and the cells alike, so the
+   label still starts where the dates do. On Security the heads and the rows are two tables;
+   both get it, so they stay in line. Desktop only: below 992px the list is cards. */
+@media (min-width: 992px){
+  html body:is(.main-merchant-profit-page,.main-merchant-security-page) .mad-table :is(th,td):first-child{padding-left:20px!important}
+}

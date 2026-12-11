@@ -28,6 +28,7 @@
 <link href="assets/css/main-sidebar-account.css?v=23deb8c6" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
+<link href="assets/css/main-table-sort.css?v=698d67c0" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-profit-page bo-account-chip" data-access-page="main_merchant_detail">
 <div class="report-shell">
@@ -162,14 +163,14 @@
       <caption class="mad-sr-only">Consolidated profit ledger</caption>
       <thead>
         <tr>
-          <th scope="col">Date</th>
-          <th scope="col">Merchant</th>
-          <th scope="col">Type</th>
-          <th scope="col">Income Source / Item</th>
-          <th scope="col" class="num">Amount (<span class="currency-unit">MYR</span>)</th>
-          <th scope="col">Description / Remark</th>
-          <th scope="col">Created By</th>
-          <th scope="col">Created At</th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="date"><i class="mts-sort-ico" aria-hidden="true"></i>Date</span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="merchant"><i class="mts-sort-ico" aria-hidden="true"></i>Merchant</span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="type"><i class="mts-sort-ico" aria-hidden="true"></i>Type</span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="source"><i class="mts-sort-ico" aria-hidden="true"></i>Income Source / Item</span></th>
+          <th scope="col" class="num" aria-sort="none"><span class="mts-sort is-inline" role="button" tabindex="0" data-mts-sort="amount"><i class="mts-sort-ico" aria-hidden="true"></i><span>Amount (<span class="currency-unit">MYR</span>)</span></span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="description"><i class="mts-sort-ico" aria-hidden="true"></i>Description / Remark</span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="createdBy"><i class="mts-sort-ico" aria-hidden="true"></i>Created By</span></th>
+          <th scope="col" aria-sort="none"><span class="mts-sort" role="button" tabindex="0" data-mts-sort="createdAt"><i class="mts-sort-ico" aria-hidden="true"></i>Created At</span></th>
           <th scope="col">Action</th>
         </tr>
       </thead>
@@ -216,7 +217,7 @@
 <script src="assets/js/auth.js?v=90e6d739"></script>
 <script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
 <script src="assets/js/main-footer-pagination.js?v=b676ac15"></script>
-<script src="assets/js/main-merchant-profit.js?v=7b1ad219"></script>
+<script src="assets/js/main-merchant-profit.js?v=5bd52bcd"></script>
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/main-merchant-visibility.js?v=87f4da72"></script>

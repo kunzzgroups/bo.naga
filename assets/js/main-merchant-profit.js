@@ -56,7 +56,50 @@
     page: 1,
     pageSize: 10,
     mode: 'oneoff',
-    editingPricingId: null
+    editingPricingId: null,
+    sortKey: '',
+    sortDir: 0
+  };
+
+  /* Column sort (same control as the Merchants, Admin and Settlement lists; DESIGN.md "Every report
+     table now sorts by column"). A head label is a <span role="button" data-mts-sort> with a CSS double
+     triangle (main-table-sort.css); a click goes none -> ascending -> descending -> none. The whole
+     filtered list is sorted before paging. Empty values go last; equal keys keep the original order. */
+  const mtsEmpty = (v) => v === null || v === undefined || v === '' || v === '—' || v === '-' || (typeof v === 'number' && !Number.isFinite(v));
+  function mtsSort(list, get, dir) {
+    if (!get || !dir) return list;
+    return list.map((x, i) => ({ x, i, v: get(x) })).sort((a, b) => {
+      const ea = mtsEmpty(a.v), eb = mtsEmpty(b.v);
+      if (ea || eb) return ea === eb ? a.i - b.i : (ea ? 1 : -1);
+      const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v), undefined, { numeric: true });
+      return c ? c * dir : a.i - b.i;
+    }).map((k) => k.x);
+  }
+  function mtsSyncHeads(head, key, dir) {
+    if (!head) return;
+    head.querySelectorAll('[data-mts-sort]').forEach((btn) => {
+      const th = btn.closest('th'), on = btn.dataset.mtsSort === key && dir !== 0;
+      if (!th) return;
+      th.classList.toggle('is-sorted', on); th.classList.toggle('is-asc', on && dir === 1); th.classList.toggle('is-desc', on && dir === -1);
+      th.setAttribute('aria-sort', on ? (dir === 1 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+  /* Returns the next [key, dir] for a click on `key`. */
+  const mtsNext = (curKey, curDir, key) => {
+    if (curKey !== key) return [key, 1];
+    const d = curDir === 1 ? -1 : (curDir === -1 ? 0 : 1);
+    return [d ? key : '', d];
+  };
+
+  const MPR_SORT = {
+    date: (x) => String(x.incomeDate || '').slice(0, 10) || null,
+    merchant: (x) => String(x.merchantName || x.merchantCode || '').trim().toLowerCase() || null,
+    type: (x) => (isMonthly(x) ? 'monthly pricing' : 'one-off'),
+    source: (x) => String(x.source || '').trim().toLowerCase() || null,
+    amount: (x) => { const v = x.signedAmount != null ? x.signedAmount : x.amount; return v == null || v === '' ? null : Number(v); },
+    description: (x) => String(x.description || '').trim().toLowerCase() || null,
+    createdBy: (x) => String(x.createdBy || '').trim().toLowerCase() || null,
+    createdAt: (x) => String(x.createdAt || '').replace('T', ' ').slice(0, 19) || null
   };
 
   const pickerState = {
@@ -166,7 +209,7 @@
   }
 
   function render() {
-    const all = filteredRows();
+    const all = mtsSort(filteredRows(), MPR_SORT[state.sortKey], state.sortDir);
     /* The footer's Show control is the app-wide one: `-` fits the panel, `All` shows every row,
        a number means that many rows (main-footer-pagination.js -> boMad.resolve). */
     const rawSize = $('mprEntriesPageSize')?.value;
@@ -588,6 +631,21 @@
     render();
   });
   $('mprExportBtn')?.addEventListener('click', exportCsv);
+  {
+    /* The table head is page content, so a swap brings a fresh one: element listeners are enough. */
+    const head = document.querySelector('.main-merchant-profit-page .mad-table thead');
+    const toggle = (key) => {
+      [state.sortKey, state.sortDir] = mtsNext(state.sortKey, state.sortDir, key);
+      mtsSyncHeads(head, state.sortKey, state.sortDir);
+      state.page = 1;
+      render();
+    };
+    if (head) {
+      head.addEventListener('click', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b) toggle(b.dataset.mtsSort); });
+      head.addEventListener('keydown', (e) => { const b = e.target.closest('[data-mts-sort]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(b.dataset.mtsSort); } });
+      mtsSyncHeads(head, state.sortKey, state.sortDir);
+    }
+  }
   $('mprPager')?.addEventListener('click', (e) => {
     const b = e.target.closest('[data-page]');
     if (!b || b.disabled) return;
