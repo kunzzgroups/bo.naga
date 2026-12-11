@@ -1017,10 +1017,13 @@
   async function loadMembers(){
     const table=document.querySelector('.user-main-table tbody'); if(!table) return;
     table.innerHTML='<tr><td colspan="'+visibleColCount()+'">Loading members...</td></tr>';
+    // The wallet summary does not depend on the member list, so ask for both at once instead of one
+    // after the other (the member list alone takes ~3 s on live). loadWalletSummaryMap never rejects.
+    const walletMapPromise = loadWalletSummaryMap();
     try{
       const res = await api(BO_AUTH.memberListUrl(),{headers:{...BO_AUTH.authHeader()}});
       const members = Array.isArray(res.data) ? res.data : (res.data && Array.isArray(res.data.content) ? res.data.content : []);
-      const walletMap = await loadWalletSummaryMap();
+      const walletMap = await walletMapPromise;
       allMembers = mergeMemberRuntimeData(members, walletMap).sort((a, b) => {
         const dateValue = row => {
           const raw = first(row, ['createdAt','registerDate','created_at'], '');
