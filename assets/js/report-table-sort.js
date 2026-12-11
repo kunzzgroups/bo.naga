@@ -236,8 +236,11 @@
     var card = table.head.closest ? table.head.closest('.table-card') : null;
     if (!card) return;
     var mirror = function () {
-      var headEl = card.querySelector('.bo-report-head, .bo-tx-table-head');
-      var bodyEl = card.querySelector('.table-wrap, .bo-tx-table-body');
+      /* The bo-tx split (Transaction Report, Wallet Ledger) nests its head and body scrollers INSIDE a
+         `.table-wrap`; a combined selector returned that outer wrapper first, which never scrolls, so every
+         sort reset the head to 0 while the body stayed scrolled. Look for the inner pair first. */
+      var headEl = card.querySelector('.bo-tx-table-head') || card.querySelector('.bo-report-head');
+      var bodyEl = card.querySelector('.bo-tx-table-body') || card.querySelector('.table-wrap');
       if (!headEl || !bodyEl) return;
       if (headEl.scrollLeft !== bodyEl.scrollLeft) headEl.scrollLeft = bodyEl.scrollLeft;
     };

@@ -39,19 +39,26 @@
   function bindLedgerDragScroll(scrollEl, grabEls){
     if(!scrollEl || scrollEl._boLedgerHDrag) return;
     scrollEl._boLedgerHDrag = true;
-    let down=false, moved=false, startX=0, startLeft=0;
+    let down=false, moved=false, startX=0, startLeft=0, grabEl=null, grabId=null;
     const interactive='a,button,input,select,textarea,label,.bo-tx-action-btn';
     const onDown=(e)=>{
       if(e.button!=null && e.button!==0) return;
       if(e.target.closest(interactive)) return;
       down=true; moved=false; startX=e.clientX; startLeft=scrollEl.scrollLeft;
-      try{ e.currentTarget.setPointerCapture?.(e.pointerId); }catch(_){}
-      grabEls.forEach(el=>el.classList.add('is-hdrag'));
+      grabEl=e.currentTarget; grabId=e.pointerId;
     };
+    /* The pointer is captured only once the press has really moved (a drag). Capturing on pointerdown
+       retargeted every plain click on the head to the head container, so the column sort controls
+       (report-table-sort.js) never received a click - "Sort 没有功能" on the live page. */
     const onMove=(e)=>{
       if(!down) return;
       const dx=e.clientX-startX;
-      if(Math.abs(dx)>4) moved=true;
+      if(!moved){
+        if(Math.abs(dx)<=4) return;
+        moved=true;
+        try{ grabEl?.setPointerCapture?.(grabId); }catch(_){}
+        grabEls.forEach(el=>el.classList.add('is-hdrag'));
+      }
       scrollEl.scrollLeft=startLeft-dx;
       e.preventDefault();
     };
@@ -67,12 +74,12 @@
       el.addEventListener('pointercancel', onUp);
       el.addEventListener('lostpointercapture', onUp);
     });
-    scrollEl.addEventListener('click', e=>{
+    grabEls.forEach(el=>el.addEventListener('click', e=>{
       if(!moved) return;
       e.preventDefault();
       e.stopPropagation();
       moved=false;
-    }, true);
+    }, true));
   }
   function scrollBodyAvail(scroll){
     /* Head lives outside the scroller — full clientHeight is row room. */
@@ -695,7 +702,14 @@
     const headScroll=tableHeadScroll();
     if(bodyScroll){
       bodyScroll.addEventListener('scroll', ()=>{
-        if(headScroll) headScroll.scrollLeft=bodyScroll.scrollLeft;
+        if(headScroll && headScroll.scrollLeft!==bodyScroll.scrollLeft) headScroll.scrollLeft=bodyScroll.scrollLeft;
+      }, {passive:true});
+      /* Two-way: the head is overflow:hidden but still scrolls when one of its sort controls takes focus
+         (the browser scrolls a focused element into view), which left the headings shifted off their
+         columns while the body stayed put. Whatever moves the head now moves the body with it. */
+      if(headScroll) headScroll.addEventListener('scroll', ()=>{
+        if(bodyScroll.scrollLeft!==headScroll.scrollLeft) bodyScroll.scrollLeft=headScroll.scrollLeft;
+        if(headScroll.scrollLeft!==bodyScroll.scrollLeft) headScroll.scrollLeft=bodyScroll.scrollLeft;
       }, {passive:true});
       if(headScroll) bindLedgerDragScroll(bodyScroll,[bodyScroll,headScroll]);
       if(typeof ResizeObserver!=='undefined'){
