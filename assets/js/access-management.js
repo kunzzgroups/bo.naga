@@ -531,7 +531,18 @@
     const body=document.getElementById('accessTableBody'), cards=document.getElementById('roleMobileCards'); if(!body)return;
     try{
       roleCache=await fetchRoles();
-      const details=await Promise.all(roleCache.map(async r=>{try{return {...r,permissionCount:(await fetchRoleMenuIds(r.id)).length};}catch(e){return {...r,permissionCount:0};}}));
+      let details=await Promise.all(roleCache.map(async r=>{try{const ids=await fetchRoleMenuIds(r.id);return {...r,menuIds:ids,permissionCount:ids.length};}catch(e){return {...r,menuIds:null,permissionCount:0};}}));
+      // BO-shell listing shows BO roles only (owner's rule): a MAIN-type role, or a role whose every
+      // granted menu is a Main menu, belongs to the Main panel and is managed there. roleCache keeps
+      // every role, so ?roleId= edit links still resolve.
+      if(document.documentElement.getAttribute('data-bo-shell')==='bo'){
+        const panelById=new Map((menuCache||[]).map(m=>[String(m.id),isMainMenu(m)]));
+        details=details.filter(r=>{
+          if(String(r.roleType||'').toUpperCase()==='MAIN') return false;
+          const known=(r.menuIds||[]).filter(id=>panelById.has(String(id)));
+          return !(known.length&&known.every(id=>panelById.get(String(id))));
+        });
+      }
       document.getElementById('roleCountBadge').textContent=`${details.length} Group${details.length===1?'':'s'}`;
       const editPage=document.body.dataset.roleEditPage;
       body.innerHTML=details.map(r=>{const rt=String(r.roleType||'').toUpperCase();const sys=Number(r.systemRole)===1;const canEditSystem=sys&&((rootAdmin&&rt!=='ROOT')||(masterAdmin&&rt==='BRAND_OWNER'));const action=(tenantAdmin&&r.editable!==true)?'<span class="status-pill active">Protected</span>':sys?(canEditSystem?(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-sliders"></i> Edit Access</button>'):'<span class="status-pill active">Protected</span>'):(editPage?'<a class="clean-btn role-edit-btn" href="'+editPage+'?roleId='+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</a>':'<button class="clean-btn role-edit-btn" type="button" data-edit-role="'+esc(r.id)+'"><i class="bi bi-pencil-square"></i> Edit</button>');return `<tr data-ac-status="${r.status==1?'active':'suspended'}"><td><b>${esc(r.name)}</b></td><td><span class="role-code-pill">${esc(r.code)}</span><small class="role-type-label">${esc(r.roleType||'CUSTOM')}</small></td><td><span class="role-permission-count"><i class="bi bi-shield-check"></i>${r.permissionCount} Menu${r.permissionCount===1?'':'s'}</span></td><td>${r.status==1?'<span class="status-pill active">Active</span>':'<span class="status-pill off">Inactive</span>'}</td><td>${action}</td></tr>`;}).join('')||'<tr><td colspan="5">No permission group found.</td></tr>';
