@@ -1,0 +1,7 @@
+/* Wallet Ledger page sheet (linked last). Type column: long codes such as PROMOTION_BONUS_ADJUSTMENT
+   are wider than the fixed-layout column and used to spill over Amount. The chip now stops at the
+   cell edge with an ellipsis; the full code is in its title. The text node itself is left whole
+   because main-i18n translates [data-i18n-code] text as one string (no <wbr> splitting). inline-flex
+   cannot show an ellipsis, hence inline-block. Colours are unchanged, so no theme pair is needed. */
+html body .ledger-type-chip{display:inline-block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;vertical-align:middle;box-sizing:border-box}
+html body td:has(> .ledger-type-chip){overflow:hidden}

@@ -622,7 +622,7 @@
         <td>${dtCell(r.postedAt || r.posted_at || r.completedAt || r.approvedAt)}</td>
         <td>${esc(r.username || '-')}</td>
         <td>${esc(r.providerCode || '-')}</td>
-        <td><span class="status-pill ledger-type-chip" data-i18n-code>${esc(r.ledgerType || '-')}</span></td>
+        <td><span class="status-pill ledger-type-chip" data-i18n-code title="${esc(r.ledgerType || '')}">${esc(r.ledgerType || '-')}</span></td>
         <td class="ledger-amt ${amtClass(amt)}">${money(amt)}</td>
         <td class="ledger-amt">${money(r.beforeBalance)}</td>
         <td class="ledger-amt">${money(r.afterBalance)}</td>
