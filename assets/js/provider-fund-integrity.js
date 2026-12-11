@@ -109,6 +109,20 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   function emergencyEligible(row){return row.status==='REVIEW' && row.operation_type==='LAUNCH' && row.phase==='DEPOSIT_REMOTE_CONFIRMED' && row.session_id==null && row.remote_amount!=null && Number(row.amount)>0 && Number(row.remote_amount)===Number(row.amount) && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0;}
   function orphanVerifyEligible(row){return emergencyEligible(row)||(row.status==='REVIEW' && row.operation_type==='LAUNCH' && row.phase==='LAUNCH_REVERSAL_DISPATCH' && row.session_id==null && row.remote_amount!=null && Number(row.amount)>0 && Number(row.remote_amount)===Number(row.amount) && row.local_debit!=null && row.local_credit!=null && Number(row.local_debit)===0 && Number(row.local_credit)===0);}
+  function retainEligible(row){return root&&emergencyEligible(row)&&Number(row.main_amount)===Number(row.amount)&&row.bonus_amount!=null&&Number(row.bonus_amount)===0;}
+  async function retainFunding(row){
+    if(busy||!retainEligible(row))return;
+    const amount=String(row.amount)+' '+String(row.accounting_currency);
+    if(!window.confirm('Keep '+amount+' in '+row.provider_code+'? This posts the missing original MAIN WALLET debit of '+amount+' for order '+row.reference_no+' and releases the fund lock only after exact evidence passes. No new provider transfer or refund will be sent. This is not a free unlock.'))return;
+    busy=true;setControls();$('fundMessage').textContent='Checking original paid funding '+row.reference_no+'...';
+    try{
+      const res=await fetch(endpoint+'/fund-integrity/retain/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json','X-Brand-Id':String(row.brand_id)},body:JSON.stringify({confirmation:'POST_ORIGINAL_CASH_DEBIT_KEEP_PROVIDER_FUNDS',referenceNo:String(row.reference_no)})});
+      const json=await res.json();if(!res.ok||json.status!=='success'||json.data?.status!=='COMMITTED'||json.data?.phase!=='LAUNCH_FUNDED_RETAINED')throw new Error(json.message||'Retain refused; original fund protection remains.');
+      rememberOutcome(row.id,json.data.alreadyRetained?'Already retained; no additional debit.':'LAUNCH_FUNDED_RETAINED · original cash debit posted once');
+      window.alert(json.data.alreadyRetained?'Already retained. No additional debit.':'Original funding retained. Main wallet debit recorded once; no provider transfer or refund sent. Retry launch without another deposit or use normal verified return.');
+    }catch(e){rememberOutcome(row.id,e.message||'Retain refused; original fund protection remains.');window.alert(outcomes.get(String(row.id)));}
+    finally{busy=false;await load();$('fundMessage').textContent=row.reference_no+' · '+(outcomes.get(String(row.id))||'Retain check complete');}
+  }
   function actionButton(text,handler,css='btn-outline-secondary'){
     const b=document.createElement('button');b.type='button';b.className='btn btn-sm '+css+' ms-1';b.textContent=text;b.addEventListener('click',()=>handler(b));return b;
   }
@@ -127,6 +141,7 @@ document.addEventListener('DOMContentLoaded',function(){
         const action=document.createElement('td');
         if(verifyEligible(row))action.append(actionButton('Verify',()=>verifyJournal(row)));
         if(eligibleJournal(row))action.append(actionButton('Recover',()=>runJournal(row),'btn-outline-success'));
+        if(retainEligible(row))action.append(actionButton('Retain funding',()=>retainFunding(row)));
         action.append(actionButton('History',()=>historyJournal(row)));
         // Legacy external attestations remain ROOT-only, explicitly separate from
         // automatic recovery. Never invent external proof from the system order.
