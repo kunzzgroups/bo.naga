@@ -1669,3 +1669,30 @@ body.bo-wallet-tx.bulk-bonus-adjustment-page .report-content{
   /* the shell decides this inline/installed-first; the page needs the frame to scroll instead */
   overflow-y:auto!important;
 }
+
+/* ---- Desktop split: both lists fill their panel (owner: "only a 12px gap at the bottom") ----
+   The member list and the Selected Members table were capped (min(60vh,640px) / min(320px,36vh)), so
+   on a tall frame each column ended with a blank band. `contain:size` stops them from sizing the grid
+   row (a full roster would otherwise grow the row and scroll the page), so the row keeps the frame's
+   height and the lists take what is left: the member list ends 12px above its panel edge and the
+   selected table 12px above the footer (its margin-bottom). The floors keep each list usable when the
+   submit feedback / result card takes room; past them the frame scrolls as before. The stacked layout
+   (<=1100px) keeps its own caps. */
+@media(min-width:1101px){
+  body.bo-wallet-tx.bulk-adjustment-page .bulk-operation-shell .bulk-operation-layout > .bulk-panel:not(.bulk-panel-ops),
+  body.bo-wallet-tx.bulk-bonus-adjustment-page .bulk-operation-shell .bulk-operation-layout > .bulk-panel:not(.bulk-panel-ops){
+    padding-bottom:12px;
+  }
+  body.bo-wallet-tx.bulk-adjustment-page .member-picker-list,
+  body.bo-wallet-tx.bulk-bonus-adjustment-page .member-picker-list{
+    max-height:none;
+    min-height:160px;
+    contain:size;
+  }
+  body.bo-wallet-tx.bulk-adjustment-page .bulk-panel-ops .selected-table-wrap,
+  body.bo-wallet-tx.bulk-bonus-adjustment-page .bulk-panel-ops .selected-table-wrap{
+    max-height:none;
+    min-height:96px;
+    contain:size;
+  }
+}
