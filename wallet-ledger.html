@@ -203,14 +203,16 @@ html[data-bo-theme="dark"] .wallet-ledger-page .bo-tx-table-body::-webkit-scroll
   font-weight:700!important;
 }
 /* Column widths in px — each is the rendered max(heading, widest data) at the real
-   fonts, plus ~2px headroom, measured on the page; the sum (1876) is the table's
+   fonts, plus ~2px headroom, measured on the page; the sum (1928) is the table's
    `min-width`, so no column can be squeezed below its content. Both tables carry the
    same colgroup so head and body stay pixel-locked. */
 .wallet-ledger-page .wl-col-created{width:110px}
 .wallet-ledger-page .wl-col-posted{width:104px}
 .wallet-ledger-page .wl-col-member{width:130px}
 .wallet-ledger-page .wl-col-provider{width:110px}
-.wallet-ledger-page .wl-col-type{width:124px}
+/* Type: 176 = the longest type chip at the real fonts (REBATE_ADJUSTMENT 149px) + 24px cell padding. 124 let
+   ADMIN_DEPOSIT (115px) run 3px past the column into Amount. */
+.wallet-ledger-page .wl-col-type{width:176px}
 .wallet-ledger-page .wl-col-amount{width:112px}
 .wallet-ledger-page .wl-col-before{width:112px}
 .wallet-ledger-page .wl-col-after{width:112px}
