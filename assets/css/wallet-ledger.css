@@ -5,3 +5,24 @@
    cannot show an ellipsis, hence inline-block. Colours are unchanged, so no theme pair is needed. */
 html body .ledger-type-chip{display:inline-block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;vertical-align:middle;box-sizing:border-box}
 html body td:has(> .ledger-type-chip){overflow:hidden}
+
+/* One horizontal scroller for head + body. The head used to mirror the body's scrollLeft from a scroll
+   event, which runs a frame after the browser has already moved the body, so on a trackpad swipe the
+   headings visibly slid apart from their columns. Now .table-wrap scrolls sideways and carries both
+   tables; head and body no longer scroll on X: their overflowing tables spill (overflow-x visible) into the
+   wrap's scroll area (overflow-y clip keeps X visible rather than forcing it to auto). The 6px pill bar moves to the wrap. */
+html body.wallet-ledger-page .report-content .table-card .table-wrap{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-gutter:auto!important;cursor:grab}
+html body.wallet-ledger-page .report-content .table-card .table-wrap>.bo-tx-table-head,
+html body.wallet-ledger-page .report-content .table-card .table-wrap>.bo-tx-table-body{overflow-x:visible!important;overflow-y:clip!important;scrollbar-gutter:auto!important;flex-shrink:0}
+html body.wallet-ledger-page .report-content .table-card .table-wrap>.bo-tx-table-body{flex:1 1 auto!important}
+/* overflow-y:hidden from older sheets would force X back to auto: the id wins it. */
+html body.wallet-ledger-page #ledgerTableScroll.bo-tx-table-body{overflow-x:visible!important;overflow-y:clip!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap.is-hdrag{cursor:grabbing;user-select:none!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar{width:6px!important;height:6px!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-button{display:none!important;height:0!important;width:0!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-thumb{background:#8B6B4A!important;border-radius:999px!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-thumb:hover{background:#5C4A30!important}
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-track,
+html body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-corner{background:transparent!important}
+html[data-bo-theme="dark"] body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-thumb{background:#F59E0B!important}
+html[data-bo-theme="dark"] body.wallet-ledger-page .report-content .table-card .table-wrap::-webkit-scrollbar-thumb:hover{background:#D97706!important}

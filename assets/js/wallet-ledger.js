@@ -715,7 +715,9 @@
         if(bodyScroll.scrollLeft!==headScroll.scrollLeft) bodyScroll.scrollLeft=headScroll.scrollLeft;
         if(headScroll.scrollLeft!==bodyScroll.scrollLeft) headScroll.scrollLeft=bodyScroll.scrollLeft;
       }, {passive:true});
-      if(headScroll) bindLedgerDragScroll(bodyScroll,[bodyScroll,headScroll]);
+      /* wallet-ledger.css makes .table-wrap the one horizontal scroller for head + body, so drag pans it. */
+      const hScroller=bodyScroll.closest('.table-wrap');
+      if(headScroll&&hScroller) bindLedgerDragScroll(hScroller,[hScroller]);
       if(typeof ResizeObserver!=='undefined'){
         const hscrollObs=new ResizeObserver(()=>syncLedgerHScroll());
         hscrollObs.observe(bodyScroll);
