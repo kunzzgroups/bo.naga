@@ -381,6 +381,34 @@
     }
     return all;
   }
+  /* Today's approved withdrawals, for the Withdraw row of each bank card. Today is the browser's
+     own day (the date pickers' "today"); only APPROVED rows count, because a pending or rejected
+     request has not left the bank. The bank is the withdrawal's funding bank, matched exactly as
+     member-withdraw.js matchWithdrawBank() does, so this figure agrees with the Withdraw view. */
+  function todayIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  async function loadTodayWithdrawals(){
+    const day=todayIso(),all=[];
+    let p=1,guard=0;
+    while(guard++<500){
+      const params=new URLSearchParams({page:String(p),size:'100',status:'APPROVED',dateFrom:day,dateTo:day});
+      const json=await api(endpoint('MEMBER_WITHDRAW_LIST')+'?'+params);
+      const d=json.data||{};
+      const rows=d.content||d.items||d.list||[];
+      all.push(...rows.filter(r=>String(r?.status||'').toUpperCase()==='APPROVED'));
+      const pg=json.pagination||d.pagination||d;
+      const totalPages=Number(pg.totalPages||1)||1;
+      if(p>=totalPages||!rows.length)break;
+      p++;
+    }
+    return all;
+  }
+  function matchWithdrawBank(row,methods){
+    const id=String(row?.fundingPaymentMethodId??row?.paymentMethodId??'').trim();
+    if(id){const exact=methods.find(m=>String(m.id)===id);if(exact)return exact;}
+    const candidates=[row?.fundingPaymentMethod,row?.paymentMethod,row?.paymentMethodDisplayName,row?.paymentMethodBankName,row?.bankName].map(norm).filter(Boolean);
+    for(const c of candidates){const hit=methods.find(m=>paymentKeys(m).includes(c));if(hit)return hit;}
+    return null;
+  }
   /* A card per bank, every bank complete without a click. `flow` is this bank's total under the
      table's current filters, so the figures beside the panel agree with the rows below it. */
   async function renderBankCards(){
@@ -394,8 +422,9 @@
     try{
       // Fresh payment methods: `bankUsage` moves with every approved deposit/withdrawal, so a
       // cached balance would print a stale number right after an approval.
-      const [methods,dated,filtered]=await Promise.all([
-        paymentMethods(true),loadApprovedDeposits(true),loadBankRows(true)
+      // A failed withdrawal fetch must not blank the deposit figures: the row prints n/a instead.
+      const [methods,dated,filtered,withdrawn]=await Promise.all([
+        paymentMethods(true),loadApprovedDeposits(true),loadBankRows(true),loadTodayWithdrawals().catch(()=>null)
       ]);
       if(!methods.length){
         bankIndex=null;
@@ -415,8 +444,13 @@
           // A missing or zero usage figure is reported as not available rather than as a real
           // 0.00: the field is what the withdrawal flow deducts from, and 0 there already means
           // "this bank cannot fund anything".
-          balanceKnown:usage>0,pending:0,flow:0}];
+          balanceKnown:usage>0,pending:0,flow:0,withdraw:0,withdrawKnown:withdrawn!=null}];
       }));
+      (withdrawn||[]).forEach(function(r){
+        const m=matchWithdrawBank(r,methods);
+        const entry=m&&bankIndex.get(String(m.id));
+        if(entry) entry.withdraw+=Math.abs(num(r.amount));
+      });
       dated.forEach(function(r){
         const m=matchDepositBank(r,methods);
         if(!m)return;
@@ -452,6 +486,8 @@
         start:{value:derived,known:hasStart,text:'n/a',
           title:hasStart?'Balance minus the deposit in this range':'Not derivable: this range holds more pending deposits than the bank balance, and pending money is not in the bank yet'},
         flow:{value:num(bank.flow),known:true,title:'Deposits in the range shown above'},
+        withdraw:{value:num(bank.withdraw),known:bank.withdrawKnown,text:'n/a',
+          title:bank.withdrawKnown?'Approved withdrawals paid from this bank today':'Today\'s withdrawals could not be loaded'},
         balance:{value:bank.balance,known:hasBalance,text:'n/a',title:'Bank usage from the payment method list'}
       });
     });

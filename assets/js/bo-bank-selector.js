@@ -68,6 +68,8 @@
         '</header>'+
         '<div class="bo-bank-card-row"><span>Start</span>'+value(c.start)+'</div>'+
         '<div class="bo-bank-card-row"><span>Deposit</span>'+value(c.flow)+'</div>'+
+        // Optional: only Deposit Approval passes `withdraw` (today's approved withdrawals).
+        (c.withdraw?'<div class="bo-bank-card-row"><span>Withdraw</span>'+value(c.withdraw)+'</div>':'')+
         '<div class="bo-bank-card-foot"><span>Balance</span>'+value(c.balance,' is-total')+'</div>'+
       '</article>';
     }).join('')+'</div>';
