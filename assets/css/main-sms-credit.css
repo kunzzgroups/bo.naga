@@ -1,0 +1,177 @@
+/* Main panel: SMS Credit Approval (main-sms-credit.html), layout A.
+
+   One panel like Profit Report / Security & Audit: the pills switch between Pending Requests and
+   Unresolved Reservations, search + merchant filter + Refresh on the right, a one-line amber notice
+   above the table, the standard three-slot footer (Show N · Showing … · ladder). Three counters sit
+   in the top bar, built like Profit Report's .mpr-mini chips. The review dialog is the native
+   <dialog> the page always used, now styled as a Main modal.
+
+   The shared Main sheets scope their footer / page-size / sort rules by data-access-page, and this
+   page's value (main_sms_credit_approve) is in none of them, so everything it needs is here. Every
+   light rule has its dark twin. Desktop + mobile: below 768px the footer stacks like the others. */
+
+/* ---------- top bar counters ---------- */
+body[data-access-page="main_sms_credit_approve"] .report-topbar .msc-kpis{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:4px;min-width:0}
+body[data-access-page="main_sms_credit_approve"] .msc-kpi{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 10px;border:1px solid #EADCC8;border-radius:8px;background:#FFF8EB;color:#57534E;font-size:12px;font-weight:650;white-space:nowrap}
+body[data-access-page="main_sms_credit_approve"] .msc-kpi i{width:24px;height:24px;border-radius:6px;display:inline-grid;place-items:center;background:rgba(217,119,6,.12);color:#B45309;font-size:12px}
+body[data-access-page="main_sms_credit_approve"] .msc-kpi b{color:#18191C;font-size:15px;font-weight:800}
+body[data-access-page="main_sms_credit_approve"] .msc-kpi.is-warn i{background:rgba(185,28,28,.10);color:#B91C1C}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-kpi{background:#2A2C36;border-color:rgba(255,255,255,.10);color:#A8A29E}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-kpi i{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-kpi b{color:#F5F5F4}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-kpi.is-warn i{background:rgba(248,113,113,.14);color:#F87171}
+@media (max-width:1100px){body[data-access-page="main_sms_credit_approve"] .msc-kpi:nth-child(2){display:none}}
+@media (max-width:767.98px){body[data-access-page="main_sms_credit_approve"] .report-topbar .msc-kpis{display:none}}
+
+/* ---------- panel + toolbar ---------- */
+body[data-access-page="main_sms_credit_approve"] .msc-panel{display:flex;flex-direction:column;min-height:calc(100vh - 210px)}
+body[data-access-page="main_sms_credit_approve"] .msc-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+body[data-access-page="main_sms_credit_approve"] .msc-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto!important;justify-content:flex-end;flex:0 1 auto!important;width:auto!important}
+body[data-access-page="main_sms_credit_approve"] .msc-tools > .msc-search{flex:0 1 280px!important;width:280px!important;max-width:280px!important;min-width:180px!important}
+@media (min-width:992px){body[data-access-page="main_sms_credit_approve"] .msc-toolbar{flex-wrap:nowrap}body[data-access-page="main_sms_credit_approve"] .msc-tools{flex-wrap:nowrap}}
+body[data-access-page="main_sms_credit_approve"] .msc-tools .mad-select{min-width:160px;width:auto}
+body[data-access-page="main_sms_credit_approve"] .mad-pill-count.is-hot{color:#B91C1C}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .mad-pill-count.is-hot{color:#F87171}
+
+/* ---------- notice + status line ---------- */
+body[data-access-page="main_sms_credit_approve"] .msc-note{display:flex;align-items:center;gap:8px;margin:0;padding:9px 16px 9px 20px;background:rgba(217,119,6,.08);border-top:1px solid #EADCC8;border-bottom:1px solid #EADCC8;color:#92400E;font-size:12.5px;font-weight:600}
+body[data-access-page="main_sms_credit_approve"] .msc-note[hidden]{display:none}
+body[data-access-page="main_sms_credit_approve"] .msc-note.is-inline{border:1px solid rgba(217,119,6,.22);border-radius:10px;padding:9px 12px}
+body[data-access-page="main_sms_credit_approve"] .msc-status{margin:0;padding:9px 20px;font-size:13px;font-weight:600;color:#15803D;border-bottom:1px solid #EADCC8}
+body[data-access-page="main_sms_credit_approve"] .msc-status[hidden]{display:none}
+body[data-access-page="main_sms_credit_approve"] .msc-status.is-error{color:#B91C1C}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-note{background:rgba(245,158,11,.10);border-color:rgba(255,255,255,.10);color:#FBBF24}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-note.is-inline{border-color:rgba(245,158,11,.25)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-status{color:#4ADE80;border-color:rgba(255,255,255,.10)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-status.is-error{color:#F87171}
+
+/* ---------- table ---------- */
+body[data-access-page="main_sms_credit_approve"] .msc-table-wrap{flex:1 1 auto}
+body[data-access-page="main_sms_credit_approve"] .msc-table[hidden]{display:none}
+@media (min-width:992px){
+  body[data-access-page="main_sms_credit_approve"] .msc-table{table-layout:fixed;width:100%;min-width:900px}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):first-child{padding-left:20px!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(5)){text-align:left!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table[data-msc-for="reservations"] :is(th,td):nth-child(3){text-align:left!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(1){width:18%!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(2){width:18%!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(3){width:13%!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(4){width:23%!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(5){width:16%!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table :is(th,td):nth-child(6){width:12%!important;text-align:center!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-table[data-msc-for="requests"] :is(th,td):nth-child(3){text-align:right!important;padding-right:28px!important}
+}
+body[data-access-page="main_sms_credit_approve"] .msc-table td{height:60px}
+body[data-access-page="main_sms_credit_approve"] .msc-id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+body[data-access-page="main_sms_credit_approve"] .msc-units{font-weight:800;font-variant-numeric:tabular-nums}
+body[data-access-page="main_sms_credit_approve"] .msc-dim{color:#A8A29E}
+body[data-access-page="main_sms_credit_approve"] .msc-merchant{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+body[data-access-page="main_sms_credit_approve"] .msc-merchant b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+body[data-access-page="main_sms_credit_approve"] .msc-merchant small{color:#78716C;font-size:11.5px}
+body[data-access-page="main_sms_credit_approve"] .msc-age{display:block;color:#78716C;font-size:11.5px;line-height:1.2}
+body[data-access-page="main_sms_credit_approve"] .msc-age.is-old{color:#B91C1C;font-weight:700}
+body[data-access-page="main_sms_credit_approve"] .msc-ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;display:inline-block;max-width:calc(100% - 30px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+body[data-access-page="main_sms_credit_approve"] .msc-copy{width:24px;height:24px;margin-left:4px;border:0;border-radius:6px;background:transparent;color:#A8A29E;display:inline-grid;place-items:center;font-size:12px;vertical-align:middle;cursor:pointer}
+body[data-access-page="main_sms_credit_approve"] .msc-copy:hover{background:rgba(217,119,6,.10);color:#B45309}
+body[data-access-page="main_sms_credit_approve"] .msc-copy.is-done{color:#15803D}
+body[data-access-page="main_sms_credit_approve"] .msc-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+body[data-access-page="main_sms_credit_approve"] .msc-pill.is-warn{background:rgba(217,119,6,.12);color:#B45309}
+body[data-access-page="main_sms_credit_approve"] .msc-pill.is-bad{background:rgba(185,28,28,.10);color:#B91C1C}
+body[data-access-page="main_sms_credit_approve"] .msc-pill.is-neutral{background:rgba(24,25,28,.06);color:#57534E}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-dim{color:#71717A}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] :is(.msc-merchant small,.msc-age){color:#A8A29E}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-age.is-old{color:#F87171}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-copy{color:#71717A}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-copy:hover{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-copy.is-done{color:#4ADE80}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-pill.is-warn{background:rgba(245,158,11,.14);color:#FBBF24}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-pill.is-bad{background:rgba(248,113,113,.14);color:#F87171}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-pill.is-neutral{background:rgba(255,255,255,.08);color:#D6D3D1}
+
+/* action icons: same bordered 32px buttons as the Settlement Ledger */
+body[data-access-page="main_sms_credit_approve"] .msc-actions{display:inline-flex;gap:6px;justify-content:center}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .mad-icon-btn{width:32px;height:32px;border:1px solid #DCC9A8;border-radius:8px;background:#FFFCF7;font-size:14px}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-ok{color:#15803D}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-no{color:#B91C1C}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-ok:hover{background:rgba(21,128,61,.10)}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-no:hover{background:rgba(185,28,28,.08)}
+body[data-access-page="main_sms_credit_approve"] .msc-actions .mad-icon-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-actions .mad-icon-btn{background:#2A2C36;border-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-ok{color:#4ADE80}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-no{color:#F87171}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-ok:hover{background:rgba(74,222,128,.12)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-actions .msc-no:hover{background:rgba(248,113,113,.12)}
+
+/* sort heads: same control as the other Main lists (main-table-sort.css) */
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort{position:relative;display:inline-flex;align-items:center;gap:5px;max-width:100%;color:inherit;font:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:6px;white-space:nowrap}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort:hover{color:#92400E}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort:focus-visible{outline:2px solid #D97706;outline-offset:2px}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort-ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:inline-block;width:7px;height:.9em;opacity:.4}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort.is-inline .msc-sort-ico{position:relative;left:auto;top:auto;transform:none}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort-ico::before,
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort-ico::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border-left:3.5px solid transparent;border-right:3.5px solid transparent}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort-ico::before{top:0;border-bottom:4.5px solid currentColor}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort-ico::after{bottom:0;border-top:4.5px solid currentColor}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort:hover .msc-sort-ico{opacity:.75}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead th.is-sorted .msc-sort-ico{opacity:1;color:#D97706}
+body[data-access-page="main_sms_credit_approve"] .msc-table thead th.is-asc .msc-sort-ico::after,
+body[data-access-page="main_sms_credit_approve"] .msc-table thead th.is-desc .msc-sort-ico::before{opacity:.25}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-table thead .msc-sort:hover{color:#FBBF24}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-table thead th.is-sorted .msc-sort-ico{color:#F59E0B}
+
+/* ---------- footer: Show N · Showing … · ladder (as main-admin-page-size.css does per page) ---------- */
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel > .mad-footer{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center;padding:14px 16px;border-top:1px solid #EADCC8;margin-top:auto}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-page-size-control{grid-column:1;justify-self:start;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#71717A;margin:0}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-footer-info{grid-column:2!important;justify-self:center!important;white-space:nowrap;font-weight:600}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-footer-right{grid-column:3!important;justify-self:end!important;display:flex;margin-left:0}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-footer select.mad-page-size-select,
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-page-size-control .rounded-select-wrap{display:inline-flex!important;align-items:center;flex:0 0 auto;width:auto!important;min-width:0!important;max-width:none!important}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-page-size-control .rounded-select-btn{height:36px!important;min-width:72px!important;padding:0 14px!important;font-size:13px!important;background:#FFF8EB!important;border:1px solid #EADCC8!important;border-radius:9px!important;color:#18191C!important}
+body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-page-size-control .rounded-select-menu{top:auto!important;bottom:calc(100% + 6px)!important;background:#FFF8EB!important;border:1px solid #EADCC8!important}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel > .mad-footer{border-top-color:rgba(255,255,255,.10)}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-page-size-control{color:#A8A29E}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-page-size-control .rounded-select-btn{background:#2A2C36!important;border-color:rgba(255,255,255,.12)!important;color:#F4EFE6!important}
+html[data-bo-theme="dark"] body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .mad-page-size-control .rounded-select-menu{background:#2A2C36!important;border-color:rgba(255,255,255,.12)!important}
+@media (max-width:767.98px){
+  body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel > .mad-footer{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"size pager" "info info";gap:10px}
+  body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-page-size-control{grid-area:size;grid-column:auto}
+  body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-footer-info{grid-area:info;grid-column:auto!important}
+  body.main-admin-detail-page[data-access-page="main_sms_credit_approve"] .msc-panel .mad-footer-right{grid-area:pager;grid-column:auto!important}
+  body[data-access-page="main_sms_credit_approve"] .msc-tools > .msc-search{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+}
+
+/* ---------- review dialog ---------- */
+body[data-access-page="main_sms_credit_approve"] .msc-dialog{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100vh - 40px);overflow:auto;width:min(520px,92vw);padding:0;border:1px solid #DCC9A8;border-radius:14px;background:#FFFCF7;color:#18191C;box-shadow:0 30px 80px rgba(24,25,28,.25)}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog::backdrop{background:rgba(24,25,28,.45)}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog form{margin:0}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-head{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid #EADCC8}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-head h3{margin:0;flex:1;font-size:16px;font-weight:800}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-head .mad-icon-btn{width:32px;height:32px}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-body{display:flex;flex-direction:column;gap:12px;padding:16px 20px}
+body[data-access-page="main_sms_credit_approve"] .msc-summary{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:13px}
+body[data-access-page="main_sms_credit_approve"] .msc-summary dt{color:#78716C;font-weight:600}
+body[data-access-page="main_sms_credit_approve"] .msc-summary dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+body[data-access-page="main_sms_credit_approve"] .msc-field{display:block;margin:0;font-size:12px;font-weight:700;color:#57534E}
+body[data-access-page="main_sms_credit_approve"] .msc-field em{color:#B91C1C;font-style:normal}
+body[data-access-page="main_sms_credit_approve"] .msc-field textarea{margin-top:6px;min-height:88px;resize:vertical}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-error{margin:0;color:#B91C1C;font-size:13px;font-weight:600}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-error[hidden]{display:none}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #EADCC8;background:#FFF8EB}
+/* ID-level: bo-ui-standard paints every .mad-btn by its label and would turn Reject into a ghost button. */
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-foot #creditConfirm.mad-btn-danger{border:0!important;color:#fff!important;background:linear-gradient(180deg,#EF4444,#DC2626 55%,#B91C1C)!important;box-shadow:none!important}
+body[data-access-page="main_sms_credit_approve"] .msc-dialog-foot #creditConfirm.mad-btn-danger:hover{filter:brightness(1.05);transform:translateY(-1px)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-dialog{background:#383A46;border-color:rgba(255,255,255,.14);color:#F5F5F4}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] :is(.msc-dialog-head,.msc-dialog-foot){border-color:rgba(255,255,255,.10)}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-dialog-foot{background:#2A2C36}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-summary dt{color:#A8A29E}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-field{color:#D6D3D1}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-field em,
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-dialog-error{color:#F87171}
+
+/* ---------- pager in dark ----------
+   This page also links the older table-pagination-horizontal.css, which paints every .smart-page white
+   with !important; in dark that left white squares in the footer. Same colours as the Admin list's
+   dark pager (inactive #2A2C36 with a faint border; the active page keeps its amber). */
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-panel .mad-pager .smart-page:not(.active){background:#2A2C36!important;background-image:none!important;border:1px solid rgba(255,255,255,.06)!important;color:#A8A29E!important}
+html[data-bo-theme="dark"] body[data-access-page="main_sms_credit_approve"] .msc-panel .mad-pager .smart-page:not(.active):disabled{color:#52525B!important}

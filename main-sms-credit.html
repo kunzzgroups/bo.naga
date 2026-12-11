@@ -30,6 +30,7 @@
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/main-content-rhythm.css?v=ed75febb" rel="stylesheet"/>
 <style>body.main-merchant-detail-page #madEditDeploymentLink[hidden]{display:none!important}</style>
 <link href="assets/css/main-sms-credit-sidebar.css?v=dcd2f73f" rel="stylesheet"/>
+<link href="assets/css/main-sms-credit.css?v=fb95a26c" rel="stylesheet"/>
 </head>
 <body class="report-body standardized-listing-page main-admin-detail-page main-merchant-detail-page mad-view-active bo-account-chip" data-access-page="main_sms_credit_approve">
 <div class="report-shell">
@@ -47,6 +48,11 @@
       <h1>SMS Credit Approval</h1>
     </div>
   </div>
+  <div class="msc-kpis" aria-label="SMS credit summary">
+    <span class="msc-kpi" title="Top-up requests waiting for review"><i class="bi bi-hourglass-split" aria-hidden="true"></i><b id="mscKpiRequests">0</b> Pending Requests</span>
+    <span class="msc-kpi" title="SMS units in those requests"><i class="bi bi-chat-dots" aria-hidden="true"></i><b id="mscKpiUnits">0</b> Units Awaiting</span>
+    <span class="msc-kpi is-warn" title="Reservations whose provider result is not settled"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><b id="mscKpiReservations">0</b> Unresolved</span>
+  </div>
   <div class="report-actions">
     
     <button type="button" class="bo-theme-btn" id="boThemeToggle" aria-pressed="false" title="Switch to dark mode" aria-label="Switch to dark mode">
@@ -57,7 +63,64 @@
   </div>
 </header>
 
-<section class="report-content mad-workspace" id="smsCreditPage" data-mode="review"><div class="mad-chrome"><div class="mad-tabs" role="tablist" aria-label="Merchant sections" data-bo-merchant-approval-tabs><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-detail.html">Merchants</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-settlement.html">Settlement</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-profit.html">Profit Report</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-roles.html">Roles &amp; Permissions</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-security.html">Security &amp; Audit</a></div></div><div class="mad-panel p-3"><h2>SMS Credit Approval</h2><p>Verify the payment independently before approving any request.</p><button class="mad-btn mad-btn-ghost" type="button" id="creditRefresh">Refresh</button><p id="creditStatus" role="status" aria-live="polite"></p></div><div class="mad-panel mt-3"><div class="mad-table-wrap"><table class="mad-table"><thead><tr><th>Request</th><th>Brand ID</th><th>Units</th><th>Payment reference</th><th>Created</th><th>Action</th></tr></thead><tbody id="creditRequests"></tbody></table></div></div><div class="mad-panel mt-3 p-3"><h2>Unresolved SMS Reservations</h2><p>Reconcile only after verifying the actual Anchor provider result. Never release an unknown send without evidence.</p><div class="mad-table-wrap"><table class="mad-table"><thead><tr><th>Reference</th><th>Brand ID</th><th>State</th><th>Provider reference</th><th>Updated</th><th>Action</th></tr></thead><tbody id="creditUnresolved"></tbody></table></div></div><dialog id="creditReview" class="p-4 rounded border"><form id="creditReviewForm"><h3 id="creditReviewTitle"></h3><p id="creditReviewInfo"></p><label>Review note<textarea class="form-control" name="note" maxlength="500" required></textarea></label><div class="d-flex gap-2 mt-3"><button class="mad-btn mad-btn-primary" type="submit">Confirm</button><button class="mad-btn mad-btn-ghost" type="button" id="creditCancel">Cancel</button></div></form></dialog></section></main></div>
+<section class="report-content mad-workspace" id="smsCreditPage" data-mode="review"><div class="mad-chrome"><div class="mad-tabs" role="tablist" aria-label="Merchant sections" data-bo-merchant-approval-tabs><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-detail.html">Merchants</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-settlement.html">Settlement</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-profit.html">Profit Report</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-roles.html">Roles &amp; Permissions</a><a class="mad-tab" role="tab" aria-selected="false" data-bo-legacy-merchant-tab hidden style="display:none" href="main-merchant-security.html">Security &amp; Audit</a></div></div>
+<div class="mad-panel msc-panel" aria-label="SMS credit review">
+  <div class="mad-filter-bar msc-toolbar">
+    <div class="mad-pills" role="group" aria-label="Review queue">
+      <button type="button" class="mad-pill is-active" data-msc-view="requests" aria-pressed="true">Pending Requests <span class="mad-pill-count" id="mscCountRequests">0</span></button>
+      <button type="button" class="mad-pill" data-msc-view="reservations" aria-pressed="false">Unresolved Reservations <span class="mad-pill-count" id="mscCountReservations">0</span></button>
+    </div>
+    <div class="mad-filters msc-tools">
+      <label class="bo-search-control msc-search"><i class="bi bi-search" aria-hidden="true"></i><input id="mscSearch" type="search" placeholder="Search request / reference..." aria-label="Search request or reference" autocomplete="off"/></label>
+      <select class="mad-select" id="mscMerchant" aria-label="Merchant"><option value="">All Merchants</option></select>
+      <button class="mad-btn mad-btn-ghost" type="button" id="creditRefresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh</button>
+    </div>
+  </div>
+  <p class="msc-note" data-msc-for="requests"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Verify the payment independently before approving. Approved units go straight into the merchant's balance.</span></p>
+  <p class="msc-note" data-msc-for="reservations" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Reconcile only after verifying the actual Anchor provider result. Never release an unknown send without evidence.</span></p>
+  <p class="msc-status" id="creditStatus" role="status" aria-live="polite" hidden></p>
+  <div class="mad-table-wrap msc-table-wrap">
+    <table class="mad-table msc-table" data-msc-for="requests">
+      <caption class="mad-sr-only">Pending SMS credit requests</caption>
+      <thead><tr><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="id"><i class="msc-sort-ico" aria-hidden="true"></i>Request</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="merchant"><i class="msc-sort-ico" aria-hidden="true"></i>Merchant</span></th><th scope="col" class="num" aria-sort="none"><span class="msc-sort is-inline" role="button" tabindex="0" data-msc-sort="units"><i class="msc-sort-ico" aria-hidden="true"></i>Units</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="ref"><i class="msc-sort-ico" aria-hidden="true"></i>Payment Reference</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="created"><i class="msc-sort-ico" aria-hidden="true"></i>Created</span></th><th scope="col" class="msc-action-head">Action</th></tr></thead>
+      <tbody id="creditRequests"><tr><td colspan="6" class="mad-empty">Loading...</td></tr></tbody>
+    </table>
+    <table class="mad-table msc-table" data-msc-for="reservations" hidden>
+      <caption class="mad-sr-only">Unresolved SMS reservations</caption>
+      <thead><tr><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="id"><i class="msc-sort-ico" aria-hidden="true"></i>Reference</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="merchant"><i class="msc-sort-ico" aria-hidden="true"></i>Merchant</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="state"><i class="msc-sort-ico" aria-hidden="true"></i>State</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="ref"><i class="msc-sort-ico" aria-hidden="true"></i>Provider Reference</span></th><th scope="col" aria-sort="none"><span class="msc-sort" role="button" tabindex="0" data-msc-sort="updated"><i class="msc-sort-ico" aria-hidden="true"></i>Updated</span></th><th scope="col" class="msc-action-head">Action</th></tr></thead>
+      <tbody id="creditUnresolved"><tr><td colspan="6" class="mad-empty">Loading...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="mad-footer">
+    <label class="mad-page-size-control entries-control" for="mscPageSize">Show
+      <select class="mad-page-size-select" id="mscPageSize" aria-label="Rows per page">
+        <option value="-" selected>-</option>
+        <option value="10">10</option>
+        <option value="20">20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+        <option value="All">All</option>
+      </select>
+      <span>entries</span>
+    </label>
+    <div class="mad-footer-info" id="mscShowing">Showing 0 to 0 of 0 entries</div>
+    <div class="mad-footer-right"><nav class="mad-pager" id="mscPager" aria-label="Pagination"></nav></div>
+  </div>
+</div>
+<dialog id="creditReview" class="msc-dialog" aria-labelledby="creditReviewTitle">
+  <form id="creditReviewForm" method="dialog">
+    <header class="msc-dialog-head"><h3 id="creditReviewTitle">Review</h3><button type="button" class="mad-icon-btn" id="creditClose" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
+    <div class="msc-dialog-body">
+      <dl class="msc-summary" id="creditReviewInfo"></dl>
+      <p class="msc-note is-inline" id="creditReviewWarn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span></span></p>
+      <label class="msc-field"><span id="creditNoteLabel">Review Note</span> <em aria-hidden="true">*</em>
+        <textarea class="form-control" name="note" maxlength="500" required rows="3"></textarea></label>
+      <p class="msc-dialog-error" id="creditReviewError" role="alert" hidden></p>
+    </div>
+    <footer class="msc-dialog-foot"><button class="mad-btn mad-btn-ghost" type="button" id="creditCancel">Cancel</button><button class="mad-btn mad-btn-primary" type="submit" id="creditConfirm">Confirm</button></footer>
+  </form>
+</dialog>
+</section></main></div>
 <script src="assets/js/config.js?v=e7312672"></script>
 <script src="assets/js/bo-loading-guard.js?v=335dc9e9"></script>
 <script src="assets/js/brand-context.js?v=ca17bbbd"></script>
@@ -77,5 +140,7 @@
 <script src="assets/js/main-sidebar-account.js?v=39104aac"></script>
 <script src="assets/js/main-i18n-translations.js?v=c951d5ef"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
-<script src="assets/js/sms-credit.js?v=b560bb94"></script>
+<script src="assets/js/bo-seg-bounce.js?v=a1e9563f"></script>
+<script src="assets/js/main-footer-pagination.js?v=b676ac15"></script>
+<script src="assets/js/main-sms-credit.js?v=11116544"></script>
 </body></html>
