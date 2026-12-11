@@ -203,25 +203,26 @@ html[data-bo-theme="dark"] .wallet-ledger-page .bo-tx-table-body::-webkit-scroll
   font-weight:700!important;
 }
 /* Column widths in px — each is the rendered max(heading, widest data) at the real
-   fonts, plus ~2px headroom, measured on the page; the sum (1928) is the table's
+   fonts, plus ~2px headroom, measured on the page; the sum (1922) is the table's
    `min-width`, so no column can be squeezed below its content. Both tables carry the
    same colgroup so head and body stay pixel-locked. */
-.wallet-ledger-page .wl-col-created{width:110px}
-.wallet-ledger-page .wl-col-posted{width:104px}
-.wallet-ledger-page .wl-col-member{width:130px}
-.wallet-ledger-page .wl-col-provider{width:110px}
-/* Type: 176 = the longest type chip at the real fonts (REBATE_ADJUSTMENT 149px) + 24px cell padding. 124 let
+.wallet-ledger-page .wl-col-created{width:116px}
+.wallet-ledger-page .wl-col-posted{width:110px}
+.wallet-ledger-page .wl-col-member{width:136px}
+.wallet-ledger-page .wl-col-provider{width:116px}
+/* Every column carries +6px for the sort icon's gutter (cells pad 18px left, see the sort block below).
+   Type: 182 = the longest type chip at the real fonts (REBATE_ADJUSTMENT 149px) + 18 + 12 cell padding. 124 let
    ADMIN_DEPOSIT (115px) run 3px past the column into Amount. */
-.wallet-ledger-page .wl-col-type{width:176px}
-.wallet-ledger-page .wl-col-amount{width:112px}
-.wallet-ledger-page .wl-col-before{width:112px}
-.wallet-ledger-page .wl-col-after{width:112px}
-.wallet-ledger-page .wl-col-game{width:120px}
-.wallet-ledger-page .wl-col-createdby{width:120px}
-.wallet-ledger-page .wl-col-approvedby{width:110px}
-.wallet-ledger-page .wl-col-reason{width:152px}
-.wallet-ledger-page .wl-col-ref{width:150px}
-.wallet-ledger-page .wl-col-remark{width:220px}
+.wallet-ledger-page .wl-col-type{width:182px}
+.wallet-ledger-page .wl-col-amount{width:118px}
+.wallet-ledger-page .wl-col-before{width:118px}
+.wallet-ledger-page .wl-col-after{width:118px}
+.wallet-ledger-page .wl-col-game{width:126px}
+.wallet-ledger-page .wl-col-createdby{width:126px}
+.wallet-ledger-page .wl-col-approvedby{width:116px}
+.wallet-ledger-page .wl-col-reason{width:158px}
+.wallet-ledger-page .wl-col-ref{width:156px}
+.wallet-ledger-page .wl-col-remark{width:226px}
 /* Game, Reason, Reference and Remark are free text: they wrap (two lines, full text in the tooltip) instead of
    getting the width of the longest value ever seen (Reference 240, Remark 340 = 2056px for the table). */
 .wallet-ledger-page .wl-col-status{width:90px}
@@ -450,6 +451,11 @@ html[data-bo-theme="dark"] .wallet-ledger-page .bo-tx-datetime{color:#D4D4D8}
    from bo-report-family.css §23–23c, which this page does not load. The head cell keeps its own padding
    (the family zeroes it): the icon sits in that left padding so each label still lines up with its data. */
 body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable{vertical-align:middle!important}
+/* The icon's gutter. At the shared 12px cell padding the icon sat 2px from the column line and 2px from the
+   label ("Sort 的icon 太贴近边了"). Head AND body cells pad 18px on the left so every label still starts
+   exactly where its data does; the icon sits 6px in from the line with 4px to its label. */
+html body.wallet-ledger-page.bo-wallet-tx .report-content .table-card .bo-tx-table-head .bo-tx-head-table.report-table thead tr th,
+html body.wallet-ledger-page.bo-wallet-tx .report-content #ledgerTableScroll .bo-tx-body-table.report-table tbody tr td{padding-left:18px!important}
 body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn{
   position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
   gap:5px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
@@ -460,7 +466,7 @@ body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sort
 body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn:focus-visible{outline:2px solid #D97706;outline-offset:2px;border-radius:6px}
 body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-ico{
   display:inline-block!important;width:0.7em!important;height:0.9em!important;flex:0 0 auto!important;
-  position:absolute!important;left:-10px!important;top:50%!important;transform:translateY(-50%)!important;opacity:.4!important;
+  position:absolute!important;left:-12px!important;top:50%!important;transform:translateY(-50%)!important;opacity:.4!important;
 }
 body.wallet-ledger-page.bo-sortable-tables .bo-tx-head-table thead th.bo-tx-sortable .bo-tx-sort-btn.bo-sort-inline .bo-tx-sort-ico{
   position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;
