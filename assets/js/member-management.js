@@ -1014,9 +1014,52 @@
     });
   }
 
+  /* Instant first paint: the member list takes ~3 s on live, so the last list this session loaded is kept
+     (one localStorage entry, bound to this login token / brand / API base and removed by BO_AUTH.logout) and
+     drawn at once; the fresh list replaces it when it arrives, keeping the page the admin is on. */
+  const MEMBER_CACHE_KEY='bo_member_list_cache';
+  function memberCacheScope(){
+    const t=String(localStorage.getItem('bo_admin_token')||'');
+    let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0;
+    return [API_CONFIG.BASE_URL, localStorage.getItem('bo_active_brand_id')||'', (h>>>0).toString(36)].join('|');
+  }
+  function readMemberCache(){
+    try{
+      const c=JSON.parse(localStorage.getItem(MEMBER_CACHE_KEY)||'null');
+      if(!c||!Array.isArray(c.rows)) return null;
+      if(c.scope!==memberCacheScope()){ localStorage.removeItem(MEMBER_CACHE_KEY); return null; }
+      return c.rows;
+    }catch(e){ return null; }
+  }
+  function writeMemberCache(rows){
+    try{ localStorage.setItem(MEMBER_CACHE_KEY, JSON.stringify({scope:memberCacheScope(), at:Date.now(), rows})); }
+    catch(e){ try{ localStorage.removeItem(MEMBER_CACHE_KEY); }catch(_){} } /* too big for storage: just load normally */
+  }
+
+  /* Page size "-" = as many rows as fit: measured once the rows are laid out. */
+  function fitMemberRowsToScreen(){
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!isAutoPageSize(document.getElementById('memberPageSize')?.value)) return;
+      const prev=memberPageSize;
+      clearLockedAutoSize();
+      syncMemberPageSize();
+      if(memberPageSize!==prev) applySearch(false);
+      else scheduleEvenFill();
+    }));
+  }
+
   async function loadMembers(){
     const table=document.querySelector('.user-main-table tbody'); if(!table) return;
-    table.innerHTML='<tr><td colspan="'+visibleColCount()+'">Loading members...</td></tr>';
+    const cached = allMembers.length ? null : readMemberCache();
+    const showedCache = !!(cached && cached.length);
+    if(showedCache){
+      allMembers = cached;
+      updateStats(allMembers);
+      applySearch();
+      fitMemberRowsToScreen();
+    } else {
+      table.innerHTML='<tr><td colspan="'+visibleColCount()+'">Loading members...</td></tr>';
+    }
     // The wallet summary does not depend on the member list, so ask for both at once instead of one
     // after the other (the member list alone takes ~3 s on live). loadWalletSummaryMap never rejects.
     const walletMapPromise = loadWalletSummaryMap();
@@ -1034,22 +1077,18 @@
         if (byDate !== 0) return byDate;
         return num(first(b, ['id','memberId','userId'], 0)) - num(first(a, ['id','memberId','userId'], 0));
       });
+      writeMemberCache(allMembers);
       updateStats(allMembers);
-      applySearch();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        if(!isAutoPageSize(document.getElementById('memberPageSize')?.value)) return;
-        const prev=memberPageSize;
-        clearLockedAutoSize();
-        syncMemberPageSize();
-        if(memberPageSize!==prev) applySearch(false);
-        else scheduleEvenFill();
-      }));
+      applySearch(!showedCache);
+      /* Fitted once already when the cached list was drawn; fitting again would measure the stretched rows. */
+      if(!showedCache) fitMemberRowsToScreen();
       const requestedMemberId = new URLSearchParams(location.search).get('memberId');
       if(requestedMemberId){
         window.location.replace('member-detail.html?memberId=' + encodeURIComponent(requestedMemberId));
         return;
       }
     } catch(e){
+      if(showedCache){ console.warn('Member list refresh failed; showing the last loaded list:', e.message||e); return; }
       allMembers=[]; updateStats([]);
       table.innerHTML='<tr><td colspan="'+visibleColCount()+'" class="text-danger">'+esc(e.message||'Load member failed')+'</td></tr>';
     }
