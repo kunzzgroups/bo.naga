@@ -939,7 +939,7 @@
       return `<tr>
         ${cell('select', memberIsInactive(m)
           ? `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''} aria-label="${esc(mmTr('Select for delete'))}">`
-          : `<input class="member-row-select" type="checkbox" disabled title="${esc(mmTr('Set the member inactive before deleting'))}" aria-label="${esc(mmTr('Set the member inactive before deleting'))}">`, 'member-select-col')}
+          : '', 'member-select-col')}
         ${cell('no', ((memberCurrentPage-1)*memberPageSize)+idx+1, 'col-no')}
         ${cell('registerDate', dtCell(first(m,['createdAt','registerDate','created_at'], '')))}
         ${cell('name', memberNameCell(m), 'member-name-cell')}
@@ -1015,6 +1015,7 @@
     if(info) info.textContent = total ? `Showing ${start+1} to ${start+rows.length} of ${total} entries` : 'Showing 0 to 0 of 0 entries';
     const pager=document.getElementById('memberPager');
     if(pager) pager.innerHTML = memberPageButtons(memberCurrentPage,totalPages);
+    updateBulkSelectionUi();
     scheduleEvenFill();
   }
 
@@ -1291,6 +1292,7 @@
     document.querySelectorAll('[data-member-select]').forEach(el=>{el.checked=bulkSelectedMemberIds.has(String(el.dataset.memberSelect));});
     const pageBox=document.getElementById('memberSelectPage');
     const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
+    if(pageBox) pageBox.style.visibility=document.querySelector('.user-main-table tbody [data-member-select]')?'':'hidden';
     if(pageBox){const selected=visibleIds.filter(id=>bulkSelectedMemberIds.has(id)).length;pageBox.checked=visibleIds.length>0&&selected===visibleIds.length;pageBox.indeterminate=selected>0&&selected<visibleIds.length;}
   }
   function bulkStatus(msg,type){const el=document.getElementById('bulkWalletStatus');if(el){el.textContent=msg||'';el.className='upload-status'+(type?' '+type:'');}}
