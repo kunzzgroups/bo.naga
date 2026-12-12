@@ -587,6 +587,7 @@
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
+      + (inactive ? btn('is-delete', `data-member-status="${esc(id)}" data-status="2"`, 'bi-trash', 'Delete') : '')
       + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
       + `</div>`;
   }

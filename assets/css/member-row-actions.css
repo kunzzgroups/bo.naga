@@ -45,10 +45,10 @@ html body.user-management-page .um-act-seg .um-act-btn+.um-act-btn{border-left:1
 html body.user-management-page .um-act-seg .um-act-btn i{font-size:16px;line-height:1;margin:0;pointer-events:none;-webkit-text-stroke:.3px currentColor}
 html body.user-management-page .um-act-seg .um-act-btn span{pointer-events:none}
 html body.user-management-page .um-act-seg .um-act-btn.is-view{color:#B45309}
-html body.user-management-page .um-act-seg .um-act-btn.is-lock{color:#B42318}
+html body.user-management-page .um-act-seg .um-act-btn:is(.is-lock,.is-delete){color:#B42318}
 html body.user-management-page .um-act-seg .um-act-btn.is-unlock{color:#067647}
 html body.user-management-page .um-act-seg .um-act-btn.is-view:hover{background:#D97706;color:#fff}
-html body.user-management-page .um-act-seg .um-act-btn.is-lock:hover{background:#DC2626;color:#fff}
+html body.user-management-page .um-act-seg .um-act-btn:is(.is-lock,.is-delete):hover{background:#DC2626;color:#fff}
 html body.user-management-page .um-act-seg .um-act-btn.is-unlock:hover{background:#16A34A;color:#fff}
 html body.user-management-page .um-act-seg .um-act-btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(245,158,11,.55)}
 
@@ -58,10 +58,10 @@ html[data-bo-theme="dark"] body.user-management-page .um-act-seg{
 }
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn+.um-act-btn{border-left-color:rgba(255,255,255,.14)}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-view{color:#FBBF24}
-html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-lock{color:#F87171}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn:is(.is-lock,.is-delete){color:#F87171}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-unlock{color:#6EE7B7}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-view:hover{background:#D97706;color:#fff}
-html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-lock:hover{background:#DC2626;color:#fff}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn:is(.is-lock,.is-delete):hover{background:#DC2626;color:#fff}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-unlock:hover{background:#16A34A;color:#fff}
 
 /* The ACTION column was 72px (two 26px icon squares; bo-user-management-theme.css @media min-width:1470px, four ids).
@@ -69,7 +69,7 @@ html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-
 @media (min-width:1470px){
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="action"],
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="action"]{
-    width:var(--um-act-w,208px)!important;min-width:var(--um-act-w,208px)!important;max-width:var(--um-act-w,208px)!important;
+    width:var(--um-act-w,244px)!important;min-width:var(--um-act-w,244px)!important;max-width:var(--um-act-w,244px)!important;
   }
 }
 
