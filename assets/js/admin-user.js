@@ -171,8 +171,44 @@
     renderAdmins();
   }
 
+  /* `-` (fit) rounds down to whole rows, which leaves a seam under the last row (up to one row tall).
+     Share that seam across the shown rows, the way User Management does (member-management.js
+     evenFillRowHeights). The stretch is cleared before every render, so fitRows() always measures
+     natural rows. */
+  function resetAdminFill(){
+    if(!tbody) return;
+    tbody.querySelectorAll('tr').forEach(tr => {
+      if(!tr.style.height) return;
+      tr.style.height = '';
+      tr.querySelectorAll('td').forEach(td => { td.style.height = ''; });
+    });
+  }
+  function fillAdminRows(){
+    resetAdminFill();
+    const wrap = tbody && tbody.closest('.table-wrap');
+    if(!wrap || !window.boAc || String(pageSizeEl && pageSizeEl.value) !== boAc.FIT) return;
+    const rows = [...tbody.querySelectorAll('tr')].filter(tr => tr.cells.length > 1 && tr.getClientRects().length);
+    if(!rows.length) return;
+    const head = wrap.querySelector('thead');
+    const avail = Math.floor(wrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0);
+    const natural = rows.reduce((sum, tr) => sum + tr.getBoundingClientRect().height, 0);
+    const gap = Math.floor(avail - natural);
+    /* Only a seam: a gap of a whole row means the page is short of rows (the last page), not short of height. */
+    if(gap < 2 || gap >= natural / rows.length) return;
+    let rem = gap;
+    rows.forEach((tr, i) => {
+      const add = Math.floor(gap / rows.length) + (i < gap % rows.length ? 1 : 0);
+      rem -= add;
+      const h = tr.getBoundingClientRect().height + add;
+      tr.style.height = h + 'px';
+      tr.querySelectorAll('td').forEach(td => { td.style.height = h + 'px'; });
+    });
+    if(wrap.scrollHeight > wrap.clientHeight) resetAdminFill(); /* never trade the seam for a scrollbar */
+  }
+
   function renderAdmins(){
     if(!tbody) return;
+    resetAdminFill();
     // `-` (the default) fits the panel; `All` shows every row (boAc, see
     // access-control-listing.js — the app-wide page-size contract).
     const rawSize = pageSizeEl && pageSizeEl.value;
@@ -224,6 +260,8 @@
   // settled after the paint: `-` is verified on real rows, not the placeholder
   // one post-paint verification pass so `-` is exact (see access-control-listing.js)
   if (window.boAc && boAc.settle) boAc.settle(document.querySelector('.table-card'), renderAdmins);
+  /* After settle's frame: settle may still drop a row; the fill measures the final page. */
+  requestAnimationFrame(() => requestAnimationFrame(fillAdminRows));
   }
 
   async function loadBrandOptions(){
@@ -324,5 +362,21 @@
   const editBrandEl=document.getElementById('editAdminBrand');
   newBrandEl && newBrandEl.addEventListener('change',()=>{ loadRoles(newBrandEl.value?Number(newBrandEl.value):null); });
   editBrandEl && editBrandEl.addEventListener('change',()=>{ loadRoles(editBrandEl.value?Number(editBrandEl.value):null); });
+  /* The panel's height changes with the window: re-fit the row count and the seam. One observer per
+     page run (SPA re-runs this file), and its first callback - fired by observe() itself - is skipped. */
+  if(window.__boAdminFillObs){ window.__boAdminFillObs.disconnect(); window.__boAdminFillObs = null; }
+  const adminWrap = tbody && tbody.closest('.table-wrap');
+  if(adminWrap && window.ResizeObserver){
+    let primed = false, lastH = 0, timer = 0;
+    window.__boAdminFillObs = new ResizeObserver(() => {
+      const h = Math.round(adminWrap.clientHeight);
+      if(!primed){ primed = true; lastH = h; return; }
+      if(h === lastH) return;
+      lastH = h;
+      clearTimeout(timer);
+      timer = setTimeout(() => { const card = document.querySelector('.table-card'); if(card) card.__boAcCap = 0; renderAdmins(); }, 60);
+    });
+    window.__boAdminFillObs.observe(adminWrap);
+  }
   (async function(){ await loadBrandOptions(); await loadAdmins(); })();
 })();
