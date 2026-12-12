@@ -158,6 +158,78 @@
     set('adminCountDisabled', disabled);
   }
 
+  /* Column sort over the WHOLE list (report-table-sort.js only reorders the rows on screen, and reads the
+     Admin cell's text, which starts with the avatar initials - it sorted t2 / admin / spin by "T2 / SU / SP").
+     Text compares case-insensitively with digit runs as numbers (admin2 before admin10); numbers come
+     before letters: ascending 0..9 then a..z, descending z..a then 9..0. Empty values go last. */
+  let sortState = null; /* { col, dir } */
+  const SORT_KEYS = {
+    1: row => row.username,
+    2: row => row.displayName || row.username,
+    3: row => roleName(row),
+    4: row => rowStatus(row),
+    5: row => row.lastLoginAt || row.lastLogin || row.loginAt,
+    6: row => row.createdAt || row.created_at,
+    7: row => row.createdByName || row.createdByUsername || row.createdBy || row.creator
+  };
+  function charRank(ch){ return /[0-9]/.test(ch) ? 2 : (/[a-z]/i.test(ch) || ch.toLowerCase() !== ch.toUpperCase() ? 3 : 1); }
+  function compareText(a, b){
+    a = String(a).toLowerCase(); b = String(b).toLowerCase();
+    let i = 0, j = 0;
+    while(i < a.length && j < b.length){
+      const ca = a[i], cb = b[j];
+      if(/[0-9]/.test(ca) && /[0-9]/.test(cb)){
+        let ei = i, ej = j;
+        while(ei < a.length && /[0-9]/.test(a[ei])) ei++;
+        while(ej < b.length && /[0-9]/.test(b[ej])) ej++;
+        const na = Number(a.slice(i, ei)), nb = Number(b.slice(j, ej));
+        if(na !== nb) return na < nb ? -1 : 1;
+        i = ei; j = ej; continue;
+      }
+      const ra = charRank(ca), rb = charRank(cb);
+      if(ra !== rb) return ra < rb ? -1 : 1;
+      if(ca !== cb) return ca.localeCompare(cb);
+      i++; j++;
+    }
+    return (a.length - i) - (b.length - j);
+  }
+  function sortAdmins(list){
+    if(!sortState || !SORT_KEYS[sortState.col]) return list;
+    const key = SORT_KEYS[sortState.col], dir = sortState.dir === 'desc' ? -1 : 1;
+    const blank = v => v == null || String(v).trim() === '' || String(v).trim() === '-';
+    return list.slice().sort((x, y) => {
+      const a = key(x), b = key(y);
+      if(blank(a) || blank(b)) return blank(a) === blank(b) ? 0 : (blank(a) ? 1 : -1);
+      return compareText(a, b) * dir;
+    });
+  }
+  function syncSortHead(){
+    document.querySelectorAll('#adminTableBody')[0]?.closest('table')?.querySelectorAll('thead th').forEach((th, i) => {
+      const on = !!sortState && sortState.col === i;
+      th.classList.toggle('is-sorted', on);
+      th.classList.toggle('is-asc', on && sortState.dir === 'asc');
+      th.classList.toggle('is-desc', on && sortState.dir === 'desc');
+      if(th.hasAttribute('aria-sort') || on) th.setAttribute('aria-sort', on ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    });
+  }
+  function onSortHead(e){
+    if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const th = e.target.closest && e.target.closest('th');
+    if(!th) return;
+    /* This page owns its sort: keep the shared report sorter (bound on the <table>) from re-sorting the page on screen. */
+    e.stopPropagation();
+    const col = th.cellIndex;
+    if(!SORT_KEYS[col]) return;
+    e.preventDefault();
+    sortState = sortState && sortState.col === col ? { col, dir: sortState.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' };
+    filteredAdmins = sortAdmins(filteredAdmins);
+    currentPage = 1;
+    syncSortHead();
+    renderAdmins();
+  }
+  const adminHead = tbody && tbody.closest('table') && tbody.closest('table').querySelector('thead');
+  if(adminHead){ adminHead.addEventListener('click', onSortHead); adminHead.addEventListener('keydown', onSortHead); }
+
   function applyFilters(){
     const q = (searchInput && searchInput.value || '').trim().toLowerCase();
     const status = statusTerm;
@@ -167,6 +239,7 @@
       if(status !== 'all' && rowStatus(row) !== status) return false;
       return true;
     });
+    filteredAdmins = sortAdmins(filteredAdmins);
     currentPage = 1;
     renderAdmins();
   }
@@ -290,7 +363,7 @@
       const json = await apiJson(BO_AUTH.adminListUrl(), {headers: {...BO_AUTH.authHeader()}});
       allAdmins = Array.isArray(json.data) ? json.data : [];
       updateStats(allAdmins);
-      filteredAdmins = allAdmins.slice();
+      filteredAdmins = sortAdmins(allAdmins.slice());
       renderAdmins();
     }catch(err){
       tbody.innerHTML = '<tr><td colspan="9" class="text-danger">'+esc(err.message || 'Load admin failed')+'</td></tr>';
