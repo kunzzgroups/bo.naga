@@ -577,6 +577,17 @@
     }catch(err){ walletStatus(err.message || 'Wallet adjustment failed', 'error'); }
   }
 
+  /* Row actions: one joined pill, the Transaction pages' Approve | Reject control (member-approval-actions.css
+     .bo-tx-seg), styled for this page in member-row-actions.css. Same data-* hooks as the old icon squares, so the
+     click handlers are unchanged. data-bo-ui-skip keeps bo-ui-standard.js from repainting them by their text. */
+  function memberActionSeg(id, locked){
+    const btn=(cls,attrs,icon,label)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
+    return `<div class="um-act-seg" role="group">`
+      + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
+      + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
+      + (!locked&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As') : '')
+      + `</div>`;
+  }
   function memberStatus(m){
     if(Number(first(m,['locked','isLocked'],0)) === 1 || first(m,['lockStatus'], '').toString().toLowerCase()==='locked') return 'LOCKED';
     const raw = first(m,['status','accountStatus'],1);
@@ -750,7 +761,7 @@
     if(!table || table._umSortBound) return;
     table._umSortBound=true;
     table.addEventListener('click',e=>{
-      if(e.target.closest('input,button.icon-action,[data-member-wallet],[data-member-lock]')) return;
+      if(e.target.closest('input,button.icon-action,.um-act-seg,[data-member-wallet],[data-member-lock]')) return;
       const th=e.target.closest('th.um-sortable[data-sort]');
       if(!th||!table.contains(th)) return;
       e.preventDefault();
@@ -868,6 +879,8 @@
        step, size change and filter wrote a partial total into "Total Users / All registered users"
        (measured before: the tiles were the slice's counts while the caption promised all). */
     renderTableHead();
+    /* A third pill segment (Login As) needs a wider ACTION column (member-row-actions.css). */
+    table.closest('table')?.classList.toggle('um-has-login-as', rows.some(m=>memberStatus(m)!=='LOCKED') && !!window.BO_LOGIN_AS?.allowed("member_login_as"));
     if(!rows.length){
       table.innerHTML='<tr><td colspan="'+visibleColCount()+'">No member found.</td></tr>';
       if(cards) cards.innerHTML='<div class="member-card"><h3>No member found</h3><div class="meta">Try another search filter.</div></div>';
@@ -891,7 +904,7 @@
         ${cell('lastLogin', dtCell(first(m,['lastLoginAt','lastLogin','last_login_at'], '')))}
         ${cell('kycStatus', esc(first(m,['kycStatus'],'UNVERIFIED')))}
         ${cell('remark', first(m,['adminRemark'],'') ? `<span class="member-remark-pill" title="${esc(first(m,['adminRemark'],''))}"><i class="bi bi-chat-left-text-fill"></i><span>${esc(first(m,['adminRemark'],''))}</span></span>` : '<span class="member-remark-empty">—</span>', 'member-remark-cell')}
-        ${cell('action', `<div class="user-row-actions"><button class="icon-action view" title="View" data-member-wallet="${esc(id)}"><i class="bi bi-eye"></i></button><button class="icon-action" title="${locked?'Unlock':'Lock'}" data-member-lock="${esc(id)}" data-lock="${locked?0:1}"><i class="bi ${locked?'bi-unlock':'bi-lock'}"></i></button>${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}</div>`)}
+        ${cell('action', memberActionSeg(id, locked))}
         ${cell('registerSource', `<b>${esc(first(m,['registrationDomain','registerDomain'],'-'))}</b><br><small>${esc(first(m,['registrationIp','registerIp'],'-'))}</small>`)}
         ${cell('referCode', esc(first(m,['referrerCode','referralCode'],'-')))}
         ${cell('bankAccount', esc(first(m,['bankAccount','bankAccountNumber','bankAccountNo','accountNo'], '-')))}
