@@ -4,7 +4,7 @@
    member-approval-actions.css .bo-tx-seg). Same recipe - 36px, r9, the cream secondary-button gradient (dark:
    graphite), 1px divider between halves, 13px/800 labels, the hovered half filled solid - in its own classes
    (.um-act-seg / .um-act-btn), because that sheet is scoped to body.bo-wallet-tx and this page is not one.
-   Colours by meaning: View amber, Lock red, Unlock green, Login As charcoal. Markup: member-management.js
+   Colours by meaning: View amber, Lock red, Unlock green, ⋯ (the row menu) charcoal. Markup: member-management.js
    memberActionSeg(); the buttons keep the old data-* hooks, so the click handlers are unchanged.
    Linked last on index.html. */
 
@@ -47,11 +47,13 @@ html body.user-management-page .um-act-seg .um-act-btn span{pointer-events:none}
 html body.user-management-page .um-act-seg .um-act-btn.is-view{color:#B45309}
 html body.user-management-page .um-act-seg .um-act-btn.is-lock{color:#B42318}
 html body.user-management-page .um-act-seg .um-act-btn.is-unlock{color:#067647}
-html body.user-management-page .um-act-seg .um-act-btn.is-login-as{color:#18191C}
+html body.user-management-page .um-act-seg .um-act-btn.is-more{color:#57534E;padding:0 9px}
+html body.user-management-page .um-act-seg .um-act-btn.is-more span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html body.user-management-page .um-act-seg .um-act-btn.is-view:hover{background:#D97706;color:#fff}
 html body.user-management-page .um-act-seg .um-act-btn.is-lock:hover{background:#DC2626;color:#fff}
 html body.user-management-page .um-act-seg .um-act-btn.is-unlock:hover{background:#16A34A;color:#fff}
-html body.user-management-page .um-act-seg .um-act-btn.is-login-as:hover{background:#18191C;color:#fff}
+html body.user-management-page .um-act-seg .um-act-btn.is-more:hover,
+html body.user-management-page .um-act-seg .um-act-btn.is-more[aria-expanded="true"]{background:#18191C;color:#fff}
 html body.user-management-page .um-act-seg .um-act-btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(245,158,11,.55)}
 
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg{
@@ -62,37 +64,54 @@ html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn+.um
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-view{color:#FBBF24}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-lock{color:#F87171}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-unlock{color:#6EE7B7}
-html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-login-as{color:#F5F5F4}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-more{color:#D4D4D8}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-view:hover{background:#D97706;color:#fff}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-lock:hover{background:#DC2626;color:#fff}
 html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-unlock:hover{background:#16A34A;color:#fff}
-html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-login-as:hover{background:#F5F5F4;color:#18191C}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-more:hover,
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-more[aria-expanded="true"]{background:#F5F5F4;color:#18191C}
 
 /* The ACTION column was 72px (two 26px icon squares; bo-user-management-theme.css @media min-width:1470px, four ids).
-   Five ids here so it wins. Width = the pill (View | Lock with words, ~155px) + the cell's side padding; at 1534px
-   (the owner's screen) 166px is the widest that keeps the table from scrolling sideways. A third segment (Login As,
-   only for admins allowed to use it) needs more: the row's table gets .um-has-login-as (member-management.js). */
+   Five ids here so it wins. Width = the widest pill, "View | Unlock | ⋯" (~196px), + the cell's side padding. */
 @media (min-width:1470px){
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="action"],
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="action"]{
-    width:var(--um-act-w,166px)!important;min-width:var(--um-act-w,166px)!important;max-width:var(--um-act-w,166px)!important;
+    width:var(--um-act-w,208px)!important;min-width:var(--um-act-w,208px)!important;max-width:var(--um-act-w,208px)!important;
   }
-  html body.user-management-page .user-main-table.um-has-login-as{--um-act-w:262px}
 }
 
-/* Where the words do not fit, the pill keeps its 36px height and icons and drops the words (the label stays as
-   the tooltip and the accessible name) - the Transaction pages do the same under 1280px. That is below 1470px
-   (the table is auto-width and tight there), and with three segments below 1680px. */
+/* Below 1470px the table is auto-width and tight: the pill keeps its 36px height and icons and drops the words (the
+   label stays as the tooltip and the accessible name) - the Transaction pages do the same under 1280px. */
 @media (max-width:1469px){
   html body.user-management-page .um-act-seg .um-act-btn{padding:0 10px}
   html body.user-management-page .um-act-seg .um-act-btn span{
     position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
   }
 }
-@media (min-width:1470px) and (max-width:1679px){
-  html body.user-management-page .user-main-table.um-has-login-as{--um-act-w:144px}
-  html body.user-management-page .user-main-table.um-has-login-as .um-act-seg .um-act-btn{padding:0 10px}
-  html body.user-management-page .user-main-table.um-has-login-as .um-act-seg .um-act-btn span{
-    position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
-  }
+
+/* The ⋯ menu (member-management.js openMemberMenu): appended to body, position:fixed under the button, so the table's
+   overflow never clips it. Set Inactive in red, Set Active in green, Login As in charcoal. */
+.um-act-menu{
+  position:fixed;z-index:2000;min-width:188px;padding:6px;
+  background:#FFFCF7;border:1px solid #DCC9A8;border-radius:12px;
+  box-shadow:0 16px 36px -14px rgba(107,54,12,.38),0 2px 6px rgba(107,54,12,.10);
+  display:flex;flex-direction:column;gap:2px;
 }
+.um-act-menu .um-act-menu-item{
+  appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:9px;width:100%;
+  height:36px;margin:0;padding:0 12px;border:0;border-radius:8px;background:transparent;box-shadow:none;
+  font-size:13px;font-weight:800;line-height:1;text-align:left;white-space:nowrap;cursor:pointer;color:#18191C;
+}
+.um-act-menu .um-act-menu-item i{font-size:15px;line-height:1}
+.um-act-menu .um-act-menu-item.is-deactivate{color:#B42318}
+.um-act-menu .um-act-menu-item.is-activate{color:#067647}
+.um-act-menu .um-act-menu-item:hover,.um-act-menu .um-act-menu-item:focus-visible{outline:none;background:#FFE8CC}
+.um-act-menu .um-act-menu-item.is-deactivate:hover,.um-act-menu .um-act-menu-item.is-deactivate:focus-visible{background:#FEE4E2}
+.um-act-menu .um-act-menu-item.is-activate:hover,.um-act-menu .um-act-menu-item.is-activate:focus-visible{background:#DCFAE6}
+html[data-bo-theme="dark"] .um-act-menu{background:#2A2C36;border-color:rgba(255,255,255,.14);box-shadow:0 16px 36px -14px rgba(0,0,0,.6)}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item{color:#F5F5F4}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-deactivate{color:#F87171}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-activate{color:#6EE7B7}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item:hover,html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item:focus-visible{background:#383A46}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-deactivate:hover,html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-deactivate:focus-visible{background:rgba(248,113,113,.14)}
+html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-activate:hover,html[data-bo-theme="dark"] .um-act-menu .um-act-menu-item.is-activate:focus-visible{background:rgba(110,231,183,.12)}

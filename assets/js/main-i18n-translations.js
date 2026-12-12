@@ -7032,5 +7032,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Player-selected bank is preselected automatically. Change it only when the money was actually received by another bank.": "已自动预选玩家选择的银行。只有在钱实际进入其他银行时才需要更改。",
   "This older/ambiguous request does not contain a unique bank ID. Please select the actual receiving bank before approval.": "此旧申请/不明确的申请没有唯一的银行 ID。请在批准前选择实际收款银行。",
   "Login As": "代登录",
-  "Login As Member": "以会员身份登录"
+  "Login As Member": "以会员身份登录",
+  "More actions": "更多操作",
+  "Set Inactive": "设为停用",
+  "Set Active": "设为启用",
+  "Confirm Inactive": "确认停用",
+  "Confirm Active": "确认启用",
+  "The member will be unable to log in until set active again.": "重新启用前该会员将无法登录。",
+  "The member will be able to log in again.": "该会员将可以重新登录。"
 });

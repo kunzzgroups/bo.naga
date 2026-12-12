@@ -578,15 +578,64 @@
   }
 
   /* Row actions: one joined pill, the Transaction pages' Approve | Reject control (member-approval-actions.css
-     .bo-tx-seg), styled for this page in member-row-actions.css. Same data-* hooks as the old icon squares, so the
-     click handlers are unchanged. data-bo-ui-skip keeps bo-ui-standard.js from repainting them by their text. */
+     .bo-tx-seg), styled for this page in member-row-actions.css: View | Lock (Unlock) | ⋯. The ⋯ opens the row's
+     menu (Set Inactive / Set Active, Login As) - a fourth worded segment does not fit the 1534px table. Same data-*
+     hooks as before for View / Lock / Login As, so their click handlers are unchanged. data-bo-ui-skip keeps
+     bo-ui-standard.js from repainting the buttons by their text. */
   function memberActionSeg(id, locked){
     const btn=(cls,attrs,icon,label)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
-      + (!locked&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As') : '')
+      + btn('is-more', `data-member-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false"`, 'bi-three-dots', 'More actions')
       + `</div>`;
+  }
+  /* The account switch, separate from Lock: status 0 = INACTIVE. The backend's member login / refresh / me all
+     refuse a member whose status is 0 (checked in the deployed AuthController), and the account comes back with
+     status 1. Lock is the other switch (locked = 1); the row's status pill shows LOCKED first, so the real status
+     is read here, not from memberStatus(). */
+  function memberIsInactive(m){
+    const raw = first(m,['status','accountStatus'],1);
+    return Number(raw) === 0 || String(raw).toLowerCase()==='inactive';
+  }
+  function closeMemberMenu(){
+    const menu=document.getElementById('umActMenu');
+    if(menu) menu.remove();
+    document.querySelectorAll('.um-act-btn.is-more[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+  }
+  function openMemberMenu(btn){
+    const id=btn.dataset.memberMore;
+    const member=allMembers.find(m=>String(first(m,['id','memberId','userId'],''))===String(id));
+    if(!member) return;
+    const inactive=memberIsInactive(member);
+    const locked=memberStatus(member)==='LOCKED';
+    const item=(cls,attrs,icon,label)=>`<button type="button" role="menuitem" class="um-act-menu-item ${cls}" ${attrs} data-bo-ui-skip><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
+    const menu=document.createElement('div');
+    menu.id='umActMenu';
+    menu.className='um-act-menu';
+    menu.setAttribute('role','menu');
+    menu.innerHTML=(inactive
+        ? item('is-activate',`data-member-status="${esc(id)}" data-status="1"`,'bi-check-circle','Set Active')
+        : item('is-deactivate',`data-member-status="${esc(id)}" data-status="0"`,'bi-slash-circle','Set Inactive'))
+      + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? item('is-login-as',`data-login-as-member="${esc(id)}"`,'bi-box-arrow-in-right','Login As Member') : '');
+    document.body.appendChild(menu);
+    const r=btn.getBoundingClientRect(), mh=menu.offsetHeight, mw=menu.offsetWidth;
+    const below=r.bottom+6+mh<=window.innerHeight-8;
+    menu.style.top=Math.round(below ? r.bottom+6 : Math.max(8, r.top-6-mh))+'px';
+    menu.style.left=Math.round(Math.max(8, Math.min(r.right-mw, window.innerWidth-mw-8)))+'px';
+    btn.setAttribute('aria-expanded','true');
+    menu.querySelector('button')?.focus({preventScroll:true});
+  }
+  async function setMemberStatus(id, status){
+    const member=allMembers.find(m=>String(first(m,['id','memberId','userId'],''))===String(id));
+    const username=first(member,['username'],'this member');
+    const off=Number(status)===0;
+    const confirmed = window.BO_DIALOG && BO_DIALOG.confirm
+      ? await BO_DIALOG.confirm(`${mmTr(off?'Set Inactive':'Set Active')} ${username}? ${off?mmTr('The member will be unable to log in until set active again.'):mmTr('The member will be able to log in again.')}`, {title: off?'Confirm Inactive':'Confirm Active', confirmText: off?'Set Inactive':'Set Active'})
+      : false;
+    if(!confirmed) return;
+    try{ await api(BO_AUTH.memberUpdateUrl(id),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({status:off?0:1})}); loadMembers(); }
+    catch(err){ alert(err.message || 'Update failed'); }
   }
   function memberStatus(m){
     if(Number(first(m,['locked','isLocked'],0)) === 1 || first(m,['lockStatus'], '').toString().toLowerCase()==='locked') return 'LOCKED';
@@ -879,8 +928,7 @@
        step, size change and filter wrote a partial total into "Total Users / All registered users"
        (measured before: the tiles were the slice's counts while the caption promised all). */
     renderTableHead();
-    /* A third pill segment (Login As) needs a wider ACTION column (member-row-actions.css). */
-    table.closest('table')?.classList.toggle('um-has-login-as', rows.some(m=>memberStatus(m)!=='LOCKED') && !!window.BO_LOGIN_AS?.allowed("member_login_as"));
+    closeMemberMenu();
     if(!rows.length){
       table.innerHTML='<tr><td colspan="'+visibleColCount()+'">No member found.</td></tr>';
       if(cards) cards.innerHTML='<div class="member-card"><h3>No member found</h3><div class="meta">Try another search filter.</div></div>';
@@ -898,7 +946,7 @@
         ${cell('name', memberNameCell(m), 'member-name-cell')}
         ${cell('mobile', esc(first(m,['mobile','phone','mobileNo'], '-')))}
         ${cell('mainWallet', money(first(m,['mainWalletBalance','mainBalance','balance'],0)), 'money-strong')}
-        ${cell('status', `<small class="status-pill ${locked?'off':''}">${esc(status)}</small>`)}
+        ${cell('status', `<small class="status-pill ${status!=='ACTIVE'?'off':''}">${esc(status)}</small>`)}
         ${cell('webStatus', webStatusCell(m), 'member-web-status-cell')}
         ${cell('vipLevel', esc(first(m,['vipLevelName'], 'VIP '+first(m,['vipLevel'],0))))}
         ${cell('lastLogin', dtCell(first(m,['lastLoginAt','lastLogin','last_login_at'], '')))}
@@ -943,6 +991,7 @@
           <div class="d-grid gap-2 mt-3">
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
+            <button class="clean-btn w-100" data-member-status="${esc(id)}" data-status="${memberIsInactive(m)?1:0}">${memberIsInactive(m)?'Set Active':'Set Inactive'}</button>
             ${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}
           </div>
         </div>`;
@@ -1382,8 +1431,27 @@
     document.getElementById('memberFilterResetBtn')?.addEventListener('click', resetSearch);
   }
 
+  /* Row menu (⋯): one menu at a time, closed by an outside click, Escape, scrolling or a resize. */
+  listen(document,'click',e=>{
+    const more=e.target.closest('[data-member-more]');
+    if(more){
+      const wasOpen=more.getAttribute('aria-expanded')==='true';
+      closeMemberMenu();
+      if(!wasOpen) openMemberMenu(more);
+      return;
+    }
+    const st=e.target.closest('[data-member-status]');
+    if(st){ closeMemberMenu(); setMemberStatus(st.dataset.memberStatus, st.dataset.status); return; }
+    if(!e.target.closest('#umActMenu')) closeMemberMenu();
+  });
+  listen(document,'keydown',e=>{ if(e.key==='Escape') closeMemberMenu(); });
+  listen(window,'resize',closeMemberMenu);
+  listen(window,'scroll',closeMemberMenu,true);
+  unbinds.push(closeMemberMenu);
+
   listen(document,'click',async e=>{
     const loginAs=e.target.closest('[data-login-as-member]');
+    if(loginAs) closeMemberMenu();
     if(loginAs){window.BO_LOGIN_AS?.begin('member',loginAs.dataset.loginAsMember);return;}
     const wb=e.target.closest('[data-member-wallet]');
     if(wb){
