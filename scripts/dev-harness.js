@@ -171,7 +171,7 @@ window.fetch=function(url,opt){
     data={content:wal,totalElements:wal.length};
   }
   else if(/admin\\/member\\/list/.test(u)){
-    var mls=[];for(var mi=1;mi<=30;mi++)mls.push({id:100+mi,memberId:100+mi,username:['0123456789','testboo','abc123'][mi%3]+mi,fullName:'Member '+mi,mobile:'01'+String(10000000+mi*37),referrerCode:'AG'+(mi%4),status:mi%5?'ACTIVE':'LOCKED',locked:mi%7===0,agentName:'Agent '+(mi%4),bankName:['Maybank','CIMB','RHB'][mi%3],createdAt:'2026-0'+(1+mi%9)+'-1'+(mi%9)});mls.push({id:15,memberId:15,username:'testboo',fullName:'Test Member 15',mobile:'0100000015',status:'ACTIVE',vipLevel:3,vipLevelName:'VIP 3',bankName:'Maybank',createdAt:'2026-01-15'});
+    var mls=[];for(var mi=1;mi<=30;mi++)mls.push({id:100+mi,memberId:100+mi,username:['0123456789','testboo','abc123'][mi%3]+mi,fullName:'Member '+mi,mobile:'01'+String(10000000+mi*37),referrerCode:'AG'+(mi%4),status:mi===28||mi===29?0:(mi===27?2:(mi%5?'ACTIVE':'LOCKED')),locked:mi%7===0,agentName:'Agent '+(mi%4),bankName:['Maybank','CIMB','RHB'][mi%3],createdAt:'2026-0'+(1+mi%9)+'-1'+(mi%9)});mls.push({id:15,memberId:15,username:'testboo',fullName:'Test Member 15',mobile:'0100000015',status:'ACTIVE',vipLevel:3,vipLevelName:'VIP 3',bankName:'Maybank',createdAt:'2026-01-15'});
     data=mls;
   }
   else if(/main\\/admin-audit/.test(u)){

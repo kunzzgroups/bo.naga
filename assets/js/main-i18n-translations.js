@@ -7039,5 +7039,13 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Confirm Inactive": "确认停用",
   "Confirm Active": "确认启用",
   "The member will be unable to log in until set active again.": "重新启用前该会员将无法登录。",
-  "The member will be able to log in again.": "该会员将可以重新登录。"
+  "The member will be able to log in again.": "该会员将可以重新登录。",
+  "Confirm Delete": "确认删除",
+  "The member is removed from this list and cannot log in. Their deposits, withdrawals, wallet and bet records are kept.": "该会员将从列表中移除且无法登录。其存款、提款、钱包和投注记录都会保留。",
+  "Click to set inactive": "点击设为停用",
+  "Click to set active": "点击设为启用",
+  "Select for delete": "选择以删除",
+  "Set the member inactive before deleting": "请先将会员设为停用再删除",
+  "They are removed from this list and cannot log in. Their deposits, withdrawals, wallet and bet records are kept.": "这些会员将从列表中移除且无法登录。其存款、提款、钱包和投注记录都会保留。",
+  "Some members were not deleted:": "部分会员未能删除："
 });

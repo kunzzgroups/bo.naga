@@ -578,17 +578,26 @@
   }
 
   /* Row actions: one joined pill, the Transaction pages' Approve | Reject control (member-approval-actions.css
-     .bo-tx-seg), styled for this page in member-row-actions.css: View | Lock (Unlock) | ⋯. The ⋯ opens the row's
-     menu (Set Inactive / Set Active, Login As) - a fourth worded segment does not fit the 1534px table. Same data-*
-     hooks as before for View / Lock / Login As, so their click handlers are unchanged. data-bo-ui-skip keeps
+     .bo-tx-seg), styled for this page in member-row-actions.css: View | Lock (Unlock), plus a Login As icon segment
+     for admins allowed to use it. Active/Inactive is the status pill itself (memberStatusCell); Delete is the
+     toolbar's bulk button. Same data-* hooks as before, so the click handlers are unchanged. data-bo-ui-skip keeps
      bo-ui-standard.js from repainting the buttons by their text. */
-  function memberActionSeg(id, locked){
+  function memberActionSeg(id, locked, inactive){
     const btn=(cls,attrs,icon,label)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
-      + btn('is-more', `data-member-more="${esc(id)}" aria-haspopup="menu" aria-expanded="false"`, 'bi-three-dots', 'More actions')
+      + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
       + `</div>`;
+  }
+  /* The STATUS cell is the Active / Inactive switch (owner: click the pill to make the member inactive). LOCKED
+     (and DELETED) stay plain text - Lock has its own button. */
+  function memberStatusCell(m, id){
+    const status=memberStatus(m);
+    if(status!=='ACTIVE' && status!=='INACTIVE') return `<small class="status-pill off">${esc(status)}</small>`;
+    const toInactive=status==='ACTIVE';
+    const label=mmTr(toInactive?'Click to set inactive':'Click to set active');
+    return `<button type="button" class="status-pill um-status-toggle ${toInactive?'':'off'}" data-member-status="${esc(id)}" data-status="${toInactive?0:1}" data-bo-ui-skip title="${esc(label)}" aria-label="${esc(status+' - '+label)}">${esc(status)}<i class="bi bi-arrow-left-right" aria-hidden="true"></i></button>`;
   }
   /* The account switch, separate from Lock: status 0 = INACTIVE. The backend's member login / refresh / me all
      refuse a member whose status is 0 (checked in the deployed AuthController), and the account comes back with
@@ -598,46 +607,31 @@
     const raw = first(m,['status','accountStatus'],1);
     return Number(raw) === 0 || String(raw).toLowerCase()==='inactive';
   }
-  function closeMemberMenu(){
-    const menu=document.getElementById('umActMenu');
-    if(menu) menu.remove();
-    document.querySelectorAll('.um-act-btn.is-more[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
-  }
-  function openMemberMenu(btn){
-    const id=btn.dataset.memberMore;
-    const member=allMembers.find(m=>String(first(m,['id','memberId','userId'],''))===String(id));
-    if(!member) return;
-    const inactive=memberIsInactive(member);
-    const locked=memberStatus(member)==='LOCKED';
-    const item=(cls,attrs,icon,label)=>`<button type="button" role="menuitem" class="um-act-menu-item ${cls}" ${attrs} data-bo-ui-skip><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
-    const menu=document.createElement('div');
-    menu.id='umActMenu';
-    menu.className='um-act-menu';
-    menu.setAttribute('role','menu');
-    menu.innerHTML=(inactive
-        ? item('is-activate',`data-member-status="${esc(id)}" data-status="1"`,'bi-check-circle','Set Active')
-        : item('is-deactivate',`data-member-status="${esc(id)}" data-status="0"`,'bi-slash-circle','Set Inactive'))
-      + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? item('is-login-as',`data-login-as-member="${esc(id)}"`,'bi-box-arrow-in-right','Login As Member') : '');
-    document.body.appendChild(menu);
-    const r=btn.getBoundingClientRect(), mh=menu.offsetHeight, mw=menu.offsetWidth;
-    const below=r.bottom+6+mh<=window.innerHeight-8;
-    menu.style.top=Math.round(below ? r.bottom+6 : Math.max(8, r.top-6-mh))+'px';
-    menu.style.left=Math.round(Math.max(8, Math.min(r.right-mw, window.innerWidth-mw-8)))+'px';
-    btn.setAttribute('aria-expanded','true');
-    menu.querySelector('button')?.focus({preventScroll:true});
+  /* "Delete" (owner's pick: hide, keep the records): status 2. The backend has no member-delete endpoint; its update
+     stores the status it is sent, and member login only admits status 1, so a deleted member cannot log in. Every
+     deposit, withdrawal, wallet and bet record stays. This page leaves status-2 members out of the list and the
+     user counts (Total Deposit still counts their money - it was real). Offered only for an Inactive member. */
+  function memberIsDeleted(m){
+    const raw = first(m,['status','accountStatus'],1);
+    return Number(raw) === 2 || String(raw).toLowerCase()==='deleted';
   }
   async function setMemberStatus(id, status){
     const member=allMembers.find(m=>String(first(m,['id','memberId','userId'],''))===String(id));
     const username=first(member,['username'],'this member');
-    const off=Number(status)===0;
+    const target=Number(status);
+    const off=target===0;
+    const copy = target===2
+      ? {msg:`${mmTr('Delete')} ${username}? ${mmTr('The member is removed from this list and cannot log in. Their deposits, withdrawals, wallet and bet records are kept.')}`, title:'Confirm Delete', ok:'Delete'}
+      : {msg:`${mmTr(off?'Set Inactive':'Set Active')} ${username}? ${off?mmTr('The member will be unable to log in until set active again.'):mmTr('The member will be able to log in again.')}`, title:off?'Confirm Inactive':'Confirm Active', ok:off?'Set Inactive':'Set Active'};
     const confirmed = window.BO_DIALOG && BO_DIALOG.confirm
-      ? await BO_DIALOG.confirm(`${mmTr(off?'Set Inactive':'Set Active')} ${username}? ${off?mmTr('The member will be unable to log in until set active again.'):mmTr('The member will be able to log in again.')}`, {title: off?'Confirm Inactive':'Confirm Active', confirmText: off?'Set Inactive':'Set Active'})
+      ? await BO_DIALOG.confirm(copy.msg, {title: copy.title, confirmText: copy.ok})
       : false;
     if(!confirmed) return;
-    try{ await api(BO_AUTH.memberUpdateUrl(id),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({status:off?0:1})}); loadMembers(); }
+    try{ await api(BO_AUTH.memberUpdateUrl(id),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({status:target===2?2:(off?0:1)})}); loadMembers(); }
     catch(err){ alert(err.message || 'Update failed'); }
   }
   function memberStatus(m){
+    if(memberIsDeleted(m)) return 'DELETED';
     if(Number(first(m,['locked','isLocked'],0)) === 1 || first(m,['lockStatus'], '').toString().toLowerCase()==='locked') return 'LOCKED';
     const raw = first(m,['status','accountStatus'],1);
     if(Number(raw) === 0 || String(raw).toLowerCase()==='inactive') return 'INACTIVE';
@@ -687,7 +681,7 @@
   }
 
   function updateStats(rows){
-    const total = rows.length;
+    const total = rows.filter(m=>!memberIsDeleted(m)).length;
     const active = rows.filter(m=>memberStatus(m)==='ACTIVE').length;
     const onlineToday = rows.filter(m=>m && m.online === true).length;
     const totalDeposit = rows.reduce((s,m)=>s+num(first(m,MONEY_KEYS.deposit,0)),0);
@@ -699,6 +693,7 @@
   function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
   function memberMatches(m){
+    if(memberIsDeleted(m)) return false;
     const q = val('memberSearchQ');
     const status = val('memberSearchStatus');
     const lock = val('memberSearchLock');
@@ -725,7 +720,9 @@
     return true;
   }
 
-  function isColVisible(key){ return visibleMemberColumns.has(key); }
+  /* Tick boxes + Delete only where deleting makes sense (owner): status filter All or Inactive. */
+  function memberDeleteMode(){ const v=val('memberSearchStatus'); return v==='' || v==='inactive'; }
+  function isColVisible(key){ return key==='select' ? (visibleMemberColumns.has(key) && memberDeleteMode()) : visibleMemberColumns.has(key); }
   function cell(key, html, cls=''){ return isColVisible(key) ? `<td data-col="${esc(key)}"${cls ? ' class="'+cls+'"' : ''}>${html}</td>` : ''; }
   function renderTableHead(){
     const head = document.querySelector('.user-main-table thead tr');
@@ -928,7 +925,7 @@
        step, size change and filter wrote a partial total into "Total Users / All registered users"
        (measured before: the tiles were the slice's counts while the caption promised all). */
     renderTableHead();
-    closeMemberMenu();
+    syncMemberDeleteUi();
     if(!rows.length){
       table.innerHTML='<tr><td colspan="'+visibleColCount()+'">No member found.</td></tr>';
       if(cards) cards.innerHTML='<div class="member-card"><h3>No member found</h3><div class="meta">Try another search filter.</div></div>';
@@ -940,19 +937,21 @@
       const locked = status === 'LOCKED';
       const id = first(m,['id','memberId','userId'], '');
       return `<tr>
-        ${cell('select', `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}>`, 'member-select-col')}
+        ${cell('select', memberIsInactive(m)
+          ? `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''} aria-label="${esc(mmTr('Select for delete'))}">`
+          : `<input class="member-row-select" type="checkbox" disabled title="${esc(mmTr('Set the member inactive before deleting'))}" aria-label="${esc(mmTr('Set the member inactive before deleting'))}">`, 'member-select-col')}
         ${cell('no', ((memberCurrentPage-1)*memberPageSize)+idx+1, 'col-no')}
         ${cell('registerDate', dtCell(first(m,['createdAt','registerDate','created_at'], '')))}
         ${cell('name', memberNameCell(m), 'member-name-cell')}
         ${cell('mobile', esc(first(m,['mobile','phone','mobileNo'], '-')))}
         ${cell('mainWallet', money(first(m,['mainWalletBalance','mainBalance','balance'],0)), 'money-strong')}
-        ${cell('status', `<small class="status-pill ${status!=='ACTIVE'?'off':''}">${esc(status)}</small>`)}
+        ${cell('status', memberStatusCell(m, id))}
         ${cell('webStatus', webStatusCell(m), 'member-web-status-cell')}
         ${cell('vipLevel', esc(first(m,['vipLevelName'], 'VIP '+first(m,['vipLevel'],0))))}
         ${cell('lastLogin', dtCell(first(m,['lastLoginAt','lastLogin','last_login_at'], '')))}
         ${cell('kycStatus', esc(first(m,['kycStatus'],'UNVERIFIED')))}
         ${cell('remark', first(m,['adminRemark'],'') ? `<span class="member-remark-pill" title="${esc(first(m,['adminRemark'],''))}"><i class="bi bi-chat-left-text-fill"></i><span>${esc(first(m,['adminRemark'],''))}</span></span>` : '<span class="member-remark-empty">—</span>', 'member-remark-cell')}
-        ${cell('action', memberActionSeg(id, locked))}
+        ${cell('action', memberActionSeg(id, locked, memberIsInactive(m)))}
         ${cell('registerSource', `<b>${esc(first(m,['registrationDomain','registerDomain'],'-'))}</b><br><small>${esc(first(m,['registrationIp','registerIp'],'-'))}</small>`)}
         ${cell('referCode', esc(first(m,['referrerCode','referralCode'],'-')))}
         ${cell('bankAccount', esc(first(m,['bankAccount','bankAccountNumber','bankAccountNo','accountNo'], '-')))}
@@ -975,7 +974,7 @@
         const locked = status === 'LOCKED';
         const id = first(m,['id','memberId','userId'], '');
         return `<div class="member-card">
-          <div class="member-card-head"><label><input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}> <h3 style="display:inline">${esc(first(m,['fullName','name','displayName'], '-'))}</h3></label><span class="status-pill ${locked?'off':''}">${esc(status)}</span></div>
+          <div class="member-card-head"><label>${memberDeleteMode()&&memberIsInactive(m)?`<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}> `:''}<h3 style="display:inline">${esc(first(m,['fullName','name','displayName'], '-'))}</h3></label><span class="status-pill ${locked?'off':''}">${esc(status)}</span></div>
           <div class="meta">${esc(mmTr('Username'))}: ${esc(first(m,['username'], '-'))} • ${esc(mmTr('Mobile'))}: ${esc(first(m,['mobile','phone','mobileNo'], '-'))}</div>
           ${first(m,['adminRemark'],'') ? `<div class="member-card-remark"><i class="bi bi-chat-left-text-fill me-1"></i>${esc(first(m,['adminRemark'],''))}</div>` : ''}
           <div class="meta">${esc(mmTr('Registered'))}: ${esc(dtParts(first(m,['createdAt','registerDate','created_at'], '')).day)}</div>
@@ -992,6 +991,7 @@
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
             <button class="clean-btn w-100" data-member-status="${esc(id)}" data-status="${memberIsInactive(m)?1:0}">${memberIsInactive(m)?'Set Active':'Set Inactive'}</button>
+            ${memberIsInactive(m)?`<button class="clean-btn danger w-100" data-member-status="${esc(id)}" data-status="2">Delete</button>`:''}
             ${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}
           </div>
         </div>`;
@@ -1254,14 +1254,43 @@
   function selectedBulkMembers(){
     return allMembers.filter(m=>bulkSelectedMemberIds.has(String(first(m,['id','memberId','userId'],''))));
   }
+  /* Toolbar Delete: shown in delete mode (All / Inactive filter), counts the ticked members, disabled at 0. */
+  function syncMemberDeleteUi(){
+    const btn=document.getElementById('memberDeleteBtn');
+    if(!memberDeleteMode() && bulkSelectedMemberIds.size) bulkSelectedMemberIds.clear();
+    if(!btn) return;
+    btn.hidden=!memberDeleteMode();
+    btn.disabled=bulkSelectedMemberIds.size===0;
+    const n=document.getElementById('memberDeleteCount'); if(n) n.textContent=String(bulkSelectedMemberIds.size);
+  }
+  async function deleteSelectedMembers(){
+    const targets=allMembers.filter(m=>bulkSelectedMemberIds.has(String(first(m,['id','memberId','userId'],''))) && memberIsInactive(m));
+    if(!targets.length) return;
+    const names=targets.slice(0,5).map(m=>first(m,['username'],'')).filter(Boolean).join(', ')+(targets.length>5?' …':'');
+    const confirmed = window.BO_DIALOG && BO_DIALOG.confirm
+      ? await BO_DIALOG.confirm(`${mmTr('Delete')} ${targets.length} ${mmTr(targets.length===1?'member':'members')}? (${names}) ${mmTr('They are removed from this list and cannot log in. Their deposits, withdrawals, wallet and bet records are kept.')}`, {title:'Confirm Delete', confirmText:'Delete'})
+      : false;
+    if(!confirmed) return;
+    const btn=document.getElementById('memberDeleteBtn'); if(btn) btn.disabled=true;
+    const failed=[];
+    for(const m of targets){
+      const id=first(m,['id','memberId','userId'],'');
+      try{ await api(BO_AUTH.memberUpdateUrl(id),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({status:2})}); bulkSelectedMemberIds.delete(String(id)); }
+      catch(err){ failed.push(first(m,['username'],id)+': '+(err.message||'failed')); }
+    }
+    if(failed.length) alert(mmTr('Some members were not deleted:')+'\n'+failed.join('\n'));
+    syncMemberDeleteUi();
+    loadMembers();
+  }
   function updateBulkSelectionUi(){
+    syncMemberDeleteUi();
     const count=bulkSelectedMemberIds.size;
     const btn=document.getElementById('bulkWalletAdjustBtn'); if(btn) btn.disabled=count===0;
     const bonusBtn=document.getElementById('bulkBonusAdjustBtn'); if(bonusBtn) bonusBtn.disabled=count===0;
     const badge=document.getElementById('bulkSelectedBadge'); if(badge) badge.textContent=String(count);
     document.querySelectorAll('[data-member-select]').forEach(el=>{el.checked=bulkSelectedMemberIds.has(String(el.dataset.memberSelect));});
     const pageBox=document.getElementById('memberSelectPage');
-    const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
+    const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
     if(pageBox){const selected=visibleIds.filter(id=>bulkSelectedMemberIds.has(id)).length;pageBox.checked=visibleIds.length>0&&selected===visibleIds.length;pageBox.indeterminate=selected>0&&selected<visibleIds.length;}
   }
   function bulkStatus(msg,type){const el=document.getElementById('bulkWalletStatus');if(el){el.textContent=msg||'';el.className='upload-status'+(type?' '+type:'');}}
@@ -1348,7 +1377,7 @@
     listen(document,'change',e=>{
       if(e.target.id==='memberSelectPage'){
         const shouldSelect=Boolean(e.target.checked);
-        const ids=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize,memberCurrentPage*memberPageSize).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
+        const ids=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize,memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
         ids.forEach(id=>shouldSelect?bulkSelectedMemberIds.add(id):bulkSelectedMemberIds.delete(id));
         document.querySelectorAll('[data-member-select]').forEach(el=>{if(ids.includes(String(el.dataset.memberSelect)))el.checked=shouldSelect;});
         updateBulkSelectionUi();
@@ -1431,27 +1460,16 @@
     document.getElementById('memberFilterResetBtn')?.addEventListener('click', resetSearch);
   }
 
-  /* Row menu (⋯): one menu at a time, closed by an outside click, Escape, scrolling or a resize. */
+  /* Status pill (Active <-> Inactive) and the mobile cards' Set Active / Set Inactive / Delete buttons. */
   listen(document,'click',e=>{
-    const more=e.target.closest('[data-member-more]');
-    if(more){
-      const wasOpen=more.getAttribute('aria-expanded')==='true';
-      closeMemberMenu();
-      if(!wasOpen) openMemberMenu(more);
-      return;
-    }
     const st=e.target.closest('[data-member-status]');
-    if(st){ closeMemberMenu(); setMemberStatus(st.dataset.memberStatus, st.dataset.status); return; }
-    if(!e.target.closest('#umActMenu')) closeMemberMenu();
+    if(st){ e.preventDefault(); e.stopPropagation(); setMemberStatus(st.dataset.memberStatus, st.dataset.status); }
   });
-  listen(document,'keydown',e=>{ if(e.key==='Escape') closeMemberMenu(); });
-  listen(window,'resize',closeMemberMenu);
-  listen(window,'scroll',closeMemberMenu,true);
-  unbinds.push(closeMemberMenu);
+  document.getElementById('memberDeleteBtn')?.addEventListener('click', deleteSelectedMembers);
 
   listen(document,'click',async e=>{
     const loginAs=e.target.closest('[data-login-as-member]');
-    if(loginAs) closeMemberMenu();
+
     if(loginAs){window.BO_LOGIN_AS?.begin('member',loginAs.dataset.loginAsMember);return;}
     const wb=e.target.closest('[data-member-wallet]');
     if(wb){
