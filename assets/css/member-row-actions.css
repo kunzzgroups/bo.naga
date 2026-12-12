@@ -119,3 +119,7 @@ html body.user-management-page .user-main-table .member-row-select:disabled{opac
 /* The bulk Delete lives at the end of the footer's "Show N entries" control (the filter row has no room at 1534px:
    its search box is already at its 190px minimum). Inside the label so the footer keeps its three grid cells. */
 html body.user-management-page #memberPaginationWrap .entries-control #memberDeleteBtn{height:36px;margin-left:12px;padding:0 12px;gap:6px;display:inline-flex;align-items:center;border-radius:8px;font-size:13px;font-weight:800}
+
+/* No inactive member on the page (member-management.js updateBulkSelectionUi): hide the tick-box column entirely. */
+html body.user-management-page .user-main-table.um-no-select :is(th,td,col)[data-col="select"],
+html body.user-management-page .user-main-table.um-no-select :is(th,td).member-select-col{display:none!important}

@@ -1292,7 +1292,9 @@
     document.querySelectorAll('[data-member-select]').forEach(el=>{el.checked=bulkSelectedMemberIds.has(String(el.dataset.memberSelect));});
     const pageBox=document.getElementById('memberSelectPage');
     const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
-    if(pageBox) pageBox.style.visibility=document.querySelector('.user-main-table tbody [data-member-select]')?'':'hidden';
+    /* No tickable (inactive) row on this page: drop the whole select column so the other columns spread evenly. */
+    const umTable=document.querySelector('.user-main-table');
+    if(umTable) umTable.classList.toggle('um-no-select', !umTable.querySelector('tbody [data-member-select]'));
     if(pageBox){const selected=visibleIds.filter(id=>bulkSelectedMemberIds.has(id)).length;pageBox.checked=visibleIds.length>0&&selected===visibleIds.length;pageBox.indeterminate=selected>0&&selected<visibleIds.length;}
   }
   function bulkStatus(msg,type){const el=document.getElementById('bulkWalletStatus');if(el){el.textContent=msg||'';el.className='upload-status'+(type?' '+type:'');}}
