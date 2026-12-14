@@ -275,9 +275,9 @@
       shrinkAutofitIfOverflow();
       return;
     }
-    /* After settle: stretch any leftover (incl. gap ≥ one row when no more rows will load). */
-    if (gap < 2) return;
-    if (!autofitSettled && gap >= rowH) return;
+    /* Stretch only a leftover smaller than one row. With room for another row (fewer rows than
+       the panel holds), rows keep their natural height and the space stays below the table. */
+    if (gap < 2 || gap >= rowH) return;
     const base = Math.floor(avail / rows.length);
     let rem = avail - (base * rows.length);
     if (base <= 0) return;
