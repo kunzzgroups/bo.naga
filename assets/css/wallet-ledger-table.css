@@ -43,3 +43,19 @@ html body.wallet-ledger-page .wl-ref .wl-copy.is-copied{background:#16A34A;borde
 html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);color:#A8A29E}
 html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy:hover{background:#D97706;border-color:#D97706;color:#fff}
 html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy.is-copied{background:#16A34A;border-color:#16A34A;color:#fff}
+
+/* Related ID hover bubble (built by wallet-ledger.js on <body>, fixed-positioned above the cell) */
+.wl-ref-tip{
+  position:fixed;z-index:3000;max-width:min(420px,calc(100vw - 16px));padding:7px 10px;border-radius:8px;
+  background:#18191C;color:#FFF8EB;font:600 12px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;
+  word-break:break-all;box-shadow:0 8px 24px rgba(24,25,28,.22);pointer-events:none;
+}
+.wl-ref-tip[hidden]{display:none}
+html[data-bo-theme="dark"] .wl-ref-tip{background:#F5F5F4;color:#18191C;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+html body.wallet-ledger-page .wl-ref-cell{cursor:default}
+
+/* Status: the SUCCESS / PENDING pill sat against the cell's right edge (90px column, 18px left pad).
+   112px leaves 12px on the right of the widest pill. */
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .wl-col-status{width:112px!important;min-width:112px!important}
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-body-table tbody td:last-child:not([colspan]),
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table .wl-head-cols th:last-child{padding-right:12px!important}

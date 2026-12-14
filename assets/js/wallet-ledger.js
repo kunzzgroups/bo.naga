@@ -630,7 +630,7 @@
         <td>${esc(r.createdBy || r.adjustedBy || '-')}</td>
         <td>${esc(r.approvedBy || r.reviewedBy || '-')}</td>
         <td class="detail-cell" title="${esc(r.reasonCode || r.reason || '-')}"><div class="detail-clamp" data-i18n-code>${esc(r.reasonCode || r.reason || '-')}</div></td>
-        <td class="detail-cell wl-ref-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}" data-sort-value="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '')}"><div class="wl-ref"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div>${(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId) ? `<button type="button" class="wl-copy" data-bo-ui-skip data-wl-copy="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId)}" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button>` : ''}</div></td>
+        <td class="detail-cell wl-ref-cell" data-full="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}" data-sort-value="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '')}"><div class="wl-ref"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div>${(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId) ? `<button type="button" class="wl-copy" data-bo-ui-skip data-wl-copy="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId)}" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button>` : ''}</div></td>
         <td class="detail-cell" title="${esc(r.remark || '-')}"><div class="detail-clamp">${esc(r.remark || '-')}</div></td>
         <td><span class="status-pill ${statusCls}" data-i18n-code>${esc(status)}</span></td>
       </tr>`;
@@ -698,6 +698,37 @@
     const on=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
     window.__boWalletLedgerUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
     initTypeMulti(on);
+    /* Related ID hover: the full value in a floating bubble (the cell clips, so the bubble lives on <body>,
+       one node reused; removed when the page is left). */
+    (function(){
+      const body=document.getElementById('walletLedgerBody');
+      if(!body) return;
+      document.querySelectorAll('.wl-ref-tip').forEach(n=>n.remove());
+      const tip=document.createElement('div');
+      tip.className='wl-ref-tip';
+      tip.setAttribute('role','tooltip');
+      tip.hidden=true;
+      document.body.appendChild(tip);
+      unbinds.push(()=>tip.remove());
+      let cur=null;
+      const hide=()=>{ tip.hidden=true; cur=null; };
+      const show=(cell)=>{
+        const v=(cell.querySelector('.detail-clamp')?.textContent||'').trim();
+        if(!v||v==='-'){ hide(); return; }
+        cur=cell;
+        tip.textContent=v;
+        tip.hidden=false;
+        const r=cell.getBoundingClientRect(), t=tip.getBoundingClientRect();
+        const left=Math.max(8, Math.min(window.innerWidth-t.width-8, r.left+r.width/2-t.width/2));
+        let top=r.top-t.height-8;
+        if(top<8) top=r.bottom+8;
+        tip.style.left=Math.round(left)+'px';
+        tip.style.top=Math.round(top)+'px';
+      };
+      body.addEventListener('mouseover', e=>{ const c=e.target.closest('.wl-ref-cell'); if(c&&c!==cur) show(c); });
+      body.addEventListener('mouseout', e=>{ const c=e.target.closest('.wl-ref-cell'); if(c&&!c.contains(e.relatedTarget)) hide(); });
+      on(window,'scroll',hide,true);
+    })();
     /* Related ID copy button (one delegated listener on the tbody, which a swap replaces with the frame). */
     document.getElementById('walletLedgerBody')?.addEventListener('click', e=>{
       const b=e.target.closest('[data-wl-copy]');
