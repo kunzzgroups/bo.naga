@@ -1,0 +1,31 @@
+/* Promotion Report table (promotion-report.html): owner's Option A ("清爽账本")
+   Code as a cream capsule, counts right-aligned with zero grey, Repeated Claims with its share of Claims as a chip,
+   Payouts amber, promotions with no claims in the range dimmed, a Total row over the whole range, column lines.
+   promotion-report-fit.css still owns the geometry (it drops Repeated Claims below 1440 and caps Promotion). */
+
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table :is(tbody,tfoot) td:not(:last-child):not([colspan="6"]){border-right:1px solid #F0E4D0!important}
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table thead th:nth-child(n+3),
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table :is(tbody,tfoot) td.pr-r{text-align:right!important;font-variant-numeric:tabular-nums}
+
+html body.promotion-report-page table.pr-table .pr-nm{font-weight:800}
+html body.promotion-report-page table.pr-table .pr-code{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;font:800 11px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+html body.promotion-report-page table.pr-table .pr-zero{color:#A8A29E;font-weight:500}
+html body.promotion-report-page table.pr-table .pr-pay{color:#B45309;font-weight:900}
+html body.promotion-report-page table.pr-table .pr-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin-left:6px;border-radius:999px;background:#FEF3C7;color:#B45309;font-size:11px;font-weight:800}
+/* no claims in this range: the row steps back */
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table tbody tr.pr-idle td{color:#78716C!important}
+html body.promotion-report-page table.pr-table tr.pr-idle .pr-nm{font-weight:600}
+html body.promotion-report-page table.pr-table tr.pr-idle .pr-code{opacity:.7}
+
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table tfoot.pr-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;padding-top:10px!important;padding-bottom:10px!important}
+html:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table tfoot.pr-totals[hidden]{display:none!important}
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table :is(tbody,tfoot) td:not(:last-child):not([colspan="6"]){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"] body.promotion-report-page table.pr-table .pr-code{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.promotion-report-page table.pr-table .pr-zero{color:#78716C}
+html[data-bo-theme="dark"] body.promotion-report-page table.pr-table .pr-pay{color:#FBBF24}
+html[data-bo-theme="dark"] body.promotion-report-page table.pr-table .pr-chip{background:rgba(245,158,11,.18);color:#FBBF24}
+html[data-bo-theme="dark"]:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table tbody tr.pr-idle td{color:#A8A29E!important}
+html[data-bo-theme="dark"]:not(#bo-prt-a):not(#bo-prt-b):not(#bo-prt-c):not(#bo-prt-e) body.promotion-report-page:not(#bo-prt-d) table.pr-table tfoot.pr-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.16)!important}

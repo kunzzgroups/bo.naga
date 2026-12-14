@@ -211,6 +211,32 @@
     }
     return textCell(v);
   }
+  /* Promotion Report, owner's Option A ("清爽账本"): code as a cream capsule, counts right-aligned with zero grey,
+     Repeated Claims with its share of Claims as a chip, Payouts in amber, promotions with no claims in the range
+     dimmed, and a Total row over every row of the range (allRows, not the page on screen). */
+  const PR_IS=window.OP_REPORT_KIND==='promotion-report';
+  const prNum=v=>Number(v||0)||0;
+  const prCount=v=>prNum(v)?`<b>${prNum(v).toLocaleString()}</b>`:'<span class="pr-zero">0</span>';
+  const prMoney=v=>prNum(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  function prRow(x){
+    const c=prNum(x.claimCount),rp=prNum(x.repeatedClaimCount),pay=prNum(x.payoutAmount),code=String(x.promotionCode??'').trim(),nm=String(x.name??'').trim();
+    return `<tr class="${c?'':'pr-idle'}"><td><span class="pr-nm" title="${esc(nm)}">${nm?esc(nm):emptyCell()}</span></td>`
+      +`<td>${code?`<span class="pr-code">${esc(code)}</span>`:emptyCell()}</td>`
+      +`<td class="pr-r">${prCount(c)}</td><td class="pr-r">${prCount(x.uniqueClaimers)}</td>`
+      +`<td class="pr-r" data-sort-value="${rp}">${prCount(rp)}${rp&&c?`<span class="pr-chip">${Math.round(rp/c*100)}%</span>`:''}</td>`
+      +`<td class="pr-r" data-sort-value="${pay}">${pay?`<span class="pr-pay">${prMoney(pay)}</span>`:`<span class="pr-zero">${prMoney(0)}</span>`}</td></tr>`;
+  }
+  function prTotals(){
+    if(!PR_IS||!bodyEl)return;
+    /* six cells, no colspan: promotion-report-fit.css hides td:nth-child(5) below 1440, and that must stay Repeated */
+    const table=bodyEl.closest('table');if(!table)return;
+    let f=table.querySelector('tfoot#prTotals');
+    if(!f){f=document.createElement('tfoot');f.id='prTotals';f.className='pr-totals';table.appendChild(f);}
+    if(!allRows.length){f.hidden=true;f.innerHTML='';return;}
+    const sum=k=>allRows.reduce((a,r)=>a+prNum(r[k]),0),act=allRows.filter(r=>prNum(r.claimCount)).length;
+    f.innerHTML=`<tr><td><span>Total</span> · ${allRows.length.toLocaleString()} <span>promotions</span> · ${act.toLocaleString()} <span>with claims</span></td><td></td><td class="pr-r">${sum('claimCount').toLocaleString()}</td><td class="pr-r">${sum('uniqueClaimers').toLocaleString()}</td><td class="pr-r">${sum('repeatedClaimCount').toLocaleString()}</td><td class="pr-r">${prMoney(sum('payoutAmount'))}</td></tr>`;
+    f.hidden=false;
+  }
   function tdClass(key){
     if(key==='amount'||key==='beforeBalance'||key==='afterBalance')return ' class="tr-num"';
     if(key==='ledgerType')return ' class="tr-type"';
@@ -235,9 +261,13 @@
        → 16` rows, leaving 67px of empty panel). */
     const head=scrollHost.querySelector('thead');
     const headH=head?Math.ceil(head.getBoundingClientRect().height):0;
-    const avail=Math.max(0,Math.floor(scrollHost.clientHeight)-headH);
     const sample=scrollHost.querySelector('tbody tr td:not(.table-empty)');
     const rowH=sample?Math.max(36,Math.round(sample.getBoundingClientRect().height)):41;
+    /* Promotion Report's Total row (tfoot) sits in the same scroller: leave room for it, or the last line of
+       the fitted page pushes it out of view. Before the first paint it does not exist yet - count one row. */
+    const foot=PR_IS?scrollHost.querySelector('tfoot'):null;
+    const footH=PR_IS?(foot&&!foot.hidden?Math.ceil(foot.getBoundingClientRect().height):rowH+4):0;
+    const avail=Math.max(0,Math.floor(scrollHost.clientHeight)-headH-footH);
     return Math.max(5,Math.min(200,Math.floor(avail/rowH)||10));
   }
   function resolvePageSize(){
@@ -357,7 +387,7 @@
     page=Math.min(Math.max(1,page),pages);
     const start=(page-1)*size,rows=allRows.slice(start,start+size);
     if(headEl)headEl.innerHTML='<tr>'+cols.map(c=>`<th title="${esc(c[1])}">${c[1]}</th>`).join('')+'</tr>';
-    bodyEl.innerHTML=rows.length?rows.map((x,ri)=>'<tr>'+cols.map(c=>{
+    bodyEl.innerHTML=rows.length&&PR_IS?rows.map(prRow).join(''):rows.length?rows.map((x,ri)=>'<tr>'+cols.map(c=>{
       /* First column = the row's serial, not its database id: 1..N over the report, continuing
          across pages (11.. on page 2). Owner: "页面的序列号也有问题 … Transaction：ID 列改成
          1…N 行号" - and it is the `#` heading `report-table-sort.js` looks for when it renumbers
@@ -366,6 +396,7 @@
       return `<td${tdClass(c[0])}>${cellHtml(c[0],v)}</td>`;
     }).join('')+'</tr>').join(''):`<tr><td colspan="${cols.length}" class="table-empty">No records found.</td></tr>`;
     fitColumns();
+    prTotals();
     if(showingEl)showingEl.textContent=`Showing ${total?start+1:0} to ${Math.min(start+size,total)} of ${total} entries`;
     bindFloatTips();
     paintSelectLabel();
@@ -401,7 +432,8 @@
     void scrollHost.offsetHeight;
     const rows=[...bodyEl.querySelectorAll('tr')].filter(tr=>!isPlaceholderRow(tr));
     if(!rows.length)return;
-    const avail=Math.max(0,Math.floor(scrollHost.clientHeight));
+    const prFoot=PR_IS?scrollHost.querySelector('tfoot:not([hidden])'):null;   /* Promotion Report's Total row shares the scroller */
+    const avail=Math.max(0,Math.floor(scrollHost.clientHeight)-(prFoot?Math.ceil(prFoot.getBoundingClientRect().height):0));
     const natural=rows.reduce((sum,tr)=>sum+Math.ceil(tr.getBoundingClientRect().height),0);
     const rowH=Math.max(30,Math.round(natural/rows.length)||36);
     const overflow=scrollHost.scrollHeight>scrollHost.clientHeight+1||natural>avail+1;

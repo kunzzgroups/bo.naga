@@ -7090,6 +7090,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
   "Mark Paid": "标记已付",
+  "promotions": "个活动",
+  "with claims": "个有领取",
   "Avg / Claim": "平均每次",
   "Share of Total": "占总额",
   "No bonus paid in this range": "这个日期范围没有发放红利",
