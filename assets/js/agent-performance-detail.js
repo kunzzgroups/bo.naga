@@ -39,6 +39,8 @@ function card(icon,label,value){return `<div class="metric"><div class="bo-summa
    --------------------------------------------------------------------------- */
 let allRows=[],page=1,sizeLock=null,settleSteps=0;
 function isAutoSize(){const v=$('detailSize')?String($('detailSize').value):'-';return v===''||v==='-'||/^auto$/i.test(v)}
+/* The Total row (tfoot) shares the scroller: leave it room (one row's worth while it is still hidden). */
+function adFootH(wrap,rowH){const f=wrap.querySelector('tfoot');return !f?0:(f.hidden||!f.rows.length)?rowH+4:Math.ceil(f.getBoundingClientRect().height)}
 function measureFit(){
   const wrap=document.querySelector('.table-card .table-wrap');
   if(!wrap)return null;
@@ -47,7 +49,7 @@ function measureFit(){
   const cell=wrap.querySelector('tbody tr td');
   if(!cell)return null;
   const rowH=Math.max(34,Math.round(cell.getBoundingClientRect().height))||41;
-  return Math.max(5,Math.min(200,Math.floor((Math.floor(wrap.clientHeight)-headH)/rowH)||20));
+  return Math.max(5,Math.min(200,Math.floor((Math.floor(wrap.clientHeight)-headH-adFootH(wrap,rowH))/rowH)||20));
 }
 function pageSize(){
   const v=$('detailSize')?String($('detailSize').value):'-';
@@ -83,6 +85,17 @@ function paintPager(totalPages){
   host.innerHTML=html;
 }
 function totalPagesFor(size,total){return size?Math.max(1,Math.ceil(total/size)):1}
+/* Owner's Option A (player shown by name only, no "#id"): group row Bet (RM) / Result (RM), with Date & Time, Player, Provider
+   and Game as tall head cells; the day bold over the time; Provider a cream capsule; Total Win with its multiple of the bet;
+   Player P/L a signed pill; a Total row over every bet in the range; and an empty state that offers wider ranges. */
+function adZ(v){return Number(v||0)===0}
+function adM(v){return adZ(v)?'<span class="ad-zero">0.00</span>':money(v)}
+function adSv(v){return ` data-sort-value="${Number(v||0)}"`}
+function adPL(v){const n=Number(v||0);return n?`<span class="ad-pill ${n<0?'is-neg':'is-pos'}">${n>0?'+':''}${money(n)}</span>`:'<span class="ad-zero">0.00</span>'}
+function adX(win,bet){const w=Number(win||0),b=Number(bet||0);if(!w||!b)return '';const x=w/b;return `<span class="ad-x${x>=2?' is-big':''}">${x.toFixed(x>=10?0:1)}x</span>`}
+function adRow(x){const d=dt(x.settlementAt),day=d.slice(0,10),time=d.slice(11);return `<tr><td data-sort-value="${esc(d.replace(/\D/g,''))}"><b>${esc(day)}</b>${time?`<small class="ad-time">${esc(time)}</small>`:''}</td><td><b>${esc(x.playerName||x.playerId||'-')}</b></td><td>${x.providerCode?`<span class="ad-prov">${esc(x.providerCode)}</span>`:'<span class="ad-zero">-</span>'}</td><td>${esc(x.gameName||x.gameCode||'-')}</td><td${adSv(x.totalBet)} class="ad-strong">${adM(x.totalBet)}</td><td${adSv(x.validBet)}>${adM(x.validBet)}</td><td${adSv(x.totalWin)}>${adM(x.totalWin)}${adX(x.totalWin,x.totalBet)}</td><td${adSv(x.playerPL)}>${adPL(x.playerPL)}</td></tr>`}
+function adTotals(){const f=$('detailTotals');if(!f)return;if(!allRows.length){f.hidden=true;f.innerHTML='';return}const S=k=>allRows.reduce((s,x)=>s+Number(x[k]||0),0);const players=new Set(allRows.map(x=>String(x.playerId||x.playerName||''))).size;f.innerHTML=`<tr><td colspan="4"><span>Total</span> · ${num(allRows.length)} <span>bets</span> · ${num(players)} <span>players</span></td><td>${adM(S('totalBet'))}</td><td>${adM(S('validBet'))}</td><td>${adM(S('totalWin'))}</td><td>${adPL(S('playerPL'))}</td></tr>`;f.hidden=false}
+function adEmpty(){const ymd=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};const link=(days,label)=>{const u=new URL(location.href),t=new Date(),f=new Date();f.setDate(t.getDate()-(days-1));u.searchParams.set('from',ymd(f));u.searchParams.set('to',ymd(t));return `<a class="ad-range" href="${esc(u.pathname+u.search)}" data-bo-no-spa>${label}</a>`};return `<div class="ad-empty"><i class="bi bi-dice-5" aria-hidden="true"></i><b>No betting records for this period.</b><span>This agent's players placed no bets in the selected range.</span><div class="ad-ranges">${link(1,'Today')}${link(7,'Last 7 days')}${link(30,'Last 30 days')}</div></div>`}
 function renderRows(){
   const body=$('detailRows');if(!body)return;
   const size=pageSize(),total=allRows.length,pages=totalPagesFor(size,total);
@@ -90,7 +103,8 @@ function renderRows(){
   if(page<1)page=1;
   const start=size?(page-1)*size:0;
   const slice=size?allRows.slice(start,start+size):allRows;
-  body.innerHTML=slice.length?slice.map(x=>`<tr><td>${esc(dt(x.settlementAt))}</td><td><b>${esc(x.playerName||x.playerId)}</b><small class="d-block">#${esc(x.playerId)}</small></td><td>${esc(x.providerCode||'-')}</td><td>${esc(x.gameName||x.gameCode||'-')}</td><td>RM ${money(x.totalBet)}</td><td>RM ${money(x.validBet)}</td><td>RM ${money(x.totalWin)}</td><td class="${Number(x.playerPL||0)>=0?'perf-pos':'perf-neg'}">RM ${money(x.playerPL)}</td></tr>`).join(''):'<tr><td colspan="8" class="perf-empty">No betting records for this period.</td></tr>';
+  body.innerHTML=slice.length?slice.map(adRow).join(''):`<tr class="ad-empty-row"><td colspan="8">${adEmpty()}</td></tr>`;
+  adTotals();
   const from=total?start+1:0;
   const to=size?Math.min(start+size,total):total;
   $('detailShowing').textContent=`Showing ${num(from)} to ${num(to)} of ${num(total)} entries`;
@@ -117,7 +131,7 @@ function settleFit(){
      212px panel became 2, leaving 54px of dead panel). */
   const firstRow=wrap.querySelector('tbody tr');
   const rowH=firstRow?Math.max(34,Math.round(firstRow.getBoundingClientRect().height)):54;
-  const target=Math.max(1,Math.min(200,Math.floor(wrap.clientHeight/rowH)));
+  const target=Math.max(1,Math.min(200,Math.floor((wrap.clientHeight-adFootH(wrap,rowH))/rowH)));
   if(target===(pageSize()||1))return;
   settleSteps++;
   sizeLock=target;

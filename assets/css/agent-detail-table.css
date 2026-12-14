@@ -1,0 +1,56 @@
+/* Agent Performance Detail bets table (agent-performance-detail.html): owner's Option A, player by name only
+   Group row Bet (RM) (blue) / Result (RM) (green); Date & Time, Player, Provider and Game have no group, so their group cell and
+   title read as ONE tall cell (Provider Win/Loss recipe). Figures right-aligned, zero grey, Total Win with its multiple of the bet,
+   Player P/L a signed pill, a Total row, and an empty state with wider ranges. */
+
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th{height:28px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important;width:auto!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-bet{background:#E0F2FE!important;color:#0369A1!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-res{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-blank{border-bottom-color:transparent!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-cols th:nth-child(-n+4){border-top-color:transparent!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-cols th:nth-child(-n+4) > *{position:relative;top:-14px}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table :is(tbody,tfoot) tr:not(.ad-empty-row) td:not(:last-child){border-right:1px solid #F0E4D0!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-cols th:nth-child(n+5),html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tbody tr:not(.ad-empty-row) td:nth-child(n+5),html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tfoot td:nth-child(n+2){text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-cols th:nth-child(n+5) .bo-tx-sort-btn{justify-content:flex-end!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tbody tr:not(.ad-empty-row) td{white-space:nowrap!important;vertical-align:middle!important}
+
+html body.agent-performance-detail-page table.ad-table .ad-time{display:block;color:#78716C;font-size:11px;font-weight:600}
+html body.agent-performance-detail-page table.ad-table .ad-prov{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;font-weight:900;font-size:11px;letter-spacing:.03em}
+html body.agent-performance-detail-page table.ad-table .ad-zero{color:#A8A29E;font-weight:500}
+html body.agent-performance-detail-page table.ad-table td.ad-strong{font-weight:800}
+html body.agent-performance-detail-page table.ad-table .ad-x{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;background:#F0E4D0;color:#78716C;font-size:10.5px;font-weight:800;vertical-align:1px}
+html body.agent-performance-detail-page table.ad-table .ad-x.is-big{background:#FEF3C7;color:#B45309}
+html body.agent-performance-detail-page table.ad-table .ad-pill{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-weight:900;font-size:12px}
+html body.agent-performance-detail-page table.ad-table .ad-pill.is-pos{background:#DCFCE7;color:#15803D}html body.agent-performance-detail-page table.ad-table .ad-pill.is-neg{background:#FEE4E2;color:#B42318}
+
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tfoot.ad-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;white-space:nowrap!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tfoot.ad-totals td:first-child{text-align:left!important}
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tfoot.ad-totals[hidden]{display:none!important}
+
+html:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tbody tr.ad-empty-row td{padding:0!important;background:transparent!important;border-right:0!important}
+html body.agent-performance-detail-page table.ad-table .ad-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 20px;color:#78716C;font-weight:600;text-align:center;white-space:normal}
+html body.agent-performance-detail-page table.ad-table .ad-empty > i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#FFE8CC;color:#6b360c}
+html body.agent-performance-detail-page table.ad-table .ad-empty b{color:#18191C;font-size:14px}
+html body.agent-performance-detail-page table.ad-table .ad-ranges{display:flex;gap:8px;margin-top:6px}
+html body.agent-performance-detail-page table.ad-table a.ad-range{height:32px;padding:0 13px;border-radius:8px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#18191C;font-size:12px;font-weight:800;display:inline-flex;align-items:center;text-decoration:none;transition:transform .15s ease}
+html body.agent-performance-detail-page table.ad-table a.ad-range:hover{background:linear-gradient(0deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);transform:translateY(-1px);color:#18191C}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-blank{border-bottom-color:transparent!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-bet{background:rgba(14,165,233,.16)!important;color:#7DD3FC!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead tr.ad-grp th.ad-g-res{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table :is(tbody,tfoot) tr:not(.ad-empty-row) td:not(:last-child){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"]:not(#bo-adt-a):not(#bo-adt-b):not(#bo-adt-c):not(#bo-adt-e) body.agent-performance-detail-page:not(#bo-adt-d) table.ad-table tfoot.ad-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.18)!important}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-time{color:#A8A29E}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-prov{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-zero{color:#78716C}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-x{background:rgba(255,255,255,.08);color:#A8A29E}html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-x.is-big{background:rgba(245,158,11,.16);color:#FBBF24}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-pill.is-pos{background:rgba(34,197,94,.14);color:#4ADE80}html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-pill.is-neg{background:rgba(239,68,68,.14);color:#F87171}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-empty{color:#A8A29E}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-empty > i{background:#454857;color:#FBBF24}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table .ad-empty b{color:#F5F5F4}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table a.ad-range{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.agent-performance-detail-page table.ad-table a.ad-range:hover{color:#F5F5F4;background:linear-gradient(0deg,#454857 0%,#3D404D 55%,#363844 100%)}
