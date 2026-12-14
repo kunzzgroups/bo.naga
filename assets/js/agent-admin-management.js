@@ -357,10 +357,34 @@ async function commissionPage(runToken){
    other icons, so nothing on the row said which step it was. The Paid status tab is gone with it -
    a PAID row is final and reachable through `All`, so the queue no longer offers it as a filter. */
 function settlementActionButtons(x){
+  /* Owner's Option A: one labelled segment, the same family as the Edit | Delete pills. */
   const st=String(x.settlementStatus||'').toUpperCase();
-  if(st==='PENDING')return `<button class="approve-btn" data-settle-approve="${x.id}" title="Approve"><i class="bi bi-check-lg"></i></button><button class="reject-btn" data-settle-reject="${x.id}" title="Reject"><i class="bi bi-x-lg"></i></button>`;
-  if(st==='APPROVED')return `<button class="pay-btn pay-btn-labeled" data-settle-pay="${x.id}" title="Mark as Paid"><i class="bi bi-cash-stack" aria-hidden="true"></i>Paid</button>`;
+  if(st==='PENDING')return `<span class="co-act-seg"><button type="button" class="co-act-btn is-approve" data-bo-ui-skip data-settle-approve="${x.id}"><i class="bi bi-check-lg" aria-hidden="true"></i>Approve</button><button type="button" class="co-act-btn is-reject" data-bo-ui-skip data-settle-reject="${x.id}"><i class="bi bi-x-lg" aria-hidden="true"></i>Reject</button></span>`;
+  if(st==='APPROVED')return `<span class="co-act-seg"><button type="button" class="co-act-btn is-pay" data-bo-ui-skip data-settle-pay="${x.id}"><i class="bi bi-cash-stack" aria-hidden="true"></i>Mark Paid</button></span>`;
   return '';
+}
+/* Head of the cashout table (owner's Option A): Request / Period Result (RM) / Payout Details groups, Status and
+   (Cashout only) Action spanning both rows. Rebuilt when Cashout <-> History switches in place. */
+function cashoutHead(open){
+  const cols=open?['8%','15%','10%','10%','10%','9%','11%','10%','9%','204px']:['9%','17%','11%','11%','11%','10%','12%','10%','9%'];
+  return '<colgroup>'+cols.map(w=>'<col style="width:'+w+'">').join('')+'</colgroup><thead><tr class="co-grp"><th colspan="2">Request</th><th colspan="3">Period Result (RM)</th><th colspan="3">Payout Details</th><th rowspan="2" class="co-mid">Status</th>'+(open?'<th rowspan="2" class="co-mid co-c">Action</th>':'')+'</tr><tr class="co-cols"><th>Date</th><th>Agent</th><th>Settle Period</th><th class="co-r">Total Bet</th><th class="co-r">Customer P/L</th><th class="co-r">Requested</th><th>Bank</th><th>Reference</th></tr></thead>';
+}
+const CO_ST={PENDING:'is-pending',APPROVED:'is-approved',PAID:'is-paid',REJECTED:'is-rejected'};
+function cashoutRow(x,open){
+  const st=String(x.settlementStatus||'').toUpperCase(),label=st?st.charAt(0)+st.slice(1).toLowerCase():'-';
+  const when=String(dt(x.createdAt)||'');const sp=when.indexOf(' ');
+  const pl=Number(x.houseWin||0);
+  const bank=x.bankName?`<b>${esc(x.bankName)}</b>${x.bankAccountNumber?'<small class="d-block">**** '+esc(String(x.bankAccountNumber).slice(-4))+'</small>':''}`:'<span class="co-mute">Registered payout account</span>';
+  return `<tr><td><b class="co-num">${esc(sp>0?when.slice(0,sp):when||'-')}</b>${sp>0?'<small class="d-block">'+esc(when.slice(sp+1))+'</small>':''}</td>`+
+    `<td><div class="co-who"><span class="co-id">${esc(x.agentCode||('AGT'+(x.agentId||'')))}</span><b class="co-nm" title="${esc(x.agentName||'')}">${esc(x.agentName||'-')}</b></div></td>`+
+    `<td class="co-num">${esc(x.periodFrom||x.settlementMonth||'-')}${x.periodTo?'<small class="d-block">→ '+esc(x.periodTo)+'</small>':''}</td>`+
+    `<td class="co-r co-num">${money(x.totalTurnover)}</td>`+
+    `<td class="co-r co-num ${pl>=0?'co-pos':'co-neg'}">${pl>0?'+':''}${money(pl)}</td>`+
+    `<td class="co-r co-num"><span class="co-amt">${money(x.requestedAmount)}</span></td>`+
+    `<td>${bank}</td>`+
+    `<td>${x.paymentReference?'<span class="co-ref">'+esc(x.paymentReference)+'</span>':'<span class="co-mute">—</span>'}</td>`+
+    `<td><span class="co-st ${CO_ST[st]||''}"><i class="bi bi-circle-fill" aria-hidden="true"></i>${esc(label)}</span></td>`+
+    (open?`<td class="co-c">${settlementActionButtons(x)}</td>`:'')+'</tr>';
 }
 async function settlementData(){return await req('/api/admin/brand-agent/settlements')||[]}
 /* Agent Cashout (agent-payout-admin.html) and Agent Cashout History (agent-settlement-admin.html) share this
@@ -396,7 +420,9 @@ async function settlementPage(runToken,page){
     const size=pageSizeOf('agentSettlementAdminPageSize','agentSettlementAdminRows'),total=filtered.length,totalPages=Math.max(1,Math.ceil(total/(Number.isFinite(size)?size:Math.max(total,1))));
     if(currentPage>totalPages)currentPage=totalPages;
     const start=Number.isFinite(size)?(currentPage-1)*size:0,pageRows=Number.isFinite(size)?filtered.slice(start,start+size):filtered;
-    $('agentSettlementAdminRows').innerHTML=pageRows.map(x=>`<tr><td class="nowrap">${esc(dt(x.createdAt)).replace(' ',' <br>')}</td><td><b>${esc(x.agentName||'-')}</b><small class="d-block">${esc(x.agentCode||'')}</small></td><td class="nowrap">${esc(x.periodFrom||x.settlementMonth)} - <br>${esc(x.periodTo||'')}</td><td class="nowrap">RM ${money(x.totalTurnover)}</td><td class="nowrap ${Number(x.houseWin||0)>=0?'money-positive':'money-negative'}">RM ${money(x.houseWin)}</td><td class="nowrap"><b>RM ${money(x.requestedAmount)}</b></td><td>${x.bankName?esc(x.bankName)+(x.bankAccountNumber?'<small class="d-block">**** '+esc(String(x.bankAccountNumber).slice(-4))+'</small>':''):'Registered payout account'}</td><td>${status(x.settlementStatus)}</td><td>${esc(x.paymentReference||'-')}</td>${open?'<td><div class="agent-approval-actions">'+settlementActionButtons(x)+'</div></td>':''}</tr>`).join('')||(open?'<tr><td colspan="10" class="table-empty">No cashout requests to process.</td></tr>':'<tr><td colspan="9" class="table-empty">No cashout history yet.</td></tr>');
+    const tbl=$('agentSettlementAdminRows')?.closest('table');
+    if(tbl&&tbl.dataset.coHead!==String(open)){tbl.querySelectorAll(':scope > colgroup, :scope > thead').forEach(n=>n.remove());tbl.insertAdjacentHTML('afterbegin',cashoutHead(open));tbl.dataset.coHead=String(open);}
+    $('agentSettlementAdminRows').innerHTML=pageRows.map(x=>cashoutRow(x,open)).join('')||(open?'<tr><td colspan="10" class="table-empty">No cashout requests to process.</td></tr>':'<tr><td colspan="9" class="table-empty">No cashout history yet.</td></tr>');
     $('agentSettlementAdminShowing').textContent='Showing '+(total?start+1:0)+' to '+(total?Math.min(start+pageRows.length,total):0)+' of '+total+' entries';
     $('agentSettlementAdminPager').innerHTML=pageButtons(currentPage,totalPages,'settlement-page','Settlement table');
     evenFillTableRows('agentSettlementAdminRows','agentSettlementAdminPageSize',render);
@@ -433,8 +459,6 @@ async function settlementPage(runToken,page){
     }
     const sel=$('agentSettlementAdminStatus');
     if(sel){sel.innerHTML=cfg.pills.map(([v,t])=>'<option value="'+v+'">'+esc(t)+'</option>').join('');sel.value=cfg.pills[0][0];}
-    const headRow=document.querySelector('#agentSettlementAdminRows')?.closest('table')?.tHead?.rows[0];
-    if(headRow){const last=headRow.cells[headRow.cells.length-1];const hasAction=/action/i.test(window.MainI18n&&MainI18n.sourceText?MainI18n.sourceText(last):last.textContent)||headRow.cells.length===10;if(open&&!hasAction){const th=document.createElement('th');th.textContent='Action';headRow.appendChild(th);}if(!open&&hasAction)last.remove();}
     render(true);
     const token=window.__boAgentAdminRunToken;
     settlementData().then(fresh=>{if(window.__boAgentAdminRunToken!==token||!isActive())return;rows=fresh;render(false);});

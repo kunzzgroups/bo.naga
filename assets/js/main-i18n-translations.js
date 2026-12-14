@@ -7084,5 +7084,10 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Paid Amount": "已支付金额",
   "Rejected Amount": "已拒绝金额",
   "No cashout requests to process.": "暂无待处理的提现申请。",
-  "No cashout history yet.": "暂无提现记录。"
+  "No cashout history yet.": "暂无提现记录。",
+  "Period Result (RM)": "期间结果 (RM)",
+  "Payout Details": "付款信息",
+  "Settle Period": "结算期间",
+  "Total Bet": "总投注",
+  "Mark Paid": "标记已付"
 });
