@@ -97,8 +97,12 @@
     const head=scroll.querySelector('thead');
     const headH=head?Math.ceil(head.getBoundingClientRect().height):44;
     const avail=Math.max(0,Math.floor(scroll.clientHeight)-headH);
-    const sample=scroll.querySelector('tbody tr td');
-    const rowH=sample?Math.max(38,Math.round(sample.getBoundingClientRect().height)):41;
+    /* Measure a VISIBLE cell of a real member row. The first <td> of every row is the tick column, display:none
+       outside the Inactive filter - its height read 0, the 38px floor won, and "-" asked for 16 rows where 11 fit
+       (the rest fell under the footer). Placeholder rows (Loading / empty, colspan) are skipped too; with no
+       member row yet, assume the 36px action pill + padding (~57px, the Member Wallet figure). */
+    const sample=[...scroll.querySelectorAll('tbody tr:not(.bo-table-fill) td:not([colspan])')].find(td=>td.getBoundingClientRect().height>0);
+    const rowH=sample?Math.max(48,Math.round(sample.getBoundingClientRect().height)):57;
     /* floor only: the old Math.max(5, ...) is a promise to overflow - on a 1024-wide iPad the body has room for
        3 rows, not 5 (measured: 288px of rows inside a 213px scroller, so the last row was cut in half). */
     return Math.max(1,Math.min(200,Math.floor(avail/rowH)||12));
@@ -187,9 +191,23 @@
   function bindEvenFillObserver(){
     const scroll=tableBodyScroll();
     if(!scroll||scroll._boEvenFillObs) return;
+    /* The first "-" measure can run before the card has its final height (KPI row / toolbar still settling), so it
+       asked for 8 rows where 9 fit. When the scroller's height changes, the auto row count is measured again. */
+    let lastH=Math.floor(scroll.clientHeight);
     scroll._boEvenFillObs=new ResizeObserver(()=>{
       clearTimeout(scroll._boEvenFillTimer);
-      scroll._boEvenFillTimer=setTimeout(evenFillRowHeights,32);
+      scroll._boEvenFillTimer=setTimeout(()=>{
+        const h=Math.floor(scroll.clientHeight);
+        if(h!==lastH && isAutoPageSize(document.getElementById('memberPageSize')?.value)){
+          lastH=h;
+          const prev=lockedAutoSize;
+          clearLockedAutoSize();
+          const next=autoFitPageSize();
+          if(next!==prev){ memberPageSize=next; memberCurrentPage=1; applySearch(false); return; }
+        }
+        lastH=h;
+        evenFillRowHeights();
+      },32);
     });
     scroll._boEvenFillObs.observe(scroll);
     return scroll._boEvenFillObs;
@@ -1122,6 +1140,8 @@
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(!isAutoPageSize(document.getElementById('memberPageSize')?.value)) return;
       const prev=memberPageSize;
+      /* Measure natural rows: a stretched (even-filled) row would read taller and keep a too-small count. */
+      resetEvenFill();
       clearLockedAutoSize();
       syncMemberPageSize();
       if(memberPageSize!==prev) applySearch(false);
@@ -1152,8 +1172,9 @@
       writeMemberCache(allMembers);
       updateStats(allMembers);
       applySearch(!showedCache);
-      /* Fitted once already when the cached list was drawn; fitting again would measure the stretched rows. */
-      if(!showedCache) fitMemberRowsToScreen();
+      /* Fit again after the live list too: the cached draw runs before the card has its final height (it asked
+         for 8 rows where 9 fit at 1917x1000). fitMemberRowsToScreen measures unstretched rows, so this is safe. */
+      fitMemberRowsToScreen();
       const requestedMemberId = new URLSearchParams(location.search).get('memberId');
       if(requestedMemberId){
         window.location.replace('member-detail.html?memberId=' + encodeURIComponent(requestedMemberId));
