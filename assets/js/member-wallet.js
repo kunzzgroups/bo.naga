@@ -32,8 +32,11 @@
     const scroll=tableBodyScroll();
     if(!scroll) return 12;
     const avail=Math.max(0,Math.floor(scroll.clientHeight));
-    const sample=scroll.querySelector('tbody tr:not(.bo-table-fill) td');
-    const rowH=sample?Math.max(38,Math.round(sample.getBoundingClientRect().height)):41;
+    /* Measure a real data row. The first measure sees only the "Loading..." row (41px), which over-counted
+       the rows (13 for a body that holds 9) and the last ones were cut off. A data row is the 36px action
+       pill + 2x10px padding, so 57px is the floor until a real row exists. */
+    const sample=scroll.querySelector('tbody tr:not(.bo-table-fill) td:not([colspan])');
+    const rowH=Math.max(57,sample?Math.round(sample.getBoundingClientRect().height):57);
     /* Floor only — never add a row that would overflow and create a scrollbar. */
     return Math.max(5,Math.min(200,Math.floor(avail/rowH)||12));
   }

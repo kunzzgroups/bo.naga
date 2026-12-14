@@ -1032,6 +1032,13 @@
     var c = frameOf(DOC);
     try { window.scrollTo(0, y); } catch (e) {}
     if (c) { try { c.scrollTop = y; } catch (e) {} }
+    /* The shell boxes are overflow:hidden, but a box like that can still be scrolled sideways by script or
+       focus. Reported: back on User Management from Member Wallet, the whole page (sidebar included) sat
+       ~190px to the left with the column titles off their data for about a second. Each swap starts at
+       the left edge. */
+    each([DOC.documentElement, DOC.body, DOC.querySelector('.report-shell'), DOC.querySelector('.report-main'), c], function (el) {
+      if (el && el.scrollLeft) { try { el.scrollLeft = 0; } catch (e) {} }
+    });
   }
 
   /* Deep-cloned copy of a node list. The fetched documents are cached and REUSED, so the

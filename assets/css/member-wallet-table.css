@@ -97,3 +97,19 @@ html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-le
 html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust{color:#F87171}
 html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-ledger:hover{background:#D97706;color:#fff}
 html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust:hover{background:#DC2626;color:#fff}
+
+/* ---- one horizontal scroller for header + rows ----
+   The header and the rows are two tables in two boxes; the rows box scrolled sideways and a scroll listener
+   copied scrollLeft to the header box, so during a swipe the header trailed the rows by a frame (owner: "title
+   and data come apart"). Now the .table-wrap scrolls sideways and both boxes are as wide as the table's minimum (1888px, or the frame when wider), so they
+   move as one. The rows box keeps its own vertical overflow; the old listener is left in place (a no-op now). */
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .table-card > .table-wrap{
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .table-wrap > .bo-tx-table-head,
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .table-wrap > .bo-tx-table-body{
+  width:max(100%,1888px)!important; /* = the tables' min-width; max-content would make their 100% width circular */
+  min-width:0!important;
+  overflow-x:hidden!important;
+}
