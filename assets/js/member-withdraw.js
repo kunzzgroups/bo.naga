@@ -283,6 +283,34 @@
      `pending` counts every dated request: the strip is a page-level summary and does not move with the
      date range or the page size (owner's rule), where it used to follow the table's filters so the two
      would agree. */
+  /* The bank strip is the same page summary on Deposit, Withdraw and All (owner: switching the tab changes
+     only the table; the card row read "Withdrawn" here and "Deposit" there). So this view reads the same
+     all-time deposit figures as member-deposit.js loadBankRows(true) / matchDepositBank, copied here
+     because the two modules do not share code. */
+  function depNorm(v){return String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,' ');}
+  function depKeys(m){return [m.id,m.displayName,m.bankName,m.accountName,m.accountNumber,m.payId].map(depNorm).filter(Boolean);}
+  function matchDepositBank(row,methods){
+    const finalId=String(row?.approvedPaymentMethodId??row?.paymentMethodId??'').trim();
+    if(finalId){const exact=methods.find(m=>String(m.id)===finalId);if(exact)return exact;}
+    const candidates=[row?.approvedPaymentMethod,row?.paymentMethod,row?.paymentMethodDisplayName,row?.paymentMethodBankName,row?.paymentMethodAccountName,row?.paymentMethodAccountNumber,row?.paymentMethodPayId,row?.paymentMethodName,row?.methodName,row?.bankName].map(depNorm).filter(Boolean);
+    for(const c of candidates){const exact=methods.find(m=>depKeys(m).includes(c));if(exact)return exact;}
+    for(const c of candidates){const byType=methods.filter(m=>depNorm(m.methodType)===c);if(byType.length===1)return byType[0];}
+    return null;
+  }
+  async function loadAllDeposits(){
+    const all=[];let p=1,guard=0;
+    while(guard++<500){
+      const params=new URLSearchParams({page:String(p),size:'100'});
+      const json=await api(endpoint('MEMBER_DEPOSIT_LIST')+'?'+params);
+      const d=json.data||{};
+      const rows=d.content||d.items||d.list||[];
+      all.push(...rows);
+      const pg=json.pagination||d.pagination||d;
+      if(p>=(Number(pg.totalPages||1)||1)||!rows.length)break;
+      p++;
+    }
+    return all;
+  }
   async function renderBankCards(){
     if(!ownsView())return;
     const host=bankHost();
@@ -295,7 +323,7 @@
       // cached balance would print a stale number right after an approval.
       // A failed fetch of today's withdrawals must not blank the other figures: the row prints n/a.
       const [methods,dated,filtered,withdrawn]=await Promise.all([
-        paymentMethods(true),loadDatedWithdrawals(true),loadBankRows(true),loadTodayWithdrawals().catch(()=>null)
+        paymentMethods(true),loadDatedWithdrawals(true),loadAllDeposits(),loadTodayWithdrawals().catch(()=>null)
       ]);
       if(!methods.length){
         bankIndex=null;
@@ -327,11 +355,12 @@
         const entry=bankIndex.get(String(m.id));
         if(entry&&String(r?.status||'').toUpperCase()==='PENDING') entry.pending+=1;
       });
+      // `filtered` is every deposit, all time (see loadAllDeposits): the Deposit row, as on the Deposit view.
       filtered.forEach(function(r){
-        const m=matchWithdrawBank(r,methods);
+        const m=matchDepositBank(r,methods);
         if(!m)return;
         const entry=bankIndex.get(String(m.id));
-        if(entry) entry.flow+=Math.abs(num(r.amount));
+        if(entry) entry.flow+=num(r.amount);
       });
       paintBankCards(host);
     }catch(e){
@@ -348,18 +377,16 @@
     if(!bankIndex) return cols;
     bankIndex.forEach(function(bank){
       const hasBalance=bank.balanceKnown;
-      // Withdrawals leave the bank, so the opening figure is the balance plus this range's
-      // withdrawals. A figure that cannot be reconciled prints n/a with the reason in its
-      // tooltip, never a guess.
-      const derived=hasBalance?bank.balance+num(bank.flow):null;
+      // Same card as the Deposit view: Start = balance minus the deposits. A figure that cannot be
+      // reconciled prints n/a with the reason in its tooltip, never a guess.
+      const derived=hasBalance?bank.balance-num(bank.flow):null;
       const hasStart=derived!=null&&derived>=0;
       cols.push({
         id:bank.id,name:bank.name,count:bank.pending,selected:String(bank.id)===String(selectedBankId),
         aria:[bank.name,num(bank.pending)>0?', '+num(bank.pending)+' pending':''].join(''),
         start:{value:derived,known:hasStart,text:'n/a',
-          title:hasStart?'Balance plus the withdrawal in this range':'Not derivable from the current balance'},
-        flowLabel:'Withdrawn',
-        flow:{value:num(bank.flow),known:true,title:'Withdrawals in the range shown above'},
+          title:hasStart?'Balance minus the deposit in this range':'Not derivable: this range holds more pending deposits than the bank balance, and pending money is not in the bank yet'},
+        flow:{value:num(bank.flow),known:true,title:'Deposits in the range shown above'},
         withdraw:{value:num(bank.withdraw),known:bank.withdrawKnown,text:'n/a',
           title:bank.withdrawKnown?'Approved withdrawals paid from this bank today':'Today\'s withdrawals could not be loaded'},
         balance:{value:bank.balance,known:hasBalance,text:'n/a',title:'Bank usage from the payment method list'}

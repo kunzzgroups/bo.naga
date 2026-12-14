@@ -129,7 +129,7 @@
   document.addEventListener('bo:spa:content-mounted',window.__boTxCarryMounted);
 
   if(tab==='withdraw'){
-    ensureModule('BO_MEMBER_WITHDRAW_PAGE','assets/js/member-withdraw.js?v=4e3eabb0');
+    ensureModule('BO_MEMBER_WITHDRAW_PAGE','assets/js/member-withdraw.js?v=5701d10a');
     return;
   }
 
@@ -139,7 +139,7 @@
        strip of their own beside it. They are reused rather than reloaded, so a document that has
        already run one of them does not end up with two copies of its document-level handlers. */
     ensureModule('BO_MEMBER_DEPOSIT_PAGE','assets/js/member-deposit.js?v=9ff4d3d0');
-    ensureModule('BO_MEMBER_WITHDRAW_PAGE','assets/js/member-withdraw.js?v=4e3eabb0');
+    ensureModule('BO_MEMBER_WITHDRAW_PAGE','assets/js/member-withdraw.js?v=5701d10a');
     ensureModule('BO_MEMBER_TX_ALL_PAGE','assets/js/member-transaction-tab-switcher.js?v=bc1cefe4');
     return;
   }
