@@ -1,6 +1,6 @@
 /* Agents List (agent-management.html): owner's Option B
    ------------------------------------------------------------------
-   Initials avatar beside the agent; Players as "active / total" with a green bar; amounts right-aligned with
+   Agent ID in a cream capsule then the name; Players as "active / total" with a green bar; amounts right-aligned with
    zero in grey; Pending Settlement as an amber chip when something is owed; column lines; a labelled View
    button. Linked last. */
 
@@ -34,13 +34,16 @@ html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not
 html[data-bo-theme="dark"]:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
 html[data-bo-theme="dark"]:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
 
-/* agent: initials avatar */
+/* agent: ID capsule (cream, like the secondary buttons) then the name, one line (owner's C3) */
 html body.agent-management-page .agents-list-table .al-who{display:flex;align-items:center;gap:10px;min-width:0}
-html body.agent-management-page .agents-list-table .al-who > div{min-width:0}
-html body.agent-management-page .agents-list-table .al-who b,
-html body.agent-management-page .agents-list-table .al-who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body.agent-management-page .agents-list-table .al-av{flex:0 0 auto;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FFF1DC;color:#D97706;font-size:12.5px;font-weight:800;letter-spacing:.02em}
-html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-av{background:rgba(245,158,11,.12);color:#F59E0B}
+html body.agent-management-page .agents-list-table .al-id{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:72px;padding:0 9px;
+  border:1px solid #DCC9A8;border-radius:7px;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;
+  font:800 11.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;
+}
+html body.agent-management-page .agents-list-table .al-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:700;color:#18191C}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-id{border-color:rgba(255,255,255,.16);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);color:#F5F5F4}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-nm{color:#F5F5F4}
 
 /* players: active / total with a bar */
 html body.agent-management-page .agents-list-table .al-players{white-space:nowrap}
