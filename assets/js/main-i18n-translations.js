@@ -7068,5 +7068,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "W/L": "输赢",
   "Movement": "变动",
   "Requirement": "要求",
-  "Progress": "进度"
+  "Progress": "进度",
+  "Cap": "上限"
 });

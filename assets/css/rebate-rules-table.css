@@ -1,0 +1,99 @@
+/* Rebate Management Rules table (rebate-management.html, daily-rebate-setting.html): owner's Option A
+   ------------------------------------------------------------------
+   Head: a group row (Rule / Scope / Payout / Settlement) over one-line titles, the Promotion Log recipe.
+   Cap and Cycle have their own columns; VIP level and combination mode sit under Scope.
+   Actions: Edit | Delete as one labelled pill (User Management's View | Lock look). Linked last. */
+
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table{min-width:1320px!important}
+/* the body keeps a 6px scrollbar gutter (craft.css: scrollbar-gutter:stable, ::-webkit-scrollbar 6px) and the head
+   does not, so the head's shared columns ran up to 6px right of the body's. The head gives up the same 6px. */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table > thead{width:calc(100% - 6px)!important}
+
+/* Widths. rebate-management-craft.css lays this table out as a flex column (thead one display:table, every body
+   row its own display:table) so the body scrolls under the head; <col> does nothing there. So the widths sit on the
+   cells: the head's first row is a zero-height sizing row of 11 cells (a fixed-layout table takes its widths from
+   its first row, and the group row's colspans would split evenly), and body cells carry the same widths. Rule,
+   Provider and VIP have none and share what is left. craft.css L561-566 widths for the old 9 columns are undone. */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead th,tbody td){width:auto!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead tr.rb-head-size th{height:0!important;min-height:0!important;padding:0!important;border:0!important;line-height:0!important;font-size:0!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(1){width:76px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(5){width:170px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(6){width:88px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(7){width:112px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(8){width:104px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(9){width:96px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(10){width:128px!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(11){width:196px!important}
+
+/* head rows */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead .rb-head-groups th{
+  height:30px!important;min-height:30px!important;padding:0 8px!important;
+  text-align:center!important;font-size:10.5px!important;letter-spacing:.09em!important;
+  white-space:nowrap!important;border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead .rb-head-cols th{
+  height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;
+}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead th.rb-head-span{
+  text-align:center!important;vertical-align:middle!important;white-space:nowrap!important;
+}
+
+/* Lines. Under border-collapse a shared edge is drawn from the LEFT cell, so every divider is the right border
+   of the cell before it. Head: every cell but the last; body: every cell but the last, group edges darker. */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead tr:not(.rb-head-size) th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead .rb-head-cols th:last-child{border-right:1px solid #EAC99A!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead .rb-head-groups th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead tr:not(.rb-head-size) th:not(:last-child),
+html[data-bo-theme="dark"]:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table thead .rb-head-cols th:last-child{border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* body cells */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td{vertical-align:middle!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td .table-primary,
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td.rb-order{text-align:center!important}
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td.rb-nw{white-space:nowrap!important}
+html body.rebate-page .rebate-rules-table .rb-ord{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:7px;background:#FFF1DC;color:#D97706;font-weight:800;font-size:12px}
+html body.rebate-page .rebate-rules-table .rb-mute{color:#78716C;font-weight:600}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-ord{background:rgba(245,158,11,.12);color:#F59E0B}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-mute{color:#A8A29E}
+
+/* Action: Edit | Delete pill */
+html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table tbody td:last-child:not([colspan]){text-align:center!important;white-space:nowrap!important}
+html body.rebate-page .rebate-rules-table .rb-act-seg{
+  display:inline-flex;align-items:stretch;height:34px;border:1px solid #DCC9A8;border-radius:9px;overflow:hidden;vertical-align:middle;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+}
+html body.rebate-page .rebate-rules-table .rb-act-btn{
+  display:inline-flex;align-items:center;gap:6px;height:100%;min-height:0;width:auto;margin:0;padding:0 12px;border:0;border-radius:0;
+  background:transparent;box-shadow:none;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.rebate-page .rebate-rules-table .rb-act-btn + .rb-act-btn{border-left:1px solid #DCC9A8}
+html body.rebate-page .rebate-rules-table .rb-act-btn i{font-size:13px;line-height:1}
+html body.rebate-page .rebate-rules-table .rb-act-btn.is-edit{color:#B45309}
+html body.rebate-page .rebate-rules-table .rb-act-btn.is-delete{color:#B42318}
+html body.rebate-page .rebate-rules-table .rb-act-btn.is-edit:hover{background:rgba(217,119,6,.12);color:#D97706}
+html body.rebate-page .rebate-rules-table .rb-act-btn.is-delete:hover{background:rgba(220,38,38,.10);color:#DC2626}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-seg{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-btn + .rb-act-btn{border-left-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-btn.is-edit{color:#FBBF24}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-btn.is-delete{color:#F87171}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-btn.is-edit:hover{background:rgba(245,158,11,.16);color:#FCD34D}
+html[data-bo-theme="dark"] body.rebate-page .rebate-rules-table .rb-act-btn.is-delete:hover{background:rgba(239,68,68,.16);color:#FCA5A5}
+
+/* Laptop widths (1366: the panel is ~1100px): narrower fixed columns so the table fits without a sideways scroll;
+   below that the wrap scrolls sideways from 1100px. */
+@media (max-width:1600px){
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table{min-width:1080px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(1){width:58px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(5){width:140px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(6){width:70px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(7){width:90px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(8){width:84px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(9){width:76px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(10){width:112px!important}
+  html:not(#bo-rrt-a):not(#bo-rrt-b) body.rebate-page:not(#bo-rrt-c) .rebate-rules-table :is(thead tr.rb-head-size th,tbody td:not([colspan])):nth-child(11){width:176px!important}
+  html body.rebate-page .rebate-rules-table .rb-act-btn{padding:0 10px}
+}
