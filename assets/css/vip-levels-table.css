@@ -1,0 +1,93 @@
+/* VIP Management, VIP Levels table (vip-management.html): owner's Option A
+   ------------------------------------------------------------------
+   Head: a group row (Level / Requirement / Rebate / Bonus) over one-line titles, the Rebate Management recipe.
+   One figure per cell: Rebate split into Live / Sports / Slots, Bonus into Upgrade / Monthly / Weekly; amounts
+   right-aligned with thousands separators, zero in grey. Edit | Delete as one labelled pill. Linked last. */
+
+/* Widths come from the <colgroup>. vip-management-fit.css gave th/td 1-10 px widths for the old 10-column table;
+   under the fixed layout those would land on the group row's colspans, so they are undone here. */
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table{min-width:1600px!important;table-layout:fixed!important;border-collapse:collapse!important}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table :is(thead th,tbody td){width:auto!important}
+html body.vip-management-page .vip-levels-table col.vl-col-order{width:72px}
+html body.vip-management-page .vip-levels-table col.vl-col-steps{width:150px}
+html body.vip-management-page .vip-levels-table col.vl-col-exp{width:112px}
+html body.vip-management-page .vip-levels-table col.vl-col-deposit{width:140px}
+html body.vip-management-page .vip-levels-table col.vl-col-pct{width:84px}
+html body.vip-management-page .vip-levels-table col.vl-col-upgrade{width:108px}
+html body.vip-management-page .vip-levels-table col.vl-col-monthly{width:108px}
+html body.vip-management-page .vip-levels-table col.vl-col-weekly{width:100px}
+html body.vip-management-page .vip-levels-table col.vl-col-status{width:124px}
+html body.vip-management-page .vip-levels-table col.vl-col-action{width:190px}
+
+/* head rows */
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead .vl-head-groups th{
+  height:30px!important;min-height:30px!important;padding:0 8px!important;text-align:center!important;
+  font-size:10.5px!important;letter-spacing:.09em!important;white-space:nowrap!important;border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead .vl-head-cols th{
+  height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;
+}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead th.vl-head-span{vertical-align:middle!important;white-space:nowrap!important}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table :is(th,td).vl-r{text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table :is(th,td).vl-c{text-align:center!important}
+
+/* Lines. Under border-collapse a shared edge is drawn from the LEFT cell, so each divider is the right border of the
+   cell before it; the cols row's last cell also gets one, against the Status cell that spans both rows. */
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead th:not(:last-child),
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead .vl-head-cols th:last-child{border-right:1px solid #EAC99A!important}
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table tbody td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead .vl-head-groups th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead th:not(:last-child),
+html[data-bo-theme="dark"]:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table thead .vl-head-cols th:last-child{border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* cells */
+html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table tbody td{vertical-align:middle!important;white-space:nowrap}
+html body.vip-management-page .vip-levels-table .vl-ord{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:7px;background:#FFF1DC;color:#D97706;font-weight:800;font-size:12px}
+html body.vip-management-page .vip-levels-table .vl-zero,
+html body.vip-management-page .vip-levels-table .vl-mute{color:#A8A29E;font-weight:500}
+html body.vip-management-page .vip-levels-table .vl-amt{color:#B45309;font-weight:800}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-ord{background:rgba(245,158,11,.12);color:#F59E0B}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-zero,
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-mute{color:#78716C}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-amt{color:#FBBF24}
+
+/* Action: Edit | Delete pill */
+html body.vip-management-page .vip-levels-table .vl-act-seg{
+  display:inline-flex;align-items:stretch;height:32px;border:1px solid #DCC9A8;border-radius:9px;overflow:hidden;vertical-align:middle;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+}
+html body.vip-management-page .vip-levels-table .vl-act-btn{
+  display:inline-flex;align-items:center;gap:6px;height:100%;min-height:0;width:auto;min-width:0;margin:0;padding:0 12px;border:0;border-radius:0;
+  background:transparent;box-shadow:none;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.vip-management-page .vip-levels-table .vl-act-btn + .vl-act-btn{border-left:1px solid #DCC9A8}
+html body.vip-management-page .vip-levels-table .vl-act-btn i{font-size:13px;line-height:1}
+html body.vip-management-page .vip-levels-table .vl-act-btn.is-edit{color:#B45309}
+html body.vip-management-page .vip-levels-table .vl-act-btn.is-delete{color:#B42318}
+html body.vip-management-page .vip-levels-table .vl-act-btn.is-edit:hover{background:rgba(217,119,6,.12);color:#D97706}
+html body.vip-management-page .vip-levels-table .vl-act-btn.is-delete:hover{background:rgba(220,38,38,.10);color:#DC2626}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-seg{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-btn + .vl-act-btn{border-left-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-btn.is-edit{color:#FBBF24}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-btn.is-delete{color:#F87171}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-btn.is-edit:hover{background:rgba(245,158,11,.16);color:#FCD34D}
+html[data-bo-theme="dark"] body.vip-management-page .vip-levels-table .vl-act-btn.is-delete:hover{background:rgba(239,68,68,.16);color:#FCA5A5}
+
+/* Up to 1800px wide: narrower fixed columns. The fixed columns plus a 200px Level column set the minimum width, so
+   Level never collapses; below ~1640px the wrap scrolls sideways (it is overflow-x:auto). */
+@media (max-width:1800px){
+  html:not(#bo-vlt-a):not(#bo-vlt-b):not(#bo-vlt-d) body.vip-management-page:not(#bo-vlt-c) .vip-levels-table{min-width:1360px!important}
+  html body.vip-management-page .vip-levels-table col.vl-col-order{width:56px}
+  html body.vip-management-page .vip-levels-table col.vl-col-steps{width:120px}
+  html body.vip-management-page .vip-levels-table col.vl-col-exp{width:96px}
+  html body.vip-management-page .vip-levels-table col.vl-col-deposit{width:120px}
+  html body.vip-management-page .vip-levels-table col.vl-col-pct{width:70px}
+  html body.vip-management-page .vip-levels-table col.vl-col-upgrade{width:92px}
+  html body.vip-management-page .vip-levels-table col.vl-col-monthly{width:92px}
+  html body.vip-management-page .vip-levels-table col.vl-col-weekly{width:84px}
+  html body.vip-management-page .vip-levels-table col.vl-col-status{width:112px}
+  html body.vip-management-page .vip-levels-table col.vl-col-action{width:176px}
+  html body.vip-management-page .vip-levels-table .vl-act-btn{padding:0 10px}
+}

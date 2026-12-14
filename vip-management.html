@@ -19,7 +19,7 @@
 <link href="assets/css/bo-field-standard.css?v=6673ed98" rel="stylesheet">
 <link href="assets/css/bo-module-tabs.css?v=91a172d1" rel="stylesheet"/>
 <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
-<link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/vip-management-fit.css?v=6133bc30" rel="stylesheet"/>
+<link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/vip-management-fit.css?v=6133bc30" rel="stylesheet"/><link href="assets/css/vip-levels-table.css?v=2debd708" rel="stylesheet"/>
 </head>
 <body class="report-body vip-management-page bo-charcoal bo-account-chip"><div class="report-shell"><aside class="report-sidebar" id="reportSidebar"><div class="report-brand"><div>Backoffice</div><button class="close-side" data-close-sidebar=""><i class="bi bi-x-lg"></i></button></div><nav class="report-nav"></nav></aside><div class="sidebar-overlay" data-close-sidebar="" id="reportOverlay"></div><main class="report-main"><header class="report-topbar" data-bo-topbar data-bo-title="VIP Management" data-bo-icon="bi-gem"></header>
 <script src="assets/js/bo-topbar.js?v=18e6f149"></script><section class="report-content">
@@ -155,12 +155,12 @@
     </div>
   </div>
 </div>
-<div class="vip-levels-panel"><div class="vip-levels-toolbar"><div class="vip-levels-title"><h3>VIP Levels</h3><p>Tier progression, rebates, and bonuses</p></div><div class="vip-admin-actions"><button class="clean-btn" id="vipReload" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button><button class="clean-btn primary" id="vipAdd" type="button"><i class="bi bi-plus-lg"></i> Add VIP Level</button></div></div><div class="vip-admin-card"><div class="vip-admin-table-wrap"><table class="vip-admin-table"><thead><tr><th>Order</th><th>Level</th><th>Progression Steps</th><th>Legacy EXP</th><th>Deposit Requirement</th><th>Rebate</th><th>Upgrade Bonus</th><th>Monthly / Weekly</th><th>Status</th><th>Action</th></tr></thead><tbody id="vipLevelBody"><tr><td colspan="10">Loading...</td></tr></tbody></table></div></div></div></section></main></div>
+<div class="vip-levels-panel"><div class="vip-levels-toolbar"><div class="vip-levels-title"><h3>VIP Levels</h3><p>Tier progression, rebates, and bonuses</p></div><div class="vip-admin-actions"><button class="clean-btn" id="vipReload" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button><button class="clean-btn primary" id="vipAdd" type="button"><i class="bi bi-plus-lg"></i> Add VIP Level</button></div></div><div class="vip-admin-card"><div class="vip-admin-table-wrap"><table class="vip-admin-table vip-levels-table"><colgroup><col class="vl-col-order"/><col class="vl-col-level"/><col class="vl-col-steps"/><col class="vl-col-exp"/><col class="vl-col-deposit"/><col class="vl-col-pct"/><col class="vl-col-pct"/><col class="vl-col-pct"/><col class="vl-col-upgrade"/><col class="vl-col-monthly"/><col class="vl-col-weekly"/><col class="vl-col-status"/><col class="vl-col-action"/></colgroup><thead><tr class="vl-head-groups"><th colspan="2">Level</th><th colspan="3">Requirement</th><th colspan="3">Rebate</th><th colspan="3">Bonus</th><th rowspan="2" class="vl-head-span">Status</th><th rowspan="2" class="vl-head-span vl-c">Action</th></tr><tr class="vl-head-cols"><th class="vl-c">Order</th><th>Level</th><th class="vl-r">Steps</th><th class="vl-r">Legacy EXP</th><th class="vl-r">Deposit</th><th class="vl-r">Live</th><th class="vl-r">Sports</th><th class="vl-r">Slots</th><th class="vl-r">Upgrade</th><th class="vl-r">Monthly</th><th class="vl-r">Weekly</th></tr></thead><tbody id="vipLevelBody"><tr><td colspan="13">Loading...</td></tr></tbody></table></div></div></div></section></main></div>
 <script src="assets/js/config.js?v=e7312672"></script>
 <script src="assets/js/bo-loading-guard.js?v=335dc9e9"></script>
 <script src="assets/js/brand-context.js?v=ca17bbbd"></script>
 <script src="assets/js/main-currency-runtime.js?v=72e6d5ba"></script>
-<script src="assets/js/currency-runtime.js?v=b63c89fb"></script><script src="assets/js/auth.js?v=8f3740b7"></script><script src="assets/js/reports.js?v=fe3a90e2"></script><script src="assets/js/vip-management.js?v=f8a841df"></script>
+<script src="assets/js/currency-runtime.js?v=b63c89fb"></script><script src="assets/js/auth.js?v=8f3740b7"></script><script src="assets/js/reports.js?v=6ff937d4"></script><script src="assets/js/vip-management.js?v=cb838ae6"></script>
 <script src="assets/js/bo-ui-standard.js?v=192b85d4"></script>
 <script src="assets/js/operation-global-notification.js?v=ed9bcecb"></script>
 <!-- Global live-chat unread reminder: sounds across BO until admin unread count reaches 0. -->
@@ -170,7 +170,7 @@
 <script src="assets/js/livechat-global-notification.js?v=6bb96bce"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=373bd773"></script>
+<script src="assets/js/main-i18n-translations.js?v=7967fd0b"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=0c3215de"></script><script src="assets/js/bo-spa.js?v=4a23483e"></script>
 </body></html>

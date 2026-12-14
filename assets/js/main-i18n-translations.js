@@ -7075,5 +7075,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Select all matching": "选择全部符合条件",
   "Rebate total": "返水合计",
   "selected": "已选",
-  "Not approvable": "不可批准"
+  "Not approvable": "不可批准",
+  "Steps": "步数"
 });
