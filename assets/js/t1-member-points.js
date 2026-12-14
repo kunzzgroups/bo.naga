@@ -82,7 +82,6 @@
     const parsed=Number(id);
     if(!Number.isSafeInteger(parsed)||parsed<=0)return;
     if(parsed!==memberId){memberId=parsed;page=0;currentPoints=null;updatePreview();}
-    if(by('pointsFullReport'))by('pointsFullReport').href='t1-points-report.html?memberId='+encodeURIComponent(parsed);
     void refresh();
   }
   const wait=()=>{
