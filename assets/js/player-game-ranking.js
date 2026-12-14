@@ -4,6 +4,40 @@
   const $=id=>document.getElementById(id), esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=v=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
   const dt=v=>window.BO_FORMAT?.dateTime?BO_FORMAT.dateTime(v):(v?String(v).replace('T',' ').slice(0,19):'-');
+  /* Owner's Option B: group row Member / Game / Activity over the 10 columns (# a tall head cell), a rank badge (gold, silver,
+     bronze on the first page), Member ID a cream capsule, Provider a blue pill, Game monospace, Total Turnover amber, Play Count
+     with the average per play, Last Played as the day only with the time in a hover tip (owner: "日期要hover才展示时间"), a
+     Page Total row (the endpoint is server-paginated, so only this page is in hand) and a designed empty state. */
+  function grRow(r,n){
+    const d=dt(r.lastPlayedAt),day=d.slice(0,10),time=d.length>11?d.slice(11):'';
+    const plays=Number(r.playCount||0),to=Number(r.totalTurnover||0);
+    return `<tr><td><span class="gr-rk${n<=3?' gr-t'+n:''}">${n}</span></td><td><span class="gr-id">${esc(r.memberId)}</span></td><td><b>${esc(r.username||'-')}</b></td><td>${esc(r.fullName||'-')}</td><td class="gr-mob">${esc(r.mobile||'-')}</td><td>${r.providerCode?`<span class="gr-prov">${esc(r.providerCode)}</span>`:'-'}</td><td class="gr-game">${esc(r.gameCode||'-')}</td><td data-sort-value="${to}"><span class="gr-to">${money(to)}</span></td><td data-sort-value="${plays}"><b>${plays.toLocaleString()}</b>${plays?`<small class="gr-avg"><span>avg</span> ${money(to/plays)}</small>`:''}</td><td data-sort-value="${esc(d.replace(/\D/g,''))}">${time?`<span class="gr-date" tabindex="0" data-gr-tip="${esc(time)}">${esc(day)}</span>`:esc(day)}</td></tr>`;
+  }
+  function grEmptyRow(){return '<tr class="gr-empty-row"><td colspan="'+COLS+'"><div class="gr-empty"><i class="bi bi-controller" aria-hidden="true"></i><b>No settled game records found.</b><span>Nothing was settled for this search. Clear the member or game filter to see every player.</span></div></td></tr>';}
+  function grTotals(rows){
+    const f=$('gameRankTotals');if(!f)return;
+    if(!rows.length){f.hidden=true;f.innerHTML='';return;}
+    const to=rows.reduce((s,r)=>s+Number(r.totalTurnover||0),0),pc=rows.reduce((s,r)=>s+Number(r.playCount||0),0);
+    f.innerHTML=`<tr><td colspan="7"><span>Page Total</span> · ${rows.length.toLocaleString()} <span>members</span></td><td><span class="gr-to">${money(to)}</span></td><td><b>${pc.toLocaleString()}</b></td><td></td></tr>`;
+    f.hidden=false;
+  }
+  /* Hover tip for the time: position:fixed on <body>, so the table's overflow cannot clip it. Document listeners live in one
+     window slot (removed before rebinding) so SPA re-runs do not stack them. */
+  (function(){
+    const W=window;
+    if(W.__grTipOff){W.__grTipOff();}
+    let tip=null;
+    const show=e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-gr-tip]');if(!t)return;
+      if(!tip||!tip.isConnected){tip=document.getElementById('grFloatTip')||document.createElement('div');tip.id='grFloatTip';tip.className='gr-float-tip';document.body.appendChild(tip);}
+      tip.textContent=t.getAttribute('data-gr-tip');const b=t.getBoundingClientRect();tip.style.display='block';
+      const w=tip.offsetWidth;tip.style.left=Math.max(6,Math.round(b.left+b.width/2-w/2))+'px';tip.style.top=Math.round(b.top-tip.offsetHeight-6)+'px';};
+    const hide=e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-gr-tip]');if(t&&tip)tip.style.display='none';};
+    document.addEventListener('mouseover',show);document.addEventListener('mouseout',hide);
+    document.addEventListener('focusin',show);document.addEventListener('focusout',hide);
+    W.__grTipOff=()=>{document.removeEventListener('mouseover',show);document.removeEventListener('mouseout',hide);document.removeEventListener('focusin',show);document.removeEventListener('focusout',hide);if(tip)tip.style.display='none';};
+  })();
+  /* The Page Total row (tfoot) sits under the rows in the same scroller: one row's worth of room while it is still hidden. */
+  function grFootH(wrap,rowH){const f=wrap&&wrap.querySelector('tfoot');return !f?0:(f.hidden||!f.rows.length)?rowH+4:Math.ceil(f.getBoundingClientRect().height);}
   function endpoint(){return window.GAME_RANKING_MODE==='frequent'?API_CONFIG.ENDPOINTS.FREQUENT_GAME_PLAYERS:API_CONFIG.ENDPOINTS.HIGHEST_TURNOVER_PLAYERS;}
   /* Footer "Show N entries" (locked listing recipe): "-" = auto-fit — the trigger always paints
      "-" and the row count is whatever the viewport can show, so the page does not scroll;
@@ -30,7 +64,7 @@
     const foot=footEl(), footH=foot?foot.getBoundingClientRect().height:0;
     const avail=Math.floor(window.innerHeight-wrap.getBoundingClientRect().top-footH-14);
     if(avail<headH+MIN_ROWS*rowH)return null;
-    const size=Math.min(MAX_ROWS,Math.floor((avail-headH)/rowH));
+    const size=Math.min(MAX_ROWS,Math.floor((avail-headH-grFootH(wrap,rowH))/rowH));
     return size<MIN_ROWS?null:{size:size,maxHeight:avail};
   }
   /* The fit, settled against the rows that were actually painted — the same shape the other family
@@ -49,7 +83,7 @@
     /* The target is computed from the painted row's own height, not stepped by one: an exact
        measurement makes the first correction the last one (measured: 18 rows from the placeholder
        row's 38px, then straight to 16 at the real 41px — `floor(681/41)` — instead of 18→17→16). */
-    const target=Math.max(MIN_ROWS,Math.min(MAX_ROWS,Math.floor(cap/rowH)));
+    const target=Math.max(MIN_ROWS,Math.min(MAX_ROWS,Math.floor((cap-grFootH(wrap,rowH))/rowH)));
     if(target===size){
       /* Converged — but verify one frame later. The panel's cap still moves while the page lays
          itself out (`applyFit` writes `maxHeight` off a viewport measurement taken earlier), and a
@@ -158,7 +192,8 @@
       }
       $('gameRankCount').textContent=totalElements+' Members';
       info(rows,pageSize);pager();
-      body.innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${page*pageSize+i+1}</td><td>${esc(r.memberId)}</td><td>${esc(r.username||'-')}</td><td>${esc(r.fullName||'-')}</td><td>${esc(r.mobile||'-')}</td><td><span class="status-pill info">${esc(r.providerCode||'-')}</span></td><td>${esc(r.gameCode||'-')}</td><td><strong>${money(r.totalTurnover)}</strong></td><td>${Number(r.playCount||0)}</td><td>${dt(r.lastPlayedAt)}</td></tr>`).join(''):'<tr><td colspan="'+COLS+'">No settled game records found.</td></tr>';
+      body.innerHTML=rows.length?rows.map((r,i)=>grRow(r,page*pageSize+i+1)).join(''):grEmptyRow();
+      grTotals(rows);
       lastFit=plan?plan.size:0;applyFit(plan);
       settleFit(rows,pageSize);
     }catch(e){

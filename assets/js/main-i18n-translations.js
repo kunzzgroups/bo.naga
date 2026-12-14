@@ -7090,6 +7090,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
   "Mark Paid": "标记已付",
+  "avg": "平均",
+  "Nothing was settled for this search. Clear the member or game filter to see every player.": "此搜索没有已结算记录。清除会员或游戏筛选即可查看所有玩家。",
   "Bet (RM)": "投注 (RM)",
   "Result (RM)": "结果 (RM)",
   "bets": "笔注单",
