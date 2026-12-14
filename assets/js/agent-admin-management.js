@@ -368,7 +368,90 @@ async function settlementData(){return await req('/api/admin/brand-agent/settlem
    Approve / Reject, APPROVED -> Paid), History is what is finished (PAID, REJECTED and anything else), read-only.
    A row moves from one page to the other when its last step is done. */
 const CASHOUT_OPEN={PENDING:1,APPROVED:1};
-async function settlementPage(runToken,page){page=page||'agent-settlement-admin.html';const open=page==='agent-payout-admin.html';let rows=await settlementData();const isActive=()=>agentPageActive(runToken,page);if(!isActive())return;let currentPage=1;const render=resetPage=>{if(!isActive())return;if(resetPage)currentPage=1;const q=($('agentSettlementAdminSearch')?.value||'').toLowerCase(),st=$('agentSettlementAdminStatus')?.value||'', [from,to]=range('agentSettlementAdminFrom','agentSettlementAdminTo');const stOf=x=>String(x.settlementStatus||'').toUpperCase();const mine=rows.filter(x=>!!CASHOUT_OPEN[stOf(x)]===open);const base=mine.filter(x=>(!q||[x.id,x.agentCode,x.agentName].some(v=>String(v||'').toLowerCase().includes(q)))&&inRange(x.createdAt,from,to));document.querySelectorAll('[data-status-count]').forEach(el=>{const s=el.dataset.statusCount;el.replaceChildren(document.createTextNode('('+(s==='all'?base.length:base.filter(x=>stOf(x)===s).length)+')'))});const filtered=base.filter(x=>!st||stOf(x)===st);/* Tiles: all time (raw rows), not the filtered/paged view - see agentsPage above. */const cnt=st=>rows.filter(x=>stOf(x)===st).length,amt=st=>rows.filter(x=>stOf(x)===st).reduce((a,x)=>a+Number(x.requestedAmount||0),0);$('agentSettlementMetrics').innerHTML=open?metric('bi-people','Pending Count',whole(cnt('PENDING')),'Overview total')+metric('bi-cash-stack','Pending Amount','RM '+money(amt('PENDING')),'Overview total')+metric('bi-check2-circle','Awaiting Payment',whole(cnt('APPROVED')),'Overview total')+metric('bi-wallet2','To Pay','RM '+money(amt('APPROVED')),'Overview total'):metric('bi-check2-circle','Paid',whole(cnt('PAID')),'All time')+metric('bi-wallet2','Paid Amount','RM '+money(amt('PAID')),'All time')+metric('bi-x-circle','Rejected',whole(cnt('REJECTED')),'All time')+metric('bi-cash-stack','Rejected Amount','RM '+money(amt('REJECTED')),'All time');const size=pageSizeOf('agentSettlementAdminPageSize','agentSettlementAdminRows'),total=filtered.length,totalPages=Math.max(1,Math.ceil(total/(Number.isFinite(size)?size:Math.max(total,1))));if(currentPage>totalPages)currentPage=totalPages;const start=Number.isFinite(size)?(currentPage-1)*size:0,pageRows=Number.isFinite(size)?filtered.slice(start,start+size):filtered;$('agentSettlementAdminRows').innerHTML=pageRows.map(x=>`<tr><td class="nowrap">${esc(dt(x.createdAt)).replace(' ',' <br>')}</td><td><b>${esc(x.agentName||'-')}</b><small class="d-block">${esc(x.agentCode||'')}</small></td><td class="nowrap">${esc(x.periodFrom||x.settlementMonth)} - <br>${esc(x.periodTo||'')}</td><td class="nowrap">RM ${money(x.totalTurnover)}</td><td class="nowrap ${Number(x.houseWin||0)>=0?'money-positive':'money-negative'}">RM ${money(x.houseWin)}</td><td class="nowrap"><b>RM ${money(x.requestedAmount)}</b></td><td>${x.bankName?esc(x.bankName)+(x.bankAccountNumber?'<small class="d-block">**** '+esc(String(x.bankAccountNumber).slice(-4))+'</small>':''):'Registered payout account'}</td><td>${status(x.settlementStatus)}</td><td>${esc(x.paymentReference||'-')}</td>${open?'<td><div class="agent-approval-actions">'+settlementActionButtons(x)+'</div></td>':''}</tr>`).join('')||(open?'<tr><td colspan="10" class="table-empty">No cashout requests to process.</td></tr>':'<tr><td colspan="9" class="table-empty">No cashout history yet.</td></tr>');$('agentSettlementAdminShowing').textContent='Showing '+(total?start+1:0)+' to '+(total?Math.min(start+pageRows.length,total):0)+' of '+total+' entries';$('agentSettlementAdminPager').innerHTML=pageButtons(currentPage,totalPages,'settlement-page','Settlement table');evenFillTableRows('agentSettlementAdminRows','agentSettlementAdminPageSize',render);};['agentSettlementAdminSearch','agentSettlementAdminFrom','agentSettlementAdminTo','agentSettlementAdminStatus'].forEach(id=>$(id)?.addEventListener(id==='agentSettlementAdminSearch'?'input':'change',()=>render(true)));$('agentSettlementAdminPageSize')?.addEventListener('change',()=>{clearLockedAutoSize('agentSettlementAdminRows');render(true);});$('agentSettlementAdminPager')?.addEventListener('click',e=>{const b=e.target.closest('[data-settlement-page]');if(!b||b.disabled)return;currentPage=Number(b.dataset.settlementPage)||1;render(false);});bindAutoFitPageSize('agentSettlementAdminPageSize','agentSettlementAdminRows',render);document.querySelectorAll('[data-status-pill]').forEach(tab=>tab.addEventListener('click',()=>{const value=tab.dataset.statusPill??'';const select=$('agentSettlementAdminStatus');if(select){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));}document.querySelectorAll('[data-status-pill]').forEach(x=>{const on=x===tab;x.classList.toggle('is-active',on);x.setAttribute('aria-pressed',String(on));});}));const settlementStatusTrack=document.querySelector('.agent-status-tabs');if(settlementStatusTrack&&window.BO_SEG_BOUNCE){window.BO_SEG_BOUNCE.mount(settlementStatusTrack,{button:':scope > .bo-tx-tab',anim:'bounce'});}$('agentSettlementAdminRows').onclick=async e=>{const ap=e.target.closest('[data-settle-approve]'),rj=e.target.closest('[data-settle-reject]'),pay=e.target.closest('[data-settle-pay]');if(ap){await req('/api/admin/brand-agent/settlement/'+ap.dataset.settleApprove+'/approve',{method:'POST',body:'{}'});rows=await settlementData();render(true)}if(rj){const reason=await BO_DIALOG.prompt('Enter rejection reason','',{title:'Reject Settlement',inputLabel:'Reason'});if(reason){await req('/api/admin/brand-agent/settlement/'+rj.dataset.settleReject+'/reject',{method:'POST',body:JSON.stringify({reason})});rows=await settlementData();render(true)}}if(pay){const ref=await BO_DIALOG.prompt('Enter payment reference','',{title:'Mark Settlement Paid',inputLabel:'Payment reference'});if(ref==null)return;await req('/api/admin/brand-agent/settlement/'+pay.dataset.settlePay+'/pay',{method:'POST',body:JSON.stringify({paymentReference:ref})});rows=await settlementData();render(true)}};render(true);}
+const CASHOUT_PAGES={
+  'agent-payout-admin.html':{open:true,title:'Agent Cashout',icon:'bi-cash-coin',pillsLabel:'Cashout status',pills:[['PENDING','Pending'],['APPROVED','Approved'],['','All']]},
+  'agent-settlement-admin.html':{open:false,title:'Agent Cashout History',icon:'bi-clock-history',pillsLabel:'Cashout history status',pills:[['PAID','Paid'],['REJECTED','Rejected'],['','All']]}
+};
+async function settlementPage(runToken,page){
+  page=CASHOUT_PAGES[page]?page:'agent-settlement-admin.html';
+  let open=CASHOUT_PAGES[page].open;
+  let rows=await settlementData();
+  const isActive=()=>agentPageActive(runToken,page);
+  if(!isActive())return;
+  let currentPage=1;
+  const stOf=x=>String(x.settlementStatus||'').toUpperCase();
+  const render=resetPage=>{
+    if(!isActive())return;
+    if(resetPage)currentPage=1;
+    const q=($('agentSettlementAdminSearch')?.value||'').toLowerCase(),st=$('agentSettlementAdminStatus')?.value||'',[from,to]=range('agentSettlementAdminFrom','agentSettlementAdminTo');
+    const mine=rows.filter(x=>!!CASHOUT_OPEN[stOf(x)]===open);
+    const base=mine.filter(x=>(!q||[x.id,x.agentCode,x.agentName].some(v=>String(v||'').toLowerCase().includes(q)))&&inRange(x.createdAt,from,to));
+    document.querySelectorAll('[data-status-count]').forEach(el=>{const s=el.dataset.statusCount;el.replaceChildren(document.createTextNode('('+(s==='all'?base.length:base.filter(x=>stOf(x)===s).length)+')'))});
+    const filtered=base.filter(x=>!st||stOf(x)===st);
+    /* Tiles: all time (raw rows), not the filtered/paged view - see agentsPage above. */
+    const cnt=st=>rows.filter(x=>stOf(x)===st).length,amt=st=>rows.filter(x=>stOf(x)===st).reduce((a,x)=>a+Number(x.requestedAmount||0),0);
+    $('agentSettlementMetrics').innerHTML=open
+      ?metric('bi-people','Pending Count',whole(cnt('PENDING')),'Overview total')+metric('bi-cash-stack','Pending Amount','RM '+money(amt('PENDING')),'Overview total')+metric('bi-check2-circle','Awaiting Payment',whole(cnt('APPROVED')),'Overview total')+metric('bi-wallet2','To Pay','RM '+money(amt('APPROVED')),'Overview total')
+      :metric('bi-check2-circle','Paid',whole(cnt('PAID')),'All time')+metric('bi-wallet2','Paid Amount','RM '+money(amt('PAID')),'All time')+metric('bi-x-circle','Rejected',whole(cnt('REJECTED')),'All time')+metric('bi-cash-stack','Rejected Amount','RM '+money(amt('REJECTED')),'All time');
+    const size=pageSizeOf('agentSettlementAdminPageSize','agentSettlementAdminRows'),total=filtered.length,totalPages=Math.max(1,Math.ceil(total/(Number.isFinite(size)?size:Math.max(total,1))));
+    if(currentPage>totalPages)currentPage=totalPages;
+    const start=Number.isFinite(size)?(currentPage-1)*size:0,pageRows=Number.isFinite(size)?filtered.slice(start,start+size):filtered;
+    $('agentSettlementAdminRows').innerHTML=pageRows.map(x=>`<tr><td class="nowrap">${esc(dt(x.createdAt)).replace(' ',' <br>')}</td><td><b>${esc(x.agentName||'-')}</b><small class="d-block">${esc(x.agentCode||'')}</small></td><td class="nowrap">${esc(x.periodFrom||x.settlementMonth)} - <br>${esc(x.periodTo||'')}</td><td class="nowrap">RM ${money(x.totalTurnover)}</td><td class="nowrap ${Number(x.houseWin||0)>=0?'money-positive':'money-negative'}">RM ${money(x.houseWin)}</td><td class="nowrap"><b>RM ${money(x.requestedAmount)}</b></td><td>${x.bankName?esc(x.bankName)+(x.bankAccountNumber?'<small class="d-block">**** '+esc(String(x.bankAccountNumber).slice(-4))+'</small>':''):'Registered payout account'}</td><td>${status(x.settlementStatus)}</td><td>${esc(x.paymentReference||'-')}</td>${open?'<td><div class="agent-approval-actions">'+settlementActionButtons(x)+'</div></td>':''}</tr>`).join('')||(open?'<tr><td colspan="10" class="table-empty">No cashout requests to process.</td></tr>':'<tr><td colspan="9" class="table-empty">No cashout history yet.</td></tr>');
+    $('agentSettlementAdminShowing').textContent='Showing '+(total?start+1:0)+' to '+(total?Math.min(start+pageRows.length,total):0)+' of '+total+' entries';
+    $('agentSettlementAdminPager').innerHTML=pageButtons(currentPage,totalPages,'settlement-page','Settlement table');
+    evenFillTableRows('agentSettlementAdminRows','agentSettlementAdminPageSize',render);
+  };
+  ['agentSettlementAdminSearch','agentSettlementAdminFrom','agentSettlementAdminTo','agentSettlementAdminStatus'].forEach(id=>$(id)?.addEventListener(id==='agentSettlementAdminSearch'?'input':'change',()=>render(true)));
+  $('agentSettlementAdminPageSize')?.addEventListener('change',()=>{clearLockedAutoSize('agentSettlementAdminRows');render(true);});
+  $('agentSettlementAdminPager')?.addEventListener('click',e=>{const b=e.target.closest('[data-settlement-page]');if(!b||b.disabled)return;currentPage=Number(b.dataset.settlementPage)||1;render(false);});
+  bindAutoFitPageSize('agentSettlementAdminPageSize','agentSettlementAdminRows',render);
+  const settlementStatusTrack=document.querySelector('.agent-status-tabs');
+  /* Delegated on the track, so the pills rebuilt by a Cashout <-> History switch need no rebinding. */
+  if(settlementStatusTrack)settlementStatusTrack.onclick=e=>{const tab=e.target.closest('[data-status-pill]');if(!tab)return;const value=tab.dataset.statusPill??'';const select=$('agentSettlementAdminStatus');if(select){select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));}settlementStatusTrack.querySelectorAll('[data-status-pill]').forEach(x=>{const on=x===tab;x.classList.toggle('is-active',on);x.setAttribute('aria-pressed',String(on));});};
+  if(settlementStatusTrack&&window.BO_SEG_BOUNCE){window.BO_SEG_BOUNCE.mount(settlementStatusTrack,{button:':scope > .bo-tx-tab',anim:'bounce'});}
+  $('agentSettlementAdminRows').onclick=async e=>{const ap=e.target.closest('[data-settle-approve]'),rj=e.target.closest('[data-settle-reject]'),pay=e.target.closest('[data-settle-pay]');if(ap){await req('/api/admin/brand-agent/settlement/'+ap.dataset.settleApprove+'/approve',{method:'POST',body:'{}'});rows=await settlementData();render(true)}if(rj){const reason=await BO_DIALOG.prompt('Enter rejection reason','',{title:'Reject Settlement',inputLabel:'Reason'});if(reason){await req('/api/admin/brand-agent/settlement/'+rj.dataset.settleReject+'/reject',{method:'POST',body:JSON.stringify({reason})});rows=await settlementData();render(true)}}if(pay){const ref=await BO_DIALOG.prompt('Enter payment reference','',{title:'Mark Settlement Paid',inputLabel:'Payment reference'});if(ref==null)return;await req('/api/admin/brand-agent/settlement/'+pay.dataset.settlePay+'/pay',{method:'POST',body:JSON.stringify({paymentReference:ref})});rows=await settlementData();render(true)}};
+
+  /* Owner: the two tabs share the cards, filters and table, so switching between them must not look like a page
+     load. A router swap replaced the whole content and showed zeros and an empty table until the data came back.
+     Between these two tabs the page stays: the address changes (pushState, so Back still works through the
+     router), and only the title, active tab, status pills, Action column, tiles and rows change, from the rows
+     already held; the list is then re-read in the background. */
+  const switchTo=next=>{
+    const cfg=CASHOUT_PAGES[next];if(!cfg||next===page)return;
+    page=next;open=cfg.open;
+    try{history.pushState(history.state,'',next+location.hash);}catch(_){location.href=next;return;}
+    document.title=cfg.title;
+    const host=document.querySelector('.report-topbar[data-bo-topbar]');
+    if(host){host.setAttribute('data-bo-title',cfg.title);host.setAttribute('data-bo-icon',cfg.icon);const h1=host.querySelector('.user-title-wrap h1');if(h1)h1.textContent=cfg.title;const ic=host.querySelector('.user-title-icon i');if(ic)ic.className='bi '+cfg.icon;}
+    document.querySelectorAll('.bo-module-tabs a.bo-module-tab').forEach(a=>{const on=(a.getAttribute('href')||'').split(/[?#]/)[0].split('/').pop()===next;a.classList.toggle('is-active',on);a.setAttribute('aria-selected',on?'true':'false');if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+    if(settlementStatusTrack){
+      settlementStatusTrack.setAttribute('aria-label',cfg.pillsLabel);
+      settlementStatusTrack.querySelectorAll(':scope > [data-status-pill]').forEach(b=>b.remove());
+      const thumb=settlementStatusTrack.firstChild;
+      cfg.pills.forEach(([v,t],i)=>{const b=document.createElement('button');b.type='button';b.className='bo-tx-tab'+(i?'':' is-active');b.dataset.statusPill=v;b.setAttribute('aria-pressed',i?'false':'true');b.innerHTML=esc(t)+' <span class="bo-tx-tab-count" data-status-count="'+(v||'all')+'">(0)</span>';settlementStatusTrack.insertBefore(b,null);});
+      void thumb;
+    }
+    const sel=$('agentSettlementAdminStatus');
+    if(sel){sel.innerHTML=cfg.pills.map(([v,t])=>'<option value="'+v+'">'+esc(t)+'</option>').join('');sel.value=cfg.pills[0][0];}
+    const headRow=document.querySelector('#agentSettlementAdminRows')?.closest('table')?.tHead?.rows[0];
+    if(headRow){const last=headRow.cells[headRow.cells.length-1];const hasAction=/action/i.test(window.MainI18n&&MainI18n.sourceText?MainI18n.sourceText(last):last.textContent)||headRow.cells.length===10;if(open&&!hasAction){const th=document.createElement('th');th.textContent='Action';headRow.appendChild(th);}if(!open&&hasAction)last.remove();}
+    render(true);
+    const token=window.__boAgentAdminRunToken;
+    settlementData().then(fresh=>{if(window.__boAgentAdminRunToken!==token||!isActive())return;rows=fresh;render(false);});
+  };
+  if(window.__boCashoutSwitch)document.removeEventListener('click',window.__boCashoutSwitch,true);
+  window.__boCashoutSwitch=e=>{
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(e.target.closest&&e.target.closest('[data-bo-pin-tab],[data-bo-pin-menu]'))return;
+    const a=e.target.closest&&e.target.closest('.bo-module-tabs a[href]');if(!a)return;
+    const next=(a.getAttribute('href')||'').split(/[?#]/)[0].split('/').pop();
+    if(!CASHOUT_PAGES[next]||!CASHOUT_PAGES[currentRoutePage()]||!isActive())return;
+    e.preventDefault();e.stopPropagation();
+    switchTo(next);
+  };
+  document.addEventListener('click',window.__boCashoutSwitch,true);
+  render(true);
+}
 
 async function claimPage(runToken){
   let rows=await req('/api/admin/brand-agent/ad-claims')||[];
