@@ -1564,3 +1564,9 @@ html[data-bo-theme="dark"] .md-wallet-stats .is-out strong{color:#F87171}
 html[data-bo-theme="dark"] body.member-detail-page .md-wallet-tech:not([hidden]){border-top-color:rgba(255,255,255,.10)}
 html[data-bo-theme="dark"] body.member-detail-page .md-wallet-tech>summary{color:#D6D3D1}
 html[data-bo-theme="dark"] body.member-detail-page .md-wallet-tech #walletModalResult{background:#1F2129;color:#F5F5F4}
+/* Technical response opens by default and fills the space under the summary; it scrolls inside instead of growing the card. */
+body.member-detail-page .md-wallet-tech[open]:not([hidden]){flex:1 1 0;min-height:220px;display:flex;flex-direction:column;overflow:hidden}
+body.member-detail-page .md-wallet-tech[open]::details-content{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+body.member-detail-page .md-wallet-grow:has(+ .md-wallet-tech[open]:not([hidden])){display:none}
+body.member-detail-page .md-wallet-tech[open] #walletModalResult{flex:1 1 0;min-height:0;max-height:none}
+
