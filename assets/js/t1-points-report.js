@@ -38,7 +38,12 @@
    $('pointReportDebit').textContent=num(summary.deducted);
    $('pointReportPage').textContent='Page '+(page+1)+' / '+(Math.max(1,Math.ceil(Number(list.total||0)/50)))+' · '+list.total+' rows';
    $('pointReportPrev').disabled=page===0;$('pointReportNext').disabled=!more;
-   $('pointReportRows').innerHTML=(list.items||[]).map(r=>`<tr><td>${esc(r.createdAt)}</td><td><a href="member-detail.html?memberId=${encodeURIComponent(r.memberId)}&tab=points">${esc(r.username)} (#${esc(r.memberId)})</a></td><td>${esc(r.referenceType)}</td><td>${esc(r.delta)}</td><td>${esc(r.balanceAfter)}</td><td>${esc(r.adminName)}</td><td>${esc(r.remark||r.referenceId)}</td></tr>`).join('')||'<tr><td colspan="7">No points records found.</td></tr>';
+   $('pointReportRows').innerHTML=(list.items||[]).map(r=>{
+    const delta=Number(r.delta);
+    const sign=delta>0?'+':'';
+    const cls=delta<0?'is-down':(delta>0?'is-up':'');
+    return `<tr><td>${esc(String(r.createdAt||'').replace('T',' ').slice(0,19))}</td><td><a href="member-detail.html?memberId=${encodeURIComponent(r.memberId)}&tab=points">${esc(r.username)} <span class="t1r-id">#${esc(r.memberId)}</span></a></td><td><span class="t1r-chip">${esc(r.referenceType)}</span></td><td class="is-num ${cls}">${Number.isFinite(delta)?sign+esc(num(delta)):esc(r.delta)}</td><td class="is-num">${esc(num(r.balanceAfter))}</td><td class="is-op">${esc(r.adminName||'—')}</td><td>${esc(r.remark||r.referenceId)}</td></tr>`;
+   }).join('')||'<tr><td class="t1r-empty" colspan="7">No points records found.</td></tr>';
    status('',false);
   }catch(e){status(e.message||'Unable to load points report',true);}finally{busy=false;}
  }
@@ -57,6 +62,12 @@
  document.addEventListener('DOMContentLoaded',()=>{
   const query=new URLSearchParams(location.search);if(query.has('memberId'))$('pointReportMember').value=query.get('memberId');
   $('pointReportSearch')?.addEventListener('click',()=>{page=0;void load();});
+  $('pointReportReset')?.addEventListener('click',()=>{
+   for(const id of ['pointReportMember','pointReportUsername','pointReportFrom','pointReportUntil'])if($(id))$(id).value='';
+   const type=$('pointReportType');if(type){type.value='ALL';type.dispatchEvent(new Event('change',{bubbles:true}));}
+   page=0;void load();
+  });
+  for(const id of ['pointReportMember','pointReportUsername'])$(id)?.addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;void load();}});
   $('pointReportPrev')?.addEventListener('click',()=>{if(page>0){page--;void load();}});
   $('pointReportNext')?.addEventListener('click',()=>{if(more){page++;void load();}});
   $('pointReportExport')?.addEventListener('click',()=>void exportCsv());
