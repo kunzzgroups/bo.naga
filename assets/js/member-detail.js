@@ -44,10 +44,31 @@
     const el=document.getElementById('walletModalResult');
     if(el) el.textContent = data ? JSON.stringify(data, null, 2) : '';
     const details=document.getElementById('walletTechDetails');
-    if(details){
-      details.hidden = !data;
-      if(data) details.open = true;
-    }
+    if(details) details.hidden = !data;
+  }
+  /* Wallet Summary card: the totals the balance endpoint already returns under data.mainWallet. */
+  function renderWalletSummary(data){
+    const w = data && data.mainWallet && typeof data.mainWallet === 'object' ? data.mainWallet : null;
+    const set = (id, text) => { const el = document.getElementById(id); if(el) el.textContent = text; };
+    const amt = key => (w && w[key] != null && w[key] !== '') ? '$' + money(w[key]) : '—';
+    set('walletSumBonus', amt('bonusBalance'));
+    set('walletSumAdjust', amt('totalAdjustment'));
+    set('walletSumDeposit', amt('totalDeposit'));
+    set('walletSumWithdraw', amt('totalWithdraw'));
+    set('walletSumTransferIn', amt('totalTransferIn'));
+    set('walletSumTransferOut', amt('totalTransferOut'));
+    set('walletSumId', w && w.id != null ? String(w.id) : '—');
+    set('walletSumCreated', w && w.createdAt ? dt(w.createdAt) : '—');
+    set('walletSumUpdated', w && w.updatedAt ? dt(w.updatedAt) : '—');
+  }
+  function setWalletType(value){
+    const type = value === 'WITHDRAW' || value === 'ADJUSTMENT' ? value : 'DEPOSIT';
+    const input = document.getElementById('walletAdjustType');
+    if(input){ input.value = type; input.dispatchEvent(new Event('change')); }
+    document.querySelectorAll('[data-wallet-type]').forEach(btn => {
+      const on = btn.getAttribute('data-wallet-type') === type;
+      btn.classList.toggle('is-on', on); btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
   }
   function memberIdOfSelected(){ return selectedWalletMember ? first(selectedWalletMember,['id','memberId','userId'], '') : ''; }
   function securityStatus(id,msg,type){ const el=document.getElementById(id); if(el){ el.textContent=msg||''; el.className='upload-status' + (type ? ' ' + type : ''); } }
@@ -326,6 +347,7 @@
         const bal=document.getElementById('walletCurrentBalance'); if(bal) bal.textContent = '$' + money(balance);
         updateWalletPreview();
       }
+      renderWalletSummary(json && json.data);
       if(!quiet) walletResult(json.data);
     } finally {walletBalanceLoading = false;}
   }
@@ -378,7 +400,7 @@
     const remarkEl=document.getElementById('walletAdjustRemark'); if(remarkEl) remarkEl.value='';
     const bankSelect=document.getElementById('walletPaymentMethodId'); if(bankSelect) bankSelect.value='';
     loadWalletBankOptions().catch(err=>walletStatus(err.message || 'Load casino banks failed','error'));
-    walletStatus('', ''); walletResult(null);
+    walletStatus('', ''); walletResult(null); renderWalletSummary(null);
     renderMemberInfo(member);
     fillBankEdit(member);
     bankStatus('', '');
@@ -458,6 +480,7 @@
     });
     document.getElementById('walletSubmitBtn')?.addEventListener('click', submitWalletAdjust);
     document.getElementById('walletAdjustType')?.addEventListener('change', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
+    document.querySelectorAll('[data-wallet-type]').forEach(btn=>btn.addEventListener('click', ()=>setWalletType(btn.getAttribute('data-wallet-type'))));
     document.getElementById('walletAdjustAmount')?.addEventListener('input', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.addEventListener('click', ()=>setWalletTab(btn.dataset.walletTab)));
     document.getElementById('saveBankProfileBtn')?.addEventListener('click', saveBankProfile);

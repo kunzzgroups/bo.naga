@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=9a505fb7" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=a46ab7b9" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -85,45 +85,49 @@
 
 <section class="wallet-tab-content">
 <div class="wallet-tab-pane active" data-wallet-pane="main">
-<div class="md-pane-frame md-pane-frame--wallet">
-
-<div class="md-wallet-ops">
-<aside class="md-balance-strip" aria-live="polite">
-<div class="md-balance-cell">
-<span class="md-balance-label">Current</span>
-<strong class="md-balance-value" id="walletCurrentBalance">$0.00</strong>
-</div>
-<div class="md-balance-flow" aria-hidden="true"><i class="bi bi-arrow-right"></i></div>
-<div class="md-balance-cell is-preview">
-<span class="md-balance-label">After</span>
-<strong class="md-balance-value" id="walletNewBalance">$0.00</strong>
-</div>
-<span class="md-balance-delta is-zero" id="walletBalanceDelta">No change</span>
-</aside>
-
-<div class="md-wallet-body">
-<div class="md-action-panel">
-<div class="wallet-adjust-grid wallet-adjust-grid--ops">
-<div class="field"><label for="walletAdjustType">Type</label><select id="walletAdjustType"><option value="DEPOSIT">Topup / Deposit</option><option value="WITHDRAW">Withdraw</option><option value="ADJUSTMENT">Manual Adjustment</option></select></div>
-<div class="field is-amount"><label for="walletAdjustAmount">Amount</label><input id="walletAdjustAmount" placeholder="0.00" step="0.01" type="number" inputmode="decimal"/></div>
-<div class="field full" id="walletBankField"><label for="walletPaymentMethodId" id="walletBankLabel">Receiving bank</label><select id="walletPaymentMethodId"><option value="">Select bank / payment method</option></select><small class="text-secondary" id="walletBankHint">Counts toward bank usage for this topup.</small></div>
-<div class="field full"><label for="walletAdjustRemark">Remark <span class="md-optional">optional</span></label><textarea id="walletAdjustRemark" placeholder="Payment approved, correction…" rows="2"></textarea></div>
-</div>
-<div class="md-action-footer">
-<div class="upload-status" id="walletModalStatus"></div>
-<div class="md-action-btns">
-<button class="md-btn md-btn-primary" id="walletSubmitBtn" type="button"><i class="bi bi-check2-circle"></i> Process</button>
-</div>
-</div>
-</div>
-
-<details class="md-tech" id="walletTechDetails" hidden open>
-<summary>Technical response <span class="md-tech-hint">audit / debug</span></summary>
-<pre id="walletModalResult"></pre>
-</details>
-</div>
-</div>
-</div>
+  <div class="md-points-split md-wallet-split">
+    <aside class="md-points-side">
+      <div class="md-points-hero" aria-live="polite">
+        <span class="md-points-label">Main Wallet Balance</span>
+        <strong class="md-points-value" id="walletCurrentBalance">$0.00</strong>
+        <div class="md-wallet-after"><span class="md-balance-flow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span><span>After</span><b id="walletNewBalance">$0.00</b><span class="md-balance-delta is-zero" id="walletBalanceDelta">No change</span></div>
+      </div>
+      <div class="md-points-form">
+        <div class="field"><label id="walletAdjustTypeLabel">Type</label>
+          <input type="hidden" id="walletAdjustType" value="DEPOSIT" />
+          <div class="md-points-dir md-wallet-type" role="radiogroup" aria-labelledby="walletAdjustTypeLabel">
+            <button type="button" class="is-add is-on" data-wallet-type="DEPOSIT" data-bo-ui-skip role="radio" aria-checked="true"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Topup</span></button>
+            <button type="button" class="is-deduct" data-wallet-type="WITHDRAW" data-bo-ui-skip role="radio" aria-checked="false"><i class="bi bi-dash-lg" aria-hidden="true"></i><span>Withdraw</span></button>
+            <button type="button" class="is-adjust" data-wallet-type="ADJUSTMENT" data-bo-ui-skip role="radio" aria-checked="false"><i class="bi bi-sliders" aria-hidden="true"></i><span>Adjust</span></button>
+          </div>
+        </div>
+        <div class="field"><label for="walletAdjustAmount">Amount</label><input id="walletAdjustAmount" placeholder="0.00" step="0.01" type="number" inputmode="decimal"/></div>
+        <div class="field" id="walletBankField"><label for="walletPaymentMethodId" id="walletBankLabel">Receiving bank</label><select id="walletPaymentMethodId"><option value="">Select bank / payment method</option></select><p class="md-points-hint" id="walletBankHint">Counts toward bank usage for this topup.</p></div>
+        <div class="field"><label for="walletAdjustRemark">Remark <span class="md-optional">optional</span></label><textarea id="walletAdjustRemark" placeholder="Payment approved, correction…" rows="3"></textarea></div>
+        <div class="upload-status" id="walletModalStatus" role="status"></div>
+        <button class="md-btn md-btn-primary md-points-submit" id="walletSubmitBtn" type="button"><i class="bi bi-check2-circle" aria-hidden="true"></i> Process</button>
+      </div>
+    </aside>
+    <div class="md-points-main">
+      <div class="md-table-card md-points-card">
+        <div class="md-points-head"><div><h3>Wallet Summary</h3><p>Totals recorded on this member's main wallet.</p></div></div>
+        <div class="md-wallet-stats">
+          <div><span>Bonus Balance</span><strong id="walletSumBonus">—</strong></div>
+          <div><span>Total Adjustment</span><strong id="walletSumAdjust">—</strong></div>
+          <div class="is-in"><span>Total Deposit</span><strong id="walletSumDeposit">—</strong></div>
+          <div class="is-out"><span>Total Withdraw</span><strong id="walletSumWithdraw">—</strong></div>
+          <div class="is-in"><span>Transfer In</span><strong id="walletSumTransferIn">—</strong></div>
+          <div class="is-out"><span>Transfer Out</span><strong id="walletSumTransferOut">—</strong></div>
+        </div>
+        <div class="md-wallet-meta"><span><span>Wallet ID</span> <b id="walletSumId">—</b></span><span><span>Created</span> <b id="walletSumCreated">—</b></span><span><span>Updated</span> <b id="walletSumUpdated">—</b></span></div>
+        <div class="md-wallet-grow"></div>
+        <details class="md-tech md-wallet-tech" id="walletTechDetails" hidden>
+          <summary><i class="bi bi-chevron-right" aria-hidden="true"></i> Technical response <span class="md-tech-hint">audit / debug</span></summary>
+          <pre id="walletModalResult"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="wallet-tab-pane" data-wallet-pane="provider">
@@ -344,7 +348,7 @@
 <script src="assets/js/auth.js?v=8f3740b7"></script>
 <script src="assets/js/t1-member-points.js?v=8cd299ae"></script>
 <script src="assets/js/member-detail-extras.js?v=b7384860"></script>
-<script src="assets/js/member-detail.js?v=3bd54606"></script>
+<script src="assets/js/member-detail.js?v=f35873a9"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -353,7 +357,7 @@
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=a248bc6e"></script>
+<script src="assets/js/main-i18n-translations.js?v=a385b89f"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=0c3215de"></script><script src="assets/js/bo-spa.js?v=37eabf60"></script>
 </body>

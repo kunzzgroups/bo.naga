@@ -7049,5 +7049,14 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "They are removed from this list and cannot log in. Their deposits, withdrawals, wallet and bet records are kept.": "这些会员将从列表中移除且无法登录。其存款、提款、钱包和投注记录都会保留。",
   "Some members were not deleted:": "部分会员未能删除：",
   "After adjustment": "调整后余额",
-  "Points Ledger": "积分账本"
+  "Points Ledger": "积分账本",
+  "Topup": "充值",
+  "Wallet Summary": "钱包汇总",
+  "Totals recorded on this member's main wallet.": "该会员主钱包记录的累计金额。",
+  "Main Wallet Balance": "主钱包余额",
+  "Bonus Balance": "红利余额",
+  "Total Adjustment": "调整总额",
+  "Wallet ID": "钱包 ID",
+  "Created": "创建",
+  "Updated": "更新"
 });
