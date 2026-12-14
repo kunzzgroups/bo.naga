@@ -218,20 +218,36 @@
   }
   function renderBreakdown(rows){
     rows = (rows || []).filter(function(r){ return hasAnyData(r, ['newMembers','depositMembers','depositCount','depositAmount','withdrawMembers','withdrawCount','withdrawAmount','activeBetMembers','validBetAmount','memberWinLoss','companyWinLoss']); });
+    /* Owner's Option A: grouped head (New / Deposit / Withdraw / Betting over short titles), numbers
+       right-aligned with zero grey, the group's main figure coloured, Company W/L a signed pill, weekday
+       beside the date, and a Total row over every row of the range (all pages). */
+    const bdN=(v,c)=>num(v)?`<span class="${c||'bd-num'}">${whole(v)}</span>`:'<span class="bd-zero">0</span>';
+    const bdA=(v,c)=>num(v)?`<span class="${c||'bd-num'}">${money(v)}</span>`:`<span class="bd-zero">${money(0)}</span>`;
+    const bdP=v=>{const n=num(v);return n?`<span class="bd-pill ${n>0?'is-pos':'is-neg'}">${n>0?'+':''}${money(n)}</span>`:`<span class="bd-zero">${money(0)}</span>`;};
+    const bdDay=d=>{const t=new Date(String(d||'')+'T00:00:00');return isNaN(t)?'':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getDay()];};
     mountRows('crBreakdownBody', rows.map(r=>`<tr>
-      <td><b>${esc(r.date || r.label)}</b></td>
-      <td>${whole(r.newMembers)}</td>
-      <td>${whole(r.depositMembers)}</td>
-      <td>${whole(r.depositCount)}</td>
-      <td>${money(r.depositAmount)}</td>
-      <td>${whole(r.withdrawMembers)}</td>
-      <td>${whole(r.withdrawCount)}</td>
-      <td>${money(r.withdrawAmount)}</td>
-      <td>${whole(r.activeBetMembers)}</td>
-      <td>${money(r.validBetAmount)}</td>
-      <td class="${num(r.memberWinLoss)<0?'text-danger':'text-success'}">${money(r.memberWinLoss)}</td>
-      <td class="${num(r.companyWinLoss)<0?'text-danger':'text-success'}"><b>${money(r.companyWinLoss)}</b></td>
+      <td data-sort-value="${esc(String(r.date||r.label||'').replace(/-/g,''))}"><b>${esc(r.date || r.label)}</b> <span class="bd-dow">${bdDay(r.date)}</span></td>
+      <td>${bdN(r.newMembers,'bd-new')}</td>
+      <td>${bdN(r.depositMembers)}</td>
+      <td>${bdN(r.depositCount)}</td>
+      <td>${bdA(r.depositAmount,'bd-in')}</td>
+      <td>${bdN(r.withdrawMembers)}</td>
+      <td>${bdN(r.withdrawCount)}</td>
+      <td>${bdA(r.withdrawAmount,'bd-out')}</td>
+      <td>${bdN(r.activeBetMembers)}</td>
+      <td>${bdA(r.validBetAmount,'bd-bet')}</td>
+      <td>${bdA(r.memberWinLoss)}</td>
+      <td data-sort-value="${num(r.companyWinLoss)}">${bdP(r.companyWinLoss)}</td>
     </tr>`), 'No data.');
+    const foot=document.getElementById('bdTotals');
+    if(foot){
+      if(!rows.length){foot.hidden=true;foot.innerHTML='';}
+      else{
+        const W=k=>whole(sumField(rows,k)),M=k=>money(sumField(rows,k));
+        foot.innerHTML=`<tr><td>Total</td><td>${W('newMembers')}</td><td>${W('depositMembers')}</td><td>${W('depositCount')}</td><td>${M('depositAmount')}</td><td>${W('withdrawMembers')}</td><td>${W('withdrawCount')}</td><td>${M('withdrawAmount')}</td><td>${W('activeBetMembers')}</td><td>${M('validBetAmount')}</td><td>${M('memberWinLoss')}</td><td>${bdP(sumField(rows,'companyWinLoss'))}</td></tr>`;
+        foot.hidden=false;
+      }
+    }
   }
   /* Two things this table has to be, in one place (owner: "选择了 date range后 获取...从最旧至12号的
      全部的total", "点选action 眼睛后 就能查看provider的明细 像main的页面一样").

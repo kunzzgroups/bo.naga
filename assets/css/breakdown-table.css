@@ -1,0 +1,88 @@
+/* Breakdown Report table (casino-breakdown-report.html): owner's Option A
+   ------------------------------------------------------------------
+   Group row New (amber) / Deposit (green) / Withdraw (red) / Betting (indigo) over short column titles; numbers
+   right-aligned, zero grey, each group's main figure coloured, Company W/L a signed pill, weekday by the date,
+   Total row.
+
+   WHY THE GROUP ROW HAS 12 CELLS AND NO COLSPAN: casino-breakdown-fit.css lays both tables out with
+   table-layout:fixed on per-column px widths written as th/td:nth-child(n), and drops columns at 1896 / 1466 /
+   1344 / 1229 the same way. Fixed layout takes its widths from the FIRST row, and nth-child counts cells - a
+   colspan row would get the wrong widths and lose the wrong cells. One cell per column keeps every rule of that
+   sheet true for the group row too. Each group's label is written in every cell of the group and shown only in
+   the group's first column still on screen at that width (the breakpoints below mirror the fit sheet's). */
+
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th{height:30px!important;padding:0 10px!important;text-align:left!important;vertical-align:middle!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important;border-right:0!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-new{background:#FEF3C7!important;color:#B45309!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-in{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-out{background:#FEE4E2!important;color:#B42318!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-bet{background:#E0E7FF!important;color:#4338CA!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-blank{border-bottom-color:transparent!important}
+/* group edges: after Date, New, Deposit Amount (5) and Withdraw Amount (8) - columns that are on screen at every width
+   that shows their group */
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(8)){border-right:1px solid #EAC99A!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp .bd-lbl{display:none}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:is(:nth-child(2),:nth-child(3),:nth-child(6),:nth-child(9)) .bd-lbl{display:inline}
+@media (max-width:1896.98px){
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:is(:nth-child(3),:nth-child(6)) .bd-lbl{display:none}
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:is(:nth-child(4),:nth-child(8)) .bd-lbl{display:inline}
+}
+@media (max-width:1466.98px){
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:nth-child(4) .bd-lbl{display:none}
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:nth-child(5) .bd-lbl{display:inline}
+}
+@media (max-width:1229.98px){
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:nth-child(9) .bd-lbl{display:none}
+  html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:nth-child(10) .bd-lbl{display:inline}
+}
+
+/* titles row and cells */
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-cols th{height:36px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-cols th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(tbody,tfoot) td:not([colspan]){text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(tbody,tfoot) td:first-child{text-align:left!important}
+
+html body.bo-report-family table.bd-table .bd-dow{color:#78716C;font-size:11px;font-weight:600;margin-left:2px}
+html body.bo-report-family table.bd-table .bd-zero{color:#A8A29E;font-weight:500}
+html body.bo-report-family table.bd-table .bd-num{font-weight:800}
+html body.bo-report-family table.bd-table .bd-new{color:#B45309;font-weight:800}
+html body.bo-report-family table.bd-table .bd-in{color:#15803D;font-weight:800}
+html body.bo-report-family table.bd-table .bd-out{color:#B42318;font-weight:800}
+html body.bo-report-family table.bd-table .bd-bet{color:#4338CA;font-weight:800}
+html body.bo-report-family table.bd-table .bd-pill{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;border:1px solid;font-weight:800;white-space:nowrap}
+html body.bo-report-family table.bd-table .bd-pill.is-pos{color:#15803D;background:#DCFCE7;border-color:#86EFAC}
+html body.bo-report-family table.bd-table .bd-pill.is-neg{color:#B42318;background:#FEE4E2;border-color:#FECDCA}
+
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table tfoot.bd-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;padding-top:10px!important;padding-bottom:10px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table tfoot.bd-totals[hidden]{display:none!important}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-blank{border-bottom-color:transparent!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-new{background:rgba(245,158,11,.18)!important;color:#FBBF24!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-in{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-out{background:rgba(239,68,68,.16)!important;color:#F87171!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th.bd-g-bet{background:rgba(99,102,241,.2)!important;color:#A5B4FC!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-grp th:is(:nth-child(1),:nth-child(2),:nth-child(5),:nth-child(8)),
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table thead tr.bd-cols th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-dow{color:#A8A29E}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-zero{color:#78716C}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-new{color:#FBBF24}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-in{color:#4ADE80}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-out{color:#F87171}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-bet{color:#A5B4FC}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-pill.is-pos{color:#4ADE80;background:rgba(34,197,94,.14);border-color:rgba(74,222,128,.35)}
+html[data-bo-theme="dark"] body.bo-report-family table.bd-table .bd-pill.is-neg{color:#F87171;background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.35)}
+html[data-bo-theme="dark"]:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table tfoot.bd-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.16)!important}
+
+/* Widths. casino-breakdown-fit.css sized the members/count columns for their old two-word headings ("Withdraw Members" 154px);
+   the titles are one word now, so they get what "Members" + its sort icon needs, and the date gets room for its weekday.
+   Same total or less at every breakpoint of that sheet, so no column it keeps is squeezed. */
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(1){width:142px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(2){width:100px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(3){width:100px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(4){width:88px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(6){width:100px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(7){width:88px!important}
+html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(9){width:88px!important}
