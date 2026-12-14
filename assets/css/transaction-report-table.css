@@ -1,0 +1,48 @@
+/* Transaction Report table (transaction-report.html): owner's Option A
+   Group row Transaction (violet) / Balance (green) / Audit (blue) over the 14 columns; Type coloured by kind,
+   Wallet a small tag, In / Out signed and coloured, Before muted, After bold, Reason a cream capsule, Reference
+   monospace, column lines. Dates are unchanged: the day in the cell, the time in the hover tip.
+   Widths stay with transaction-report-polish/fit.css and operations-report.js fitColumns (grows to content); only
+   Reason (the capsule needs its padding, and fitColumns skips it on purpose) and Remark (gives the same back) move. */
+
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th{height:28px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-tx{background:#EDE9FE!important;color:#6D28D9!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-bal{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-aud{background:#E0F2FE!important;color:#0369A1!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table tbody td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .tr-col-reason{width:176px!important}
+html:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .tr-col-remark{width:150px!important}
+
+html body.transaction-report-page .report-table .tx-type{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;border:1px solid;font-size:11px;font-weight:800;white-space:nowrap}
+html body.transaction-report-page .report-table .tx-t-in{color:#15803D;background:#DCFCE7;border-color:#86EFAC}
+html body.transaction-report-page .report-table .tx-t-out{color:#B42318;background:#FEE4E2;border-color:#FECDCA}
+html body.transaction-report-page .report-table .tx-t-adj{color:#6D28D9;background:#EDE9FE;border-color:#DDD6FE}
+html body.transaction-report-page .report-table .tx-t-bonus{color:#B45309;background:#FEF3C7;border-color:#FDE68A}
+html body.transaction-report-page .report-table .tx-t-other{color:#57534E;background:#F5F5F4;border-color:#E7E5E4}
+html body.transaction-report-page .report-table .tx-wal{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:#F0E4D0;color:#78716C;font-size:10.5px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+html body.transaction-report-page .report-table .tx-code{display:inline-block;max-width:100%;height:22px;line-height:20px;padding:0 7px;border-radius:7px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;font:800 10.5px/20px ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+html body.transaction-report-page .report-table .tx-ref{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace}
+html body.transaction-report-page .report-table .tr-amt.is-pos{color:#15803D;font-weight:900}
+html body.transaction-report-page .report-table .tr-amt.is-neg{color:#B42318;font-weight:900}
+html body.transaction-report-page .report-table td.tx-before .tr-amt{color:#78716C;font-weight:600}
+html body.transaction-report-page .report-table td.tx-after .tr-amt{font-weight:800}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-tx{background:rgba(139,92,246,.18)!important;color:#C4B5FD!important}
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-bal{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead tr.tx-grp th.tx-g-aud{background:rgba(14,165,233,.16)!important;color:#7DD3FC!important}
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-txt-a):not(#bo-txt-b):not(#bo-txt-c):not(#bo-txt-e):not(#bo-txt-f) body.transaction-report-page:not(#bo-txt-d) .report-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-t-in{color:#4ADE80;background:rgba(34,197,94,.14);border-color:rgba(74,222,128,.3)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-t-out{color:#F87171;background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.3)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-t-adj{color:#C4B5FD;background:rgba(139,92,246,.16);border-color:rgba(196,181,253,.3)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-t-bonus{color:#FBBF24;background:rgba(245,158,11,.16);border-color:rgba(251,191,36,.3)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-t-other{color:#D6D3D1;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-wal{background:rgba(255,255,255,.08);color:#A8A29E}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tx-code{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tr-amt.is-pos{color:#4ADE80}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table .tr-amt.is-neg{color:#F87171}
+html[data-bo-theme="dark"] body.transaction-report-page .report-table td.tx-before .tr-amt{color:#A8A29E}

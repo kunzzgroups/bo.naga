@@ -184,9 +184,21 @@
     if(!s||s==='-')return emptyCell();
     return esc(s);
   }
+  /* Transaction Report, owner's Option A: Type coloured by kind, Wallet a small tag, Reason a cream capsule,
+     Reference monospace, In / Out signed, plus a group row over the head (Transaction / Balance / Audit).
+     Dates keep dtCell: the day only, the time in the hover tip (owner: "日期要hover的时候才显示时间"). */
+  const TX_IS=window.OP_REPORT_KIND==='transaction-report';
+  function txKind(s){
+    if(/ADJUST|CORRECT/i.test(s))return 'adj';
+    if(/BONUS|REBATE|PROMO|REWARD/i.test(s))return 'bonus';
+    if(/OUT|WITHDRAW|DEBIT/i.test(s))return 'out';
+    if(/IN\b|_IN|DEPOSIT|CREDIT|TOPUP/i.test(s))return 'in';
+    return 'other';
+  }
   function typeCell(v){
     const s=String(v??'').trim();
     if(!s||s==='-')return emptyCell();
+    if(TX_IS)return `<span class="tx-type tx-t-${txKind(s)}" data-i18n-code>${esc(s)}</span>`;
     /* Deposit Approval status-pill recipe: bare = amber, .active = in, .off = out. */
     const kind=/OUT/i.test(s)?'off':/IN/i.test(s)?'active':'';
     return `<span class="status-pill ${kind}" data-i18n-code>${esc(s)}</span>`;
@@ -195,14 +207,17 @@
     if(v==null||v===''||v==='-')return emptyCell();
     const n=num(v);
     const cls=signed?amtClass(n):'';
-    return `<span class="tr-amt ${cls}">${esc(money(n))}</span>`;
+    return `<span class="tr-amt ${cls}">${signed&&TX_IS&&n>0?'+':''}${esc(money(n))}</span>`;
   }
   function cellHtml(key,v){
     if(key==='createdAt'||key==='postedAt')return dtCell(v);
     if(key==='remark')return remarkCell(v);
     if(key==='ledgerType')return typeCell(v);
     /* Backend codes: main-i18n renders a code it does not know word by word in zh-CN. */
-    if(key==='walletBucket'||key==='reasonCode'){const t=textCell(v);return t.indexOf('tr-empty')>=0?t:`<span data-i18n-code>${t}</span>`;}
+    if(key==='walletBucket'||key==='reasonCode'){const t=textCell(v);if(t.indexOf('tr-empty')>=0)return t;
+      if(TX_IS)return key==='walletBucket'?`<span class="tx-wal" data-i18n-code>${t}</span>`:`<span class="tx-code" title="${t}" data-i18n-code>${t}</span>`;
+      return `<span data-i18n-code>${t}</span>`;}
+    if(TX_IS&&key==='referenceNo'){const t=textCell(v);return t.indexOf('tr-empty')>=0?t:`<span class="tx-ref">${t}</span>`;}
     if(key==='amount')return moneyCell(v,{signed:true});
     if(key==='beforeBalance'||key==='afterBalance')return moneyCell(v);
     if(key==='id'||key==='memberId'){
@@ -238,6 +253,8 @@
     f.hidden=false;
   }
   function tdClass(key){
+    if(TX_IS&&key==='beforeBalance')return ' class="tr-num tx-before"';
+    if(TX_IS&&key==='afterBalance')return ' class="tr-num tx-after"';
     if(key==='amount'||key==='beforeBalance'||key==='afterBalance')return ' class="tr-num"';
     if(key==='ledgerType')return ' class="tr-type"';
     if(key==='createdAt'||key==='postedAt')return ' class="tr-date"';
@@ -386,7 +403,10 @@
     const size=resolvePageSize(),total=allRows.length,pages=Math.max(1,Math.ceil(total/Math.max(1,size)));
     page=Math.min(Math.max(1,page),pages);
     const start=(page-1)*size,rows=allRows.slice(start,start+size);
-    if(headEl)headEl.innerHTML='<tr>'+cols.map(c=>`<th title="${esc(c[1])}">${c[1]}</th>`).join('')+'</tr>';
+    /* Transaction Report group row: the shared colgroup fixes every column's width, so colspans cannot move the
+       columns; report-table-sort.js reads the LAST head row as the columns. */
+    const txGroups=TX_IS?'<tr class="tx-grp"><th colspan="5" class="tx-g-tx">Transaction</th><th colspan="2" class="tx-g-bal">Balance</th><th colspan="7" class="tx-g-aud">Audit</th></tr>':'';
+    if(headEl)headEl.innerHTML=txGroups+'<tr>'+cols.map(c=>`<th title="${esc(c[1])}">${c[1]}</th>`).join('')+'</tr>';
     bodyEl.innerHTML=rows.length&&PR_IS?rows.map(prRow).join(''):rows.length?rows.map((x,ri)=>'<tr>'+cols.map(c=>{
       /* First column = the row's serial, not its database id: 1..N over the report, continuing
          across pages (11.. on page 2). Owner: "页面的序列号也有问题 … Transaction：ID 列改成
