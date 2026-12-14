@@ -404,9 +404,9 @@
         <td><a class="wallet-total-link" href="wallet-ledger.html?memberId=${mid}&type=ADJUSTMENT&scope=all" title="View adjustment detail">${money(r.totalAdjustment)}</a></td>
         <td><a class="wallet-total-link" href="wallet-ledger.html?memberId=${mid}&type=BONUS&scope=all" title="View bonus detail">${money(r.totalBonus)}</a></td>
         <td><a class="wallet-total-link" href="daily-rebate-report.html?memberId=${mid}" title="View daily rebate detail">${money(r.dailyRebate)}</a></td>
-        <td><div class="d-flex gap-1 flex-nowrap justify-content-center">
-          <a class="bo-tx-action-btn is-ledger" href="wallet-ledger.html?memberId=${mid}" title="Ledger" aria-label="Ledger"><i class="bi bi-journal-text" aria-hidden="true"></i></a>
-          <a class="bo-tx-action-btn is-edit" href="member-detail.html?memberId=${mid}" title="Adjust" aria-label="Adjust"><i class="bi bi-sliders" aria-hidden="true"></i></a>
+        <td><div class="mw-act-seg" role="group">
+          <a class="mw-act-btn is-ledger" href="wallet-ledger.html?memberId=${mid}" data-bo-ui-skip title="Ledger" aria-label="Ledger"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Ledger</span></a>
+          <a class="mw-act-btn is-adjust" href="member-detail.html?memberId=${mid}" data-bo-ui-skip title="Adjust" aria-label="Adjust"><i class="bi bi-sliders" aria-hidden="true"></i><span>Adjust</span></a>
         </div></td>
       </tr>`;
     }).join('');

@@ -7058,5 +7058,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Total Adjustment": "调整总额",
   "Wallet ID": "钱包 ID",
   "Created": "创建",
-  "Updated": "更新"
+  "Updated": "更新",
+  "Cash Flow": "资金流水",
+  "Gaming": "游戏",
+  "Rewards": "奖励",
+  "Main": "主钱包",
+  "In": "转入",
+  "Out": "转出",
+  "W/L": "输赢"
 });

@@ -1,0 +1,99 @@
+/* Member Wallet (member-wallet.html): grouped two-row header + Ledger | Adjust action pill.
+   ------------------------------------------------------------------
+   Owner wanted the headings not to wrap. The first header row names the group (Balance / Cash Flow /
+   Transfer / Gaming / Rewards); the second holds one-line short titles (Main, Provider, Total, ...) that
+   keep the same data-sort keys, so sorting is unchanged. The full name stays in each th's title tooltip.
+   The ACTION cell is the User Management "View | Lock" joined pill (member-row-actions.css .um-act-seg),
+   restated here as .mw-act-seg because that sheet is scoped to body.user-management-page.
+   Three ids beat the two-id member-wallet fit block in bo-wallet-transaction-amber.css. Linked last. */
+
+/* ---- header ---- */
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table th,
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table th .bo-tx-sort-btn{
+  white-space:nowrap!important;
+  line-height:1.2!important;
+}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table .mw-head-groups th.mw-grp{
+  height:30px!important;
+  min-height:30px!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+  text-align:center!important;
+  font-size:10.5px!important;
+  letter-spacing:.09em!important;
+  border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table .mw-head-cols th{
+  height:36px!important;
+  min-height:36px!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table th.mw-head-span{
+  height:66px!important;
+  vertical-align:middle!important;
+}
+/* group dividers: header and the matching body columns (2 Main, 5 Deposit, 7 In, 9 Bet, 13 Adjust, 16 Action) */
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table th.mw-grp-start{
+  border-left:1px solid #EAC99A!important;
+}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-body-table tbody td:is(:nth-child(2),:nth-child(5),:nth-child(7),:nth-child(9),:nth-child(13),:nth-child(16)):not([colspan]){
+  border-left:1px solid #F0E4D0!important;
+}
+html[data-bo-theme="dark"]:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table .mw-head-groups th.mw-grp{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-head-table th.mw-grp-start{border-left-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-body-table tbody td:is(:nth-child(2),:nth-child(5),:nth-child(7),:nth-child(9),:nth-child(13),:nth-child(16)):not([colspan]){border-left-color:rgba(255,255,255,.07)!important}
+
+/* ---- column widths: the action pill is ~166px; the table grows by the difference ---- */
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .mw-col-action{width:184px!important;min-width:184px!important}
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-table-head .report-table,
+html:not(#bo-mwt-a):not(#bo-mwt-b) body.bo-wallet-tx.member-wallet-page:not(#bo-mwt-c) .bo-tx-table-body .report-table{width:max(100%,1888px)!important;min-width:1888px!important}
+
+/* ---- action pill ---- */
+html body.member-wallet-page .mw-act-seg{
+  display:inline-flex;
+  align-items:stretch;
+  height:36px;
+  border:1px solid #DCC9A8;
+  border-radius:9px;
+  overflow:hidden;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+  white-space:nowrap;
+  vertical-align:middle;
+}
+html body.member-wallet-page .mw-act-seg .mw-act-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin:0;
+  padding:0 10px 0 9px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  font-size:13px;
+  font-weight:800;
+  line-height:1;
+  text-decoration:none;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.member-wallet-page .mw-act-seg .mw-act-btn+.mw-act-btn{border-left:1px solid #DCC9A8}
+html body.member-wallet-page .mw-act-seg .mw-act-btn i{font-size:16px;line-height:1;margin:0;pointer-events:none;-webkit-text-stroke:.3px currentColor}
+html body.member-wallet-page .mw-act-seg .mw-act-btn span{pointer-events:none}
+html body.member-wallet-page .mw-act-seg .mw-act-btn.is-ledger{color:#B45309}
+html body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust{color:#B42318}
+html body.member-wallet-page .mw-act-seg .mw-act-btn.is-ledger:hover{background:#D97706;color:#fff}
+html body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust:hover{background:#DC2626;color:#fff}
+html body.member-wallet-page .mw-act-seg .mw-act-btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px rgba(245,158,11,.55)}
+
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg{
+  border-color:rgba(255,255,255,.14);
+  background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);
+}
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn+.mw-act-btn{border-left-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-ledger{color:#FBBF24}
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust{color:#F87171}
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-ledger:hover{background:#D97706;color:#fff}
+html[data-bo-theme="dark"] body.member-wallet-page .mw-act-seg .mw-act-btn.is-adjust:hover{background:#DC2626;color:#fff}
