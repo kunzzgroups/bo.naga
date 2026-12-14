@@ -722,7 +722,8 @@
   }
 
   /* Tick boxes + Delete only where deleting makes sense (owner): status filter All or Inactive. */
-  function memberDeleteMode(){ const v=val('memberSearchStatus'); return v==='' || v==='inactive'; }
+  /* Delete (and the tick column) only under the Inactive filter: only inactive members can be deleted. */
+  function memberDeleteMode(){ return val('memberSearchStatus')==='inactive'; }
   function isColVisible(key){ return key==='select' ? (visibleMemberColumns.has(key) && memberDeleteMode()) : visibleMemberColumns.has(key); }
   function cell(key, html, cls=''){ return isColVisible(key) ? `<td data-col="${esc(key)}"${cls ? ' class="'+cls+'"' : ''}>${html}</td>` : ''; }
   function renderTableHead(){
@@ -1256,7 +1257,7 @@
   function selectedBulkMembers(){
     return allMembers.filter(m=>bulkSelectedMemberIds.has(String(first(m,['id','memberId','userId'],''))));
   }
-  /* Toolbar Delete: shown in delete mode (All / Inactive filter), counts the ticked members, disabled at 0. */
+  /* Toolbar Delete (left of Create User): shown under the Inactive filter, counts the ticked members, disabled at 0. */
   function syncMemberDeleteUi(){
     const btn=document.getElementById('memberDeleteBtn');
     if(!memberDeleteMode() && bulkSelectedMemberIds.size) bulkSelectedMemberIds.clear();

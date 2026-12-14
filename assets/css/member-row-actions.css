@@ -135,6 +135,8 @@ html[data-bo-theme="dark"]:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-a
    segment get the old 244px (the empty space on the right was the Login As reserve). */
 html body.user-management-page .user-main-table{--um-act-w:204px}
 html body.user-management-page .user-main-table:has(.is-login-as){--um-act-w:244px}
+/* Inactive filter: rows add a Delete segment (View | Unlock | Delete ~ 245px) - Login As never shows on those rows. */
+html body.user-management-page .user-main-table:has(.um-act-btn.is-delete){--um-act-w:272px}
 
 /* With every column in px (bo-user-management-theme.css, 100/130/116...) the fixed layout scaled ALL of them up to
    fill the card - Action's 204px became ~280px of empty space at 1917. The data columns are now shares of the
