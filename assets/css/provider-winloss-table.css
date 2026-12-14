@@ -33,6 +33,14 @@ html body.bo-report-family table.pw-table a.pw-view{display:inline-flex;align-it
 html body.bo-report-family table.pw-table a.pw-view:hover{background:linear-gradient(0deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);transform:translateY(-1px);color:#18191C}
 html body.bo-report-family table.pw-table a.pw-view i{font-size:13px}
 
+/* Date, Provider and Action have no group: their group-row cell and the title below read as ONE tall cell (owner: "这两边不要空").
+   No rowspan - report-table-split.js and report-table-sort.js read the last head row as the columns - so the blank cell drops
+   its bottom line and the title lifts by half the group row (28px) to sit in the middle of the pair. */
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-blank{border-bottom-color:transparent!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:is(:nth-child(1),:nth-child(2),:nth-child(10)){border-top-color:transparent!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:is(:nth-child(1),:nth-child(2),:nth-child(10)) > *{position:relative;top:-14px}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-blank{border-bottom-color:transparent!important}
+
 /* Total */
 html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;white-space:nowrap!important}
 html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td:first-child{text-align:left!important}
