@@ -92,7 +92,11 @@
     const cell = wrap.querySelector('tbody tr td');
     if(!cell) return null;
     const rowH = Math.max(34, Math.round(cell.getBoundingClientRect().height)) || 41;
-    const avail = Math.floor(wrap.clientHeight) - headH;
+    /* A Total row (tfoot: Deposit/Withdraw, Bonus, Provider Win/Loss) sits under the rows in the same scroller; leave it room,
+       or a full page pushes it out of view. It may still be hidden on the first measure: count it as one row then. */
+    const foot = wrap.querySelector('tfoot');
+    const footH = !foot ? 0 : (foot.hidden || !foot.rows.length) ? rowH + 4 : Math.ceil(foot.getBoundingClientRect().height);
+    const avail = Math.floor(wrap.clientHeight) - headH - footH;
     return Math.max(5, Math.min(200, Math.floor(avail / rowH) || 20));
   }
   function autoPageSize(){
@@ -287,8 +291,11 @@
      i.e. the end of the range the reader picked - and keeps the days it covers in the tooltip. The list
      is a summary, so the second (older) date in the cell was noise: "旧日期不需要出现". */
   function providerDateCell(t){
-    const covered = (t.first && t.last && t.first !== t.last) ? (t.first + ' - ' + t.last) : (t.first || t.last || '');
-    return '<td title="' + esc(covered) + '">' + esc(t.last || '-') + '</td>';
+    /* Option A: the dates the provider's rows cover, shown rather than only in the tooltip. */
+    const covered = (t.first && t.last && t.first !== t.last) ? (t.first + ' – ' + t.last) : (t.first || t.last || '');
+    return '<td class="pw-date" title="' + esc(covered) + '">' + (!covered ? '<span class="pw-zero">-</span>'
+      : (t.first && t.last && t.first !== t.last) ? '<span class="pw-d">' + esc(t.first) + ' –</span> <span class="pw-d">' + esc(t.last) + '</span>'
+      : '<span class="pw-d">' + esc(covered) + '</span>') + '</td>';
   }
   function providerLink(page, code){
     const u = new URL(page, location.href);
@@ -301,14 +308,34 @@
     u.searchParams.set('back', location.pathname + location.search);
     return u.toString();
   }
+  /* Provider Win/Loss, owner's Option A with a rectangular action: Provider a cream capsule, zero grey, Member W/L signed
+     and coloured, Company W/L a signed pill, a group row over the head (Volume / Result) and a Total row. */
   function providerEye(label, href){
-    return '<a class="icon-action view icon-action-btn" href="' + esc(href) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '"><i class="bi bi-eye" aria-hidden="true"></i></a>';
+    return '<a class="pw-view" href="' + esc(href) + '" title="' + esc(label) + '" aria-label="' + esc(label) + '"><i class="bi bi-eye" aria-hidden="true"></i><span>View</span></a>';
   }
+  function pwWhole(v){ return num(v) ? whole(v) : '<span class="pw-zero">0</span>'; }
+  function pwMoney(v){ return num(v) ? money(v) : '<span class="pw-zero">' + money(0) + '</span>'; }
+  function pwSigned(v, pill){
+    const n = num(v);
+    if(!n) return '<span class="pw-zero">' + money(0) + '</span>';
+    return '<span class="' + (pill ? 'pw-pill ' : 'pw-sg ') + (n < 0 ? 'is-neg' : 'is-pos') + '">' + (n > 0 ? '+' : '') + money(n) + '</span>';
+  }
+  function pwSv(v){ return ' data-sort-value="' + num(v) + '"'; }
   function providerCells(r){
-    return '<td>' + whole(r.activeMembers) + '</td><td>' + whole(r.betCount) + '</td><td>' + money(r.betAmount) + '</td>'
-      + '<td>' + money(r.validBetAmount) + '</td><td>' + money(r.payout) + '</td>'
-      + '<td class="' + (num(r.memberWinLoss) < 0 ? 'text-danger' : 'text-success') + '">' + money(r.memberWinLoss) + '</td>'
-      + '<td class="' + (num(r.companyWinLoss) < 0 ? 'text-danger' : 'text-success') + '"><b>' + money(r.companyWinLoss) + '</b></td>';
+    return '<td' + pwSv(r.activeMembers) + '>' + pwWhole(r.activeMembers) + '</td><td' + pwSv(r.betCount) + '>' + pwWhole(r.betCount) + '</td><td' + pwSv(r.betAmount) + '>' + pwMoney(r.betAmount) + '</td>'
+      + '<td' + pwSv(r.validBetAmount) + ' class="pw-valid">' + pwMoney(r.validBetAmount) + '</td><td' + pwSv(r.payout) + '>' + pwMoney(r.payout) + '</td>'
+      + '<td' + pwSv(r.memberWinLoss) + '>' + pwSigned(r.memberWinLoss) + '</td>'
+      + '<td' + pwSv(r.companyWinLoss) + '>' + pwSigned(r.companyWinLoss, true) + '</td>';
+  }
+  function pwCode(code){ return '<span class="pw-code">' + esc(code || '-') + '</span>'; }
+  function providerFoot(rows, label){
+    const foot = document.getElementById('pwTotals');
+    if(!foot) return;
+    if(!rows.length){ foot.hidden = true; foot.innerHTML = ''; return; }
+    const t = {};
+    PROVIDER_SUM_FIELDS.forEach(function(k){ t[k] = sumField(rows, k); });
+    foot.innerHTML = '<tr><td colspan="2"><span>Total</span> · ' + rows.length.toLocaleString() + ' <span>' + label + '</span></td>' + providerCells(t) + '<td></td></tr>';
+    foot.hidden = false;
   }
   function renderProvider(rows){
     const list = (rows || []).filter(function(r){ return hasAnyData(r, PROVIDER_SUM_FIELDS); });
@@ -317,13 +344,16 @@
       mountRows('crProviderBody', list
         .filter(function(r){ return String(r.providerCode || '').toUpperCase() === LINK_PROVIDER; })
         .map(function(r){
-          return '<tr><td><b>' + esc(r.date || '-') + '</b></td><td><b>' + esc(r.providerCode) + '</b></td>' + providerCells(r)
+          return '<tr><td data-sort-value="' + esc(String(r.date || '').replace(/-/g, '')) + '"><b>' + esc(r.date || '-') + '</b></td><td>' + pwCode(r.providerCode) + '</td>' + providerCells(r)
             + '<td>' + providerEye('View ' + String(r.providerCode || '') + ' transactions', providerLink('casino-provider-transactions.html', r.providerCode)) + '</td></tr>';
         }), 'No provider bet records.');
+      providerFoot(list.filter(function(r){ return String(r.providerCode || '').toUpperCase() === LINK_PROVIDER; }), 'days');
       return;
     }
-    mountRows('crProviderBody', providerTotals(list).map(function(t){
-      return '<tr>' + providerDateCell(t) + '<td><b>' + esc(t.providerCode) + '</b></td>' + providerCells(t)
+    const totals = providerTotals(list);
+    providerFoot(totals, 'providers');
+    mountRows('crProviderBody', totals.map(function(t){
+      return '<tr>' + providerDateCell(t) + '<td>' + pwCode(t.providerCode) + '</td>' + providerCells(t)
         + '<td>' + providerEye('View ' + t.providerCode + ' detail', providerLink('casino-provider-winloss-report.html', t.providerCode)) + '</td></tr>';
     }), 'No provider bet records.');
   }

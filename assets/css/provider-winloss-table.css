@@ -1,0 +1,55 @@
+/* Provider Win/Loss table (casino-provider-winloss-report.html): owner's Option A, with a rectangular View button
+   Group row Volume (blue) / Result (green) over the 10 columns; Provider a cream capsule; Date the range the row covers;
+   figures right-aligned, zero grey; Member W/L signed and coloured; Company W/L a signed pill; column lines; Total row.
+   report-table-split.js measures the LAST head row (the group row has colspans). */
+
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th{height:28px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important;width:auto!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-vol{background:#E0F2FE!important;color:#0369A1!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-res{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table :is(tbody,tfoot) tr:not(.cr-empty-row) td:not(:last-child){border-right:1px solid #F0E4D0!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:nth-child(n+3):nth-child(-n+9),
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tbody tr:not(.cr-empty-row) td:nth-child(n+3):nth-child(-n+9),
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot td:nth-child(n+2):nth-last-child(n+2){text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:nth-child(n+3):nth-child(-n+9) .bo-tx-sort-btn{justify-content:flex-end!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:last-child,html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tbody td:last-child{text-align:center!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tbody td{white-space:nowrap!important;vertical-align:middle!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:nth-child(1){width:104px!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:nth-child(9){width:140px!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-cols th:nth-child(10){width:90px!important}
+
+html body.bo-report-family table.pw-table .pw-code{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;font-weight:900;font-size:11.5px;letter-spacing:.03em;white-space:nowrap}
+html body.bo-report-family table.pw-table .pw-date{color:#78716C;font-size:12px;font-weight:600;line-height:1.3}
+/* A range wraps after the dash (two short lines) so the Date column can stay narrow. */
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tbody td.pw-date{white-space:normal!important}
+html body.bo-report-family table.pw-table .pw-d{white-space:nowrap}
+html body.bo-report-family table.pw-table .pw-zero{color:#A8A29E;font-weight:500}
+html body.bo-report-family table.pw-table td.pw-valid{font-weight:800}
+html body.bo-report-family table.pw-table .pw-sg{font-weight:900}
+html body.bo-report-family table.pw-table .pw-sg.is-pos{color:#15803D}html body.bo-report-family table.pw-table .pw-sg.is-neg{color:#B42318}
+html body.bo-report-family table.pw-table .pw-pill{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;font-weight:900;font-size:12px}
+html body.bo-report-family table.pw-table .pw-pill.is-pos{background:#DCFCE7;color:#15803D}html body.bo-report-family table.pw-table .pw-pill.is-neg{background:#FEE4E2;color:#B42318}
+html body.bo-report-family table.pw-table a.pw-view{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#18191C;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;transition:transform .15s ease,background .15s ease}
+html body.bo-report-family table.pw-table a.pw-view:hover{background:linear-gradient(0deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);transform:translateY(-1px);color:#18191C}
+html body.bo-report-family table.pw-table a.pw-view i{font-size:13px}
+
+/* Total */
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;white-space:nowrap!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td:first-child{text-align:left!important}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td:first-child span{font-weight:800}
+html:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals[hidden]{display:none!important}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-vol{background:rgba(14,165,233,.16)!important;color:#7DD3FC!important}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead tr.pw-grp th.pw-g-res{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table :is(tbody,tfoot) tr:not(.cr-empty-row) td:not(:last-child){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"]:not(#bo-pwt-a):not(#bo-pwt-b):not(#bo-pwt-c):not(#bo-pwt-e) body.bo-report-family:not(#bo-pwt-d) table.pw-table tfoot.pw-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.18)!important}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-code{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-date{color:#A8A29E}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-zero{color:#78716C}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-sg.is-pos{color:#4ADE80}html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-sg.is-neg{color:#F87171}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-pill.is-pos{background:rgba(34,197,94,.14);color:#4ADE80}html[data-bo-theme="dark"] body.bo-report-family table.pw-table .pw-pill.is-neg{background:rgba(239,68,68,.14);color:#F87171}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table a.pw-view{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.bo-report-family table.pw-table a.pw-view:hover{color:#F5F5F4;background:linear-gradient(0deg,#454857 0%,#3D404D 55%,#363844 100%)}
