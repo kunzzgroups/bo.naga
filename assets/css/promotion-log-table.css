@@ -99,3 +99,13 @@ html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl
 html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-created{width:170px!important}
 html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-action{width:268px!important}
 html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead th{min-width:0!important}
+
+/* Group dividers, drawn from the LEFT side of each edge. The table is border-collapse:collapse, where two equal
+   borders on one edge resolve to the left cell's: its faint right border (rgba(107,54,12,.08)) beat the
+   .pl-grp-start left border above, so the header dividers vanished. Columns 2 / 4 / 6 / 8 close a group. */
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-groups th:not(:last-child),
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)){border-right:1px solid #EAC99A!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-groups th:not(:last-child),
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
