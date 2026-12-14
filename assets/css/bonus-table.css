@@ -1,0 +1,49 @@
+/* Bonus Report table (casino-bonus-report.html): owner's Option B ("占比条")
+   Reference as a cream capsule beside the promotion name, Members / Claims / Amount / Avg per claim right-aligned,
+   a Share of Total bar + percent (of the whole range), a Total row, column lines, and a designed empty state.
+   report-table-split.js derives the column widths from content, so the long parts (name, bar) have fixed caps. */
+
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table :is(tbody,tfoot) tr:not(.cr-empty-row) td:not(:last-child){border-right:1px solid #F0E4D0!important}
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table thead th:nth-child(n+3),
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tbody tr:not(.cr-empty-row) td:nth-child(n+3),
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tfoot td:nth-last-child(-n+5){text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tbody td{white-space:nowrap!important;vertical-align:middle!important}
+
+html body.bo-report-family table.bn-table .bn-dow{color:#78716C;font-size:11px;font-weight:600;margin-left:2px}
+html body.bo-report-family table.bn-table .bn-id{display:inline-flex;align-items:center;height:22px;padding:0 8px;margin-right:8px;border-radius:7px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c;font:800 11px ui-monospace,SFMono-Regular,Menlo,monospace;vertical-align:middle;white-space:nowrap}
+html body.bo-report-family table.bn-table .bn-nm{display:inline-block;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-weight:800}
+html body.bo-report-family table.bn-table .bn-amt{color:#B45309;font-weight:900}
+html body.bo-report-family table.bn-table .bn-zero{color:#A8A29E;font-weight:500}
+html body.bo-report-family table.bn-table .bn-share{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+html body.bo-report-family table.bn-table .bn-bar{display:block;width:150px;height:8px;border-radius:9px;background:#F0E4D0;overflow:hidden}
+html body.bo-report-family table.bn-table .bn-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#FBBF24,#EA8608)}
+html body.bo-report-family table.bn-table .bn-pct{min-width:46px;text-align:right;color:#78716C;font-size:11.5px;font-weight:700}
+
+/* Total */
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tfoot.bn-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;padding-top:10px!important;padding-bottom:10px!important}
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tfoot.bn-totals td:first-child{text-align:left!important}
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tfoot.bn-totals[hidden]{display:none!important}
+
+/* empty state */
+html:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tbody tr.cr-empty-row td{padding:46px 20px!important;text-align:center!important;white-space:normal!important;background:transparent!important}
+html body.bo-report-family table.bn-table .bn-empty{display:flex;flex-direction:column;align-items:center;gap:4px;color:#78716C;font-weight:600}
+html body.bo-report-family table.bn-table .bn-empty i{font-size:30px;color:#D97706;margin-bottom:6px}
+html body.bo-report-family table.bn-table .bn-empty b{color:#18191C;font-size:14px}
+
+@media (max-width:1440px){
+  html body.bo-report-family table.bn-table .bn-nm{max-width:240px}
+  html body.bo-report-family table.bn-table .bn-bar{width:100px}
+}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table :is(tbody,tfoot) tr:not(.cr-empty-row) td:not(:last-child){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-dow,html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-pct,html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-empty{color:#A8A29E}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-id{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-amt{color:#FBBF24}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-zero{color:#78716C}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-bar{background:rgba(255,255,255,.08)}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-empty b{color:#F5F5F4}
+html[data-bo-theme="dark"] body.bo-report-family table.bn-table .bn-empty i{color:#F59E0B}
+html[data-bo-theme="dark"]:not(#bo-bnt-a):not(#bo-bnt-b):not(#bo-bnt-c):not(#bo-bnt-e) body.bo-report-family:not(#bo-bnt-d) table.bn-table tfoot.bn-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.16)!important}

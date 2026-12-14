@@ -7089,5 +7089,9 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Payout Details": "付款信息",
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
-  "Mark Paid": "标记已付"
+  "Mark Paid": "标记已付",
+  "Avg / Claim": "平均每次",
+  "Share of Total": "占总额",
+  "No bonus paid in this range": "这个日期范围没有发放红利",
+  "Try a wider date range. Bonuses appear here once a promotion or rebate is claimed.": "可以试试更宽的日期范围。有会员领取优惠或返水后，红利会显示在这里。"
 });

@@ -66,7 +66,7 @@
     crStatusBody: 14,
     crDepositStatusBody: 8,
     crWithdrawStatusBody: 8,
-    crBonusBody: 5
+    crBonusBody: 7
   };
   const TABLES = new Map();
   let pageSizeLock = null;
@@ -143,7 +143,9 @@
     if(state.page < 1) state.page = 1;
     const start = size === Infinity ? 0 : (state.page - 1) * size;
     const slice = state.rows.slice(start, start + (size === Infinity ? total : size));
-    body.innerHTML = slice.length ? slice.join('') : '<tr><td colspan="' + state.cols + '">' + esc(state.empty) + '</td></tr>';
+    body.innerHTML = slice.length ? slice.join('') : (state.emptyHtml
+      ? '<tr class="cr-empty-row"><td colspan="' + state.cols + '">' + state.emptyHtml + '</td></tr>'
+      : '<tr><td colspan="' + state.cols + '">' + esc(state.empty) + '</td></tr>');
     const info = document.getElementById('crFooterInfo');
     if(info){
       const to = total ? Math.min(start + slice.length, total) : 0;
@@ -163,12 +165,13 @@
       autoSteps = 0;
     }
   }
-  function mountRows(id, rows, emptyText){
+  function mountRows(id, rows, emptyText, emptyHtml){
     const body = document.getElementById(id);
     if(!body) return;
     const state = tableState(id);
     state.rows = rows || [];
     state.empty = emptyText || 'No data.';
+    state.emptyHtml = emptyHtml || '';   /* optional designed empty state (cell content, trusted markup) */
     state.page = 1;
     activeTableId = id;
     renderTablePage(state);
@@ -415,7 +418,27 @@
   }
   function renderBonus(rows){
     rows = (rows || []).filter(function(r){ return hasAnyData(r, ['memberCount','claimCount','bonusAmount']); });
-    mountRows('crBonusBody', rows.map(r=>`<tr><td><b>${esc(r.date || '-')}</b></td><td><b>${esc(r.referenceNo || r.promotionName || '-')}</b></td><td>${whole(r.memberCount)}</td><td>${whole(r.claimCount)}</td><td>${money(r.bonusAmount)}</td></tr>`), 'No bonus ledger data.');
+    /* Owner's Option B: reference as a cream capsule beside the promotion name, Amount in amber, Avg / Claim,
+       and each row's Share of Total (the whole range - every page - not the page on screen) as a bar + percent.
+       Total row over the range; a designed empty state instead of one grey line. */
+    const total = sumField(rows, 'bonusAmount');
+    const bnDay=d=>{const t=new Date(String(d||'')+'T00:00:00');return isNaN(t)?'':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getDay()];};
+    const bnRef=r=>{const ref=String(r.referenceNo||'').trim(),nm=String(r.promotionName||'').trim();
+      if(ref&&nm&&ref!==nm) return `<span class="bn-id">${esc(ref)}</span><span class="bn-nm" title="${esc(nm)}">${esc(nm)}</span>`;
+      return `<span class="bn-nm" title="${esc(nm||ref)}">${esc(nm||ref||'-')}</span>`;};
+    const bnAvg=(a,c)=>num(c)?money(num(a)/num(c)):'<span class="bn-zero">—</span>';
+    const bnShare=v=>{const p=total>0?num(v)/total*100:0;return `<div class="bn-share"><span class="bn-bar"><i style="width:${Math.max(0,Math.min(100,p)).toFixed(2)}%"></i></span><span class="bn-pct">${p.toFixed(1)}%</span></div>`;};
+    mountRows('crBonusBody', rows.map(r=>`<tr><td data-sort-value="${esc(String(r.date||'').replace(/-/g,''))}"><b>${esc(r.date || '-')}</b> <span class="bn-dow">${bnDay(r.date)}</span></td><td>${bnRef(r)}</td><td><b>${whole(r.memberCount)}</b></td><td><b>${whole(r.claimCount)}</b></td><td><span class="bn-amt">${money(r.bonusAmount)}</span></td><td data-sort-value="${num(r.claimCount)?num(r.bonusAmount)/num(r.claimCount):0}">${bnAvg(r.bonusAmount,r.claimCount)}</td><td data-sort-value="${num(r.bonusAmount)}">${bnShare(r.bonusAmount)}</td></tr>`), 'No bonus ledger data.',
+      '<div class="bn-empty"><i class="bi bi-gift" aria-hidden="true"></i><b>No bonus paid in this range</b><span>Try a wider date range. Bonuses appear here once a promotion or rebate is claimed.</span></div>');
+    const foot=document.getElementById('bnTotals');
+    if(foot){
+      if(!rows.length){foot.hidden=true;foot.innerHTML='';}
+      else{
+        const claims=sumField(rows,'claimCount');
+        foot.innerHTML=`<tr><td colspan="2"><span>Total</span> · ${rows.length.toLocaleString()} <span>rows</span></td><td>${whole(sumField(rows,'memberCount'))}</td><td>${whole(claims)}</td><td>${money(total)}</td><td>${bnAvg(total,claims)}</td><td>${total>0?bnShare(total):''}</td></tr>`;
+        foot.hidden=false;
+      }
+    }
   }
   function render(data){
     renderCommon(data);
