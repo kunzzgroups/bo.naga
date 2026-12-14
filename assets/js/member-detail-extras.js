@@ -73,7 +73,7 @@
     try{
       promotions = rowsOf(await call(API_CONFIG.BASE_URL + '/admin/promotion/list')).filter(liveNow);
       sel.innerHTML = '<option value="">' + (promotions.length ? '-- Select promotion bonus --' : 'No active promotion') + '</option>' +
-        promotions.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name || 'Promotion') + (p.promotionCode ? ' [' + esc(p.promotionCode) + ']' : '') + '</option>').join('');
+        promotions.map(p => '<option value="' + Number(p.id) + '">' + esc(p.name || 'Promotion') + '</option>').join('');
       if(promotions.some(p => String(p.id) === keep)) sel.value = keep;
     }catch(e){ promotions = []; sel.innerHTML = '<option value="">Unable to load promotions</option>'; say('memberBonusStatus', e.message, 'error'); }
     promotionHelp();
