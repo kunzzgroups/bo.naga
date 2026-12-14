@@ -7076,5 +7076,13 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Rebate total": "返水合计",
   "selected": "已选",
   "Not approvable": "不可批准",
-  "Steps": "步数"
+  "Steps": "步数",
+  "Agent Cashout": "代理提现",
+  "Agent Cashout History": "代理提现记录",
+  "Awaiting Payment": "待付款",
+  "To Pay": "待付金额",
+  "Paid Amount": "已支付金额",
+  "Rejected Amount": "已拒绝金额",
+  "No cashout requests to process.": "暂无待处理的提现申请。",
+  "No cashout history yet.": "暂无提现记录。"
 });
