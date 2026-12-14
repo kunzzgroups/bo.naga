@@ -1,0 +1,111 @@
+/* Manual Rebate Approval (manual-rebate-approval.html): owner's Option C with Option B's View button
+   ------------------------------------------------------------------
+   Selection bar in the toolbar, beside Approve Selected (not above the table, so the table keeps its height for the
+   "-" page size; inside .manual-rebate-actions because bo-ui-standard.js marks a filter item that starts hidden as
+   bo-filter-hidden-item for good): "N selected · Rebate total X", "Select all matching N" once the page is ticked, Clear.
+   Table: lines between columns, amounts right-aligned, rebate in amber, coloured status pills, selected rows tinted,
+   rows that cannot be approved greyed with a lock, a Page Total row pinned to the bottom of the scroller.
+   Linked last. */
+
+/* ---------- selection bar ---------- */
+html body.manual-rebate-approval-page .mra-selbar{
+  display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 6px 0 12px;border-radius:8px;
+  border:1px solid #F3C98B;background:#FFF0D6;color:#18191C;font-size:12.5px;font-weight:600;white-space:nowrap;margin-right:10px;
+}
+html body.manual-rebate-approval-page .mra-selbar[hidden]{display:none!important}
+html body.manual-rebate-approval-page .mra-selbar > i{color:#D97706;font-size:15px}
+html body.manual-rebate-approval-page .mra-selbar b{font-weight:800}
+html body.manual-rebate-approval-page .mra-selbar em{font-style:normal;color:#A8A29E}
+html body.manual-rebate-approval-page .mra-selbar .mra-amt{color:#B45309}
+html body.manual-rebate-approval-page .mra-selbar button{
+  display:inline-flex;align-items:center;gap:5px;height:26px;min-height:0;margin:0;padding:0 9px;border:0;border-radius:6px;
+  background:transparent;box-shadow:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+html body.manual-rebate-approval-page .mra-selbar button[hidden]{display:none!important}
+html body.manual-rebate-approval-page .mra-selbar .mra-sel-link{color:#B45309;text-decoration:underline;text-underline-offset:2px}
+html body.manual-rebate-approval-page .mra-selbar .mra-sel-link:hover{background:rgba(217,119,6,.12);color:#D97706}
+html body.manual-rebate-approval-page .mra-selbar .mra-sel-clear{color:#78716C}
+html body.manual-rebate-approval-page .mra-selbar .mra-sel-clear:hover{background:rgba(24,25,28,.06);color:#18191C}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.12);color:#F5F5F4}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar > i,
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar .mra-amt,
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar .mra-sel-link{color:#FBBF24}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar .mra-sel-link:hover{background:rgba(245,158,11,.16);color:#FCD34D}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar .mra-sel-clear{color:#A8A29E}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-selbar .mra-sel-clear:hover{background:rgba(255,255,255,.08);color:#F5F5F4}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c):not(#bo-mra-e) .manual-select-opts[hidden]{display:none!important}
+
+/* ---------- table ---------- */
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(th,td).mra-num{text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(th,td).mra-check{text-align:center!important;width:64px!important}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(th,td).mra-act{text-align:center!important;width:120px!important;white-space:nowrap!important}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody td{vertical-align:middle!important}
+html body.manual-rebate-approval-page .standard-data-table tbody td small{color:#78716C;font-weight:600}
+html body.manual-rebate-approval-page .standard-data-table .mra-amt{color:#B45309!important;font-weight:800!important}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .standard-data-table .mra-amt{color:#FBBF24!important}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .standard-data-table tbody td small{color:#A8A29E}
+html body.manual-rebate-approval-page .standard-data-table input[type=checkbox]{accent-color:#D97706}
+
+
+/* Widths. manual-rebate-approval-fit.css gives all nine columns px widths, and a fixed table spreads the spare width over
+   every px column (the tick column came out 110px, Action 206px). Data columns are percentages instead, so the tick
+   and Action columns keep their size. */
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(1){width:64px!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(2){width:15%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(3){width:12%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(4){width:12%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(5){width:12%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(6){width:12%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(7){width:12%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(8){width:13%!important}
+html:not(#bo-mra-a):not(#bo-mra-b):not(#bo-mra-d) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(thead th,tbody td:not([colspan]),tfoot td):nth-child(9){width:120px!important}
+
+/* lines between columns: under border-collapse a shared edge is drawn from the left cell */
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* selected rows tinted; rows that cannot be approved greyed, with a lock where the tick would be */
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-sel > td{background:#FFF0D6!important}
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-sel > td{background:rgba(245,158,11,.12)!important}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off > td:not(:last-child){color:#A8A29E!important}
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off .mra-amt,
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off .table-primary,
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off b{color:#A8A29E!important}
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off > td:not(:last-child),
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tbody tr.is-off :is(.mra-amt,.table-primary,b){color:#78716C!important}
+html body.manual-rebate-approval-page .mra-lock{color:#A8A29E;font-size:13px}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-lock{color:#78716C}
+
+/* Page Total row: pinned to the bottom of the scroller */
+html:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tfoot.mra-totals td{
+  position:sticky;bottom:0;z-index:1;background:#FFEFD6!important;border-top:1px solid #EAC99A!important;
+  height:42px;padding-top:0!important;padding-bottom:0!important;font-weight:800!important;color:#18191C;white-space:nowrap;vertical-align:middle!important;
+}
+html[data-bo-theme="dark"]:not(#bo-mra-a):not(#bo-mra-b) body.manual-rebate-approval-page:not(#bo-mra-c) .standard-data-table tfoot.mra-totals td{background:#454857!important;border-top-color:rgba(255,255,255,.14)!important;color:#F5F5F4}
+html body.manual-rebate-approval-page tfoot.mra-totals[hidden]{display:none!important}
+
+/* ---------- status pills ---------- */
+html body.manual-rebate-approval-page .mra-st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;border:1px solid;font-size:10.5px;font-weight:800;letter-spacing:.05em;line-height:1;white-space:nowrap}
+html body.manual-rebate-approval-page .mra-st i{font-size:7px}
+html body.manual-rebate-approval-page .mra-st.is-available{color:#B45309;background:#FEF3C7;border-color:#FCD34D}
+html body.manual-rebate-approval-page .mra-st.is-pending{color:#1D4ED8;background:#DBEAFE;border-color:#93C5FD}
+html body.manual-rebate-approval-page .mra-st.is-credited{color:#15803D;background:#DCFCE7;border-color:#86EFAC}
+html body.manual-rebate-approval-page .mra-st.is-locked{color:#78716C;background:#F5EBDC;border-color:#EADCC8}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-st.is-available{color:#FCD34D;background:rgba(245,158,11,.14);border-color:rgba(252,211,77,.35)}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-st.is-pending{color:#93C5FD;background:rgba(59,130,246,.14);border-color:rgba(147,197,253,.35)}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-st.is-credited{color:#4ADE80;background:rgba(34,197,94,.14);border-color:rgba(74,222,128,.35)}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-st.is-locked{color:#A8A29E;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+
+/* ---------- View button (Option B) ---------- */
+html body.manual-rebate-approval-page .mra-view-btn{
+  display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;width:auto;margin:0;padding:0 12px;
+  border:1px solid #DCC9A8;border-radius:9px;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+  color:#B45309;box-shadow:none;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.manual-rebate-approval-page .mra-view-btn i{font-size:13px;line-height:1}
+html body.manual-rebate-approval-page .mra-view-btn:hover{background:rgba(217,119,6,.12);color:#D97706}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-view-btn{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);color:#FBBF24}
+html[data-bo-theme="dark"] body.manual-rebate-approval-page .mra-view-btn:hover{background:rgba(245,158,11,.16);color:#FCD34D}

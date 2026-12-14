@@ -7069,5 +7069,11 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Movement": "变动",
   "Requirement": "要求",
   "Progress": "进度",
-  "Cap": "上限"
+  "Cap": "上限",
+  "Page Total": "本页合计",
+  "All matching selected": "已选全部符合条件",
+  "Select all matching": "选择全部符合条件",
+  "Rebate total": "返水合计",
+  "selected": "已选",
+  "Not approvable": "不可批准"
 });
