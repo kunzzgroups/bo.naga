@@ -7065,5 +7065,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Main": "主钱包",
   "In": "转入",
   "Out": "转出",
-  "W/L": "输赢"
+  "W/L": "输赢",
+  "Movement": "变动"
 });

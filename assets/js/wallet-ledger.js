@@ -622,15 +622,15 @@
         <td>${dtCell(r.postedAt || r.posted_at || r.completedAt || r.approvedAt)}</td>
         <td>${esc(r.username || '-')}</td>
         <td>${esc(r.providerCode || '-')}</td>
+        <td class="detail-cell" title="${esc(r.gameCode || '-')}"><div class="detail-clamp">${esc(r.gameCode || '-')}</div></td>
         <td><span class="status-pill ledger-type-chip" data-i18n-code title="${esc(r.ledgerType || '')}">${esc(r.ledgerType || '-')}</span></td>
         <td class="ledger-amt ${amtClass(amt)}">${money(amt)}</td>
         <td class="ledger-amt">${money(r.beforeBalance)}</td>
         <td class="ledger-amt">${money(r.afterBalance)}</td>
-        <td class="detail-cell" title="${esc(r.gameCode || '-')}"><div class="detail-clamp">${esc(r.gameCode || '-')}</div></td>
         <td>${esc(r.createdBy || r.adjustedBy || '-')}</td>
         <td>${esc(r.approvedBy || r.reviewedBy || '-')}</td>
         <td class="detail-cell" title="${esc(r.reasonCode || r.reason || '-')}"><div class="detail-clamp" data-i18n-code>${esc(r.reasonCode || r.reason || '-')}</div></td>
-        <td class="detail-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}" data-sort-value="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '')}"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div></td>
+        <td class="detail-cell wl-ref-cell" title="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}" data-sort-value="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '')}"><div class="wl-ref"><div class="detail-clamp">${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId || '-')}</div>${(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId) ? `<button type="button" class="wl-copy" data-bo-ui-skip data-wl-copy="${esc(r.relatedId || r.referenceNo || r.depositId || r.withdrawalId || r.bonusId || r.rebateId)}" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button>` : ''}</div></td>
         <td class="detail-cell" title="${esc(r.remark || '-')}"><div class="detail-clamp">${esc(r.remark || '-')}</div></td>
         <td><span class="status-pill ${statusCls}" data-i18n-code>${esc(status)}</span></td>
       </tr>`;
@@ -698,6 +698,15 @@
     const on=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
     window.__boWalletLedgerUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
     initTypeMulti(on);
+    /* Related ID copy button (one delegated listener on the tbody, which a swap replaces with the frame). */
+    document.getElementById('walletLedgerBody')?.addEventListener('click', e=>{
+      const b=e.target.closest('[data-wl-copy]');
+      if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const text=b.getAttribute('data-wl-copy')||'';
+      const done=()=>{ b.classList.add('is-copied'); const i=b.querySelector('i'); if(i) i.className='bi bi-check2'; setTimeout(()=>{ b.classList.remove('is-copied'); if(i) i.className='bi bi-copy'; },1200); };
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>{});
+    });
     bindTimeTips(on);
     ensureDefaultDates();
     setFromUrl();

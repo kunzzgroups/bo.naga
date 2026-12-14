@@ -1,0 +1,45 @@
+/* Wallet Ledger (wallet-ledger.html): grouped two-row header (the Member Wallet recipe, member-wallet-table.css)
+   ------------------------------------------------------------------
+   Owner: two-line headings looked odd. A group row (Time / Member / Movement / Record) sits over one-line short
+   titles; Game moved next to Provider so it falls in the Member group. report-table-sort.js reads the column
+   titles from the LAST header row (colHeads), so sorting is unchanged. Related ID gets a copy button.
+   Three ids beat the page's own ID-level rules. Linked last. */
+
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table .wl-head-groups th.wl-grp{
+  height:30px!important;
+  min-height:30px!important;
+  padding:0 8px!important;
+  text-align:center!important;
+  font-size:10.5px!important;
+  letter-spacing:.09em!important;
+  border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table .wl-head-cols th{
+  height:38px!important;
+  min-height:38px!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+  white-space:nowrap!important;
+}
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table .wl-head-cols th .bo-tx-sort-btn{white-space:nowrap!important}
+/* group dividers: header and the matching body columns (3 Member, 6 Type, 10 Created By) */
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table th.wl-grp-start{border-left:1px solid #EAC99A!important}
+html:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-body-table tbody td:is(:nth-child(3),:nth-child(6),:nth-child(10)):not([colspan]){border-left:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table .wl-head-groups th.wl-grp{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-head-table th.wl-grp-start{border-left-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-wlt-a):not(#bo-wlt-b) body.bo-wallet-tx.wallet-ledger-page:not(#bo-wlt-c) .bo-tx-body-table tbody td:is(:nth-child(3),:nth-child(6),:nth-child(10)):not([colspan]){border-left-color:rgba(255,255,255,.07)!important}
+
+/* Related ID: one line with an ellipsis, copy button after it */
+html body.wallet-ledger-page .wl-ref{display:flex;align-items:center;gap:6px;min-width:0}
+html body.wallet-ledger-page .wl-ref .detail-clamp{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:unset;display:block}
+html body.wallet-ledger-page .wl-ref .wl-copy{
+  flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;margin:0;
+  border:1px solid #DCC9A8;border-radius:6px;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+  color:#78716C;box-shadow:none;cursor:pointer;transition:background-color .14s ease,color .14s ease;
+}
+html body.wallet-ledger-page .wl-ref .wl-copy i{font-size:12px;line-height:1;pointer-events:none}
+html body.wallet-ledger-page .wl-ref .wl-copy:hover{background:#D97706;border-color:#D97706;color:#fff}
+html body.wallet-ledger-page .wl-ref .wl-copy.is-copied{background:#16A34A;border-color:#16A34A;color:#fff}
+html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);color:#A8A29E}
+html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy:hover{background:#D97706;border-color:#D97706;color:#fff}
+html[data-bo-theme="dark"] body.wallet-ledger-page .wl-ref .wl-copy.is-copied{background:#16A34A;border-color:#16A34A;color:#fff}

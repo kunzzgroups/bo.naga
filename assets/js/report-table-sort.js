@@ -81,6 +81,16 @@
     return out;
   }
 
+  /* The column headings. A grouped header (Member Wallet / Wallet Ledger: a group row of colspan cells over
+     one row of column titles) keeps its columns in the LAST row; indexing every thead th would count the
+     group cells as columns. A plain one-row thead is unchanged. */
+  function colHeads(headTable) {
+    var thead = headTable && headTable.querySelector('thead');
+    if (!thead) return [];
+    var rows = thead.rows;
+    return rows && rows.length > 1 ? rows[rows.length - 1].querySelectorAll('th') : thead.querySelectorAll('th');
+  }
+
   /* Wrap each head label in the recipe's control + icon, and mark the cell sortable. */
   /* A heading must sit where its data sits. Several columns in this repo right-align their numbers
      (Net Cash Flow, Win/Lose, amounts) while the rest are left — a fixed left-aligned heading
@@ -93,7 +103,7 @@
     var body = bodyTableOf(table.card);
     var tbody = body && body.tBodies[0];
     var td = tbody && tbody.rows[0] ? tbody.rows[0].children[index] : null;
-    var th = table.head.querySelectorAll('thead th')[index];
+    var th = colHeads(table.head)[index];
     var btn = th && th.querySelector('.' + BTN);
     if (!btn) return;
     var a = td ? getComputedStyle(td).textAlign : 'left';
@@ -104,7 +114,7 @@
   }
   function decorate(table) {
     var headTable = table.head;
-    var ths = headTable.querySelectorAll('thead th');
+    var ths = colHeads(headTable);
     for (var i = 0; i < ths.length; i++) {
       var th = ths[i];
       if (th.getAttribute(READY) === '1') continue;
@@ -178,7 +188,7 @@
   }
 
   function renumberDisplayRows(table, rows) {
-    var ths = table.head.querySelectorAll('thead th');
+    var ths = colHeads(table.head);
     if (!ths.length || (ths[0].textContent || '').trim() !== '#') return;
     if (!rows || !rows.length) return;
 
@@ -307,7 +317,7 @@
       new MutationObserver(function () {
         clearTimeout(pending);
         pending = setTimeout(function () {
-          var count = table.head.querySelectorAll('thead th').length;
+          var count = colHeads(table.head).length;
           for (var k = 0; k < count; k++) alignControl(table, k);
           apply(table);
           resyncScroll(table);
