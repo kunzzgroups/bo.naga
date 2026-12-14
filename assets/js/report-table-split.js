@@ -136,7 +136,10 @@
     }
     [t.headTable, t.table].forEach(clearOverrides);
 
-    var hw = naturalWidths(t.headTable, 'thead tr');
+    /* A grouped head (Deposit / Withdraw report: group rows of colspan cells over one row of column titles) keeps
+       its columns in the LAST row - the same rule report-table-sort.js uses. A one-row head is unchanged. */
+    var hrows = t.headTable.tHead ? t.headTable.tHead.rows : null;
+    var hw = naturalWidths(t.headTable, 'thead tr', hrows && hrows.length > 1 ? hrows[hrows.length - 1] : null);
     if(!hw) return null;
     var n = hw.length;
 

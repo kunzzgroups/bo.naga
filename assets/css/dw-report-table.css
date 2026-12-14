@@ -1,0 +1,72 @@
+/* Deposit / Withdraw Report table (casino-deposit-withdraw-report.html): owner's Option A
+   ------------------------------------------------------------------
+   Three head rows: Deposit (green) / Withdraw (red) -> Approved / Failed -> short column titles (Members, Count,
+   Amount, Pending...). The titles row keeps all 14 cells (Date, Pending and Net sit there, with empty group cells
+   above them) because report-table-sort.js and report-table-split.js both read the LAST head row as the columns.
+   Numbers right-aligned, zero grey, approved deposit green / withdraw red, pending amber, Net as a signed pill, a
+   Total row. The head lives in report-table-split.js's separate head table; both carry .dw-table. Linked last. */
+
+/* every cell in the group rows is auto: casino-dw-fit.css gave th:nth-child(1..14) widths meant for the one-row head */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr:is(.dw-grp,.dw-sub) th{width:auto!important;min-width:0!important}
+
+/* group rows */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-grp th{
+  height:30px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;
+  font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-sub th{
+  height:24px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;
+  font-size:10px!important;letter-spacing:.08em!important;color:#78716C!important;border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-grp th.dw-in{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-grp th.dw-out{background:#FEE4E2!important;color:#B42318!important}
+/* an empty cell above Date / Pending / Net joins the title below it: no line between them */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr:is(.dw-grp,.dw-sub) th.dw-blank{border-bottom-color:transparent!important}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-cols th{height:36px!important}
+
+/* column lines (border-collapse: the left cell draws the shared edge) */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+
+/* numbers right, date left */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table :is(tbody,tfoot) td:not([colspan]){text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap!important}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table :is(tbody,tfoot) td:first-child{text-align:left!important}
+
+html body.bo-report-family table.dw-table .dw-dow{color:#78716C;font-size:11px;font-weight:600;margin-left:2px}
+html body.bo-report-family table.dw-table .dw-zero{color:#A8A29E;font-weight:500}
+html body.bo-report-family table.dw-table .dw-amt{font-weight:700}
+html body.bo-report-family table.dw-table .dw-in-amt{color:#15803D;font-weight:800}
+html body.bo-report-family table.dw-table .dw-out-amt{color:#B42318;font-weight:800}
+html body.bo-report-family table.dw-table .dw-pend{color:#B45309;font-weight:700}
+html body.bo-report-family table.dw-table .dw-net{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;border:1px solid;font-weight:800;white-space:nowrap}
+html body.bo-report-family table.dw-table .dw-net.is-pos{color:#15803D;background:#DCFCE7;border-color:#86EFAC}
+html body.bo-report-family table.dw-table .dw-net.is-neg{color:#B42318;background:#FEE4E2;border-color:#FECDCA}
+
+/* Total row */
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table tfoot.dw-totals td{
+  background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;padding-top:10px!important;padding-bottom:10px!important;
+}
+html:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table tfoot.dw-totals[hidden]{display:none!important}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr:is(.dw-grp,.dw-sub) th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr:is(.dw-grp,.dw-sub) th.dw-blank{border-bottom-color:transparent!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-sub th{color:#A8A29E!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-grp th.dw-in{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead tr.dw-grp th.dw-out{background:rgba(239,68,68,.16)!important;color:#F87171!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table :is(tbody,tfoot) td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-dow{color:#A8A29E}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-zero{color:#78716C}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-in-amt{color:#4ADE80}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-out-amt{color:#F87171}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-pend{color:#FBBF24}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-net.is-pos{color:#4ADE80;background:rgba(34,197,94,.14);border-color:rgba(74,222,128,.35)}
+html[data-bo-theme="dark"] body.bo-report-family table.dw-table .dw-net.is-neg{color:#F87171;background:rgba(239,68,68,.14);border-color:rgba(248,113,113,.35)}
+html[data-bo-theme="dark"]:not(#bo-dw-a):not(#bo-dw-b):not(#bo-dw-c) body.bo-report-family:not(#bo-dw-d) table.dw-table tfoot.dw-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.16)!important}
+
+/* Laptop widths: the table already scrolls sideways there (14 columns of figures); the weekday beside the date is the
+   one thing that adds width without adding data, so it goes. */
+@media (max-width:1600px){
+  html body.bo-report-family table.dw-table .dw-dow{display:none}
+}

@@ -346,23 +346,40 @@
     }
 
     if(legacyBody){
+      /* Owner's Option A: a grouped head (Deposit / Withdraw -> Approved / Pending / Failed -> short titles) over
+         the same 14 columns; numbers right-aligned with zero in grey, approved deposits green, approved withdrawals
+         red, pending amber, Net Cash Flow as a signed pill; a Total row over every row of the range (all pages). */
       const combinedRows = rows.filter(function(r){ return hasAnyData(r, DW_ROW_FIELDS); });
+      const dwN=v=>num(v)?`<b>${whole(v)}</b>`:'<span class="dw-zero">0</span>';
+      const dwA=(v,cls)=>num(v)?`<span class="${cls||'dw-amt'}">${money(v)}</span>`:`<span class="dw-zero">${money(0)}</span>`;
+      const dwNet=v=>{const n=num(v);return `<span class="dw-net ${n<0?'is-neg':'is-pos'}">${n>0?'+':''}${money(n)}</span>`;};
+      const dwDay=d=>{const t=new Date(String(d||'')+'T00:00:00');return isNaN(t)?'':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.getDay()];};
       mountRows('crStatusBody', combinedRows.map(r=>`<tr>
-        <td><b>${esc(r.date)}</b></td>
-        <td>${whole(r.depositApprovedMembers)}</td>
-        <td>${whole(r.depositApprovedCount)}</td>
-        <td>${money(r.depositApprovedAmount)}</td>
-        <td>${money(r.depositPendingAmount)}</td>
-        <td>${whole(r.depositFailedCount)}</td>
-        <td>${money(r.depositFailedAmount)}</td>
-        <td>${whole(r.withdrawApprovedMembers)}</td>
-        <td>${whole(r.withdrawApprovedCount)}</td>
-        <td>${money(r.withdrawApprovedAmount)}</td>
-        <td>${money(r.withdrawPendingAmount)}</td>
-        <td>${whole(r.withdrawFailedCount)}</td>
-        <td>${money(r.withdrawFailedAmount)}</td>
-        <td class="${num(r.netCashflow)<0?'text-danger':'text-success'}"><b>${money(r.netCashflow)}</b></td>
+        <td data-sort-value="${esc(String(r.date||'').replace(/-/g,''))}"><b>${esc(r.date)}</b> <span class="dw-dow">${dwDay(r.date)}</span></td>
+        <td>${dwN(r.depositApprovedMembers)}</td>
+        <td>${dwN(r.depositApprovedCount)}</td>
+        <td>${dwA(r.depositApprovedAmount,'dw-in-amt')}</td>
+        <td>${dwA(r.depositPendingAmount,'dw-pend')}</td>
+        <td>${dwN(r.depositFailedCount)}</td>
+        <td>${dwA(r.depositFailedAmount)}</td>
+        <td>${dwN(r.withdrawApprovedMembers)}</td>
+        <td>${dwN(r.withdrawApprovedCount)}</td>
+        <td>${dwA(r.withdrawApprovedAmount,'dw-out-amt')}</td>
+        <td>${dwA(r.withdrawPendingAmount,'dw-pend')}</td>
+        <td>${dwN(r.withdrawFailedCount)}</td>
+        <td>${dwA(r.withdrawFailedAmount)}</td>
+        <td data-sort-value="${num(r.netCashflow)}">${dwNet(r.netCashflow)}</td>
       </tr>`), 'No deposit / withdraw request data.');
+      const foot=document.getElementById('dwTotals');
+      if(foot){
+        if(!combinedRows.length){foot.hidden=true;foot.innerHTML='';}
+        else{
+          const S=k=>sumField(combinedRows,k);
+          const W=k=>whole(S(k)),M=k=>money(S(k));
+          foot.innerHTML=`<tr><td>Total</td><td>${W('depositApprovedMembers')}</td><td>${W('depositApprovedCount')}</td><td>${M('depositApprovedAmount')}</td><td>${M('depositPendingAmount')}</td><td>${W('depositFailedCount')}</td><td>${M('depositFailedAmount')}</td><td>${W('withdrawApprovedMembers')}</td><td>${W('withdrawApprovedCount')}</td><td>${M('withdrawApprovedAmount')}</td><td>${M('withdrawPendingAmount')}</td><td>${W('withdrawFailedCount')}</td><td>${M('withdrawFailedAmount')}</td><td>${dwNet(S('netCashflow'))}</td></tr>`;
+          foot.hidden=false;
+        }
+      }
     }
   }
   /* The Deposit / Withdraw page's own KPI strip (`dwDepositApproved` exists only on that page):
