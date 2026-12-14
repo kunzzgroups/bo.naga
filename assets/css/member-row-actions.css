@@ -123,3 +123,32 @@ html body.user-management-page #memberPaginationWrap .entries-control #memberDel
 /* No inactive member on the page (member-management.js updateBulkSelectionUi): hide the tick-box column entirely. */
 html body.user-management-page .user-main-table.um-no-select :is(th,td,col)[data-col="select"],
 html body.user-management-page .user-main-table.um-no-select :is(th,td).member-select-col{display:none!important}
+
+/* Column lines (Promotion Log / Wallet Ledger look): header #EAC99A, rows #F0E4D0, dark rgba. The table is
+   border-collapse:separate, so each cell carries its own right edge; the Action column (last) has none. */
+html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table tbody td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* Action width fits the pill actually shown: View | Lock/Unlock needs ~200px; only admins who see the Login As
+   segment get the old 244px (the empty space on the right was the Login As reserve). */
+html body.user-management-page .user-main-table{--um-act-w:204px}
+html body.user-management-page .user-main-table:has(.is-login-as){--um-act-w:244px}
+
+/* With every column in px (bo-user-management-theme.css, 100/130/116...) the fixed layout scaled ALL of them up to
+   fill the card - Action's 204px became ~280px of empty space at 1917. The data columns are now shares of the
+   table (same proportions as those px); a px column keeps its width under fixed layout, so Action stays
+   --um-act-w and the rest share what is left. */
+@media (min-width:1470px){
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="registerDate"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="registerDate"]{width:10.020%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="name"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="name"]{width:13.026%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mobile"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mobile"]{width:11.623%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mainWallet"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mainWallet"]{width:10.421%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="status"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="status"]{width:8.818%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="webStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="webStatus"]{width:9.619%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="vipLevel"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="vipLevel"]{width:8.818%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="lastLogin"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="lastLogin"]{width:9.619%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="kycStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="kycStatus"]{width:10.020%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="remark"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="remark"]{width:8.016%!important;min-width:0!important;max-width:none!important}
+}
