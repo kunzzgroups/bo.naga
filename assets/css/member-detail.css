@@ -1529,3 +1529,5 @@ html[data-bo-theme="dark"] .md-points-hint{color:#A8A29E}
 .md-bonus-table col.c-num{width:130px}
 html[data-bo-theme="dark"] .md-points-table .text-success{color:#6EE7B7!important}
 html[data-bo-theme="dark"] .md-points-table .text-danger{color:#F87171!important}
+/* Credit/Debit toggle: the global dictionary maps "Credit" to 额度 (credit limit), wrong here, so each label carries both words */
+html:not([lang="zh-CN"]) .md-points-dir .md-lang-zh,html[lang="zh-CN"] .md-points-dir .md-lang-en{display:none}

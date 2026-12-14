@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=e12f3114" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=9a505fb7" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -178,8 +178,8 @@
         <div class="field"><label id="memberBonusTypeLabel">Type</label>
           <input type="hidden" id="memberBonusType" value="CREDIT" />
           <div class="md-points-dir" role="radiogroup" aria-labelledby="memberBonusTypeLabel">
-            <button type="button" class="is-add is-on" data-bonus-type="CREDIT" data-bo-ui-skip role="radio" aria-checked="true"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Credit (release)</span></button>
-            <button type="button" class="is-deduct" data-bonus-type="DEBIT" data-bo-ui-skip role="radio" aria-checked="false"><i class="bi bi-dash-lg" aria-hidden="true"></i><span>Debit (take back)</span></button>
+            <button type="button" class="is-add is-on" data-bonus-type="CREDIT" data-bo-ui-skip role="radio" aria-checked="true"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="md-lang-en" data-i18n-code>Credit</span><span class="md-lang-zh" data-i18n-code>发放</span></button>
+            <button type="button" class="is-deduct" data-bonus-type="DEBIT" data-bo-ui-skip role="radio" aria-checked="false"><i class="bi bi-dash-lg" aria-hidden="true"></i><span class="md-lang-en" data-i18n-code>Debit</span><span class="md-lang-zh" data-i18n-code>扣回</span></button>
           </div>
         </div>
         <div class="field"><label for="memberBonusAmount">Amount</label><input id="memberBonusAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" /></div>
