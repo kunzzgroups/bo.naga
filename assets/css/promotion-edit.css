@@ -1871,3 +1871,9 @@ html body.promotion-edit-page.report-body.bo-charcoal:not(#bo-charcoal-off) #pro
   position:relative!important;z-index:40!important;
 }
 
+
+/* Claim, Rollover & Turnover: Claim Limit, Claim Reset, Rollover, Turnover and Withdraw Amount on one row of five (owner:
+   "这里可以一排5个"); Allowed Game / Provider stays full width below. Narrower screens keep the 3/2/1-column steps above. */
+@media (min-width:1440px){
+  html body.promotion-edit-page.report-body.bo-charcoal:not(#bo-charcoal-off) #promo-sec-claim .promo-standard-section-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;}
+}
