@@ -39,7 +39,7 @@
   function bindLedgerDragScroll(scrollEl, grabEls){
     if(!scrollEl || scrollEl._boLedgerHDrag) return;
     scrollEl._boLedgerHDrag = true;
-    let down=false, moved=false, startX=0, startLeft=0, grabEl=null, grabId=null;
+    let down=false, moved=false, startX=0, startLeft=0, grabEl=null, grabId=null, raf=0, nextLeft=0, suppressUntil=0;
     /* .bo-tx-sort-btn: a press on a column heading is always a sort click, never the start of a drag. With
        the 4px drag threshold, a click whose pointer slid a few pixels (common on a trackpad) became a "drag"
        and its click was swallowed, so the sort only worked sometimes ("偶尔点sort 会卡着"). The body rows
@@ -53,7 +53,9 @@
     };
     /* The pointer is captured only once the press has really moved (a drag). Capturing on pointerdown
        retargeted every plain click on the head to the head container, so the column sort controls
-       (report-table-sort.js) never received a click - "Sort 没有功能" on the live page. */
+       (report-table-sort.js) never received a click - "Sort 没有功能" on the live page.
+       One scrollLeft write per frame (pointermove can fire several times a frame); text selection is
+       cleared when a drag starts - a growing selection under a moving table was the drag stutter. */
     const onMove=(e)=>{
       if(!down) return;
       const dx=e.clientX-startX;
@@ -61,14 +63,21 @@
         if(Math.abs(dx)<=4) return;
         moved=true;
         try{ grabEl?.setPointerCapture?.(grabId); }catch(_){}
+        try{ window.getSelection()?.removeAllRanges(); }catch(_){}
         grabEls.forEach(el=>el.classList.add('is-hdrag'));
+        document.getElementById('wlTimeTip')?.classList.remove('is-on','is-below');
       }
-      scrollEl.scrollLeft=startLeft-dx;
+      nextLeft=startLeft-dx;
+      if(!raf) raf=requestAnimationFrame(()=>{ raf=0; scrollEl.scrollLeft=nextLeft; });
       e.preventDefault();
     };
+    /* Only the click that ends a drag is swallowed. The old flag stayed set when that click never came
+       (pointer capture retargets it), and then ate the NEXT click - the Related ID copy button "stuck". */
     const onUp=()=>{
       if(!down) return;
       down=false;
+      if(moved) suppressUntil=performance.now()+300;
+      moved=false;
       grabEls.forEach(el=>el.classList.remove('is-hdrag'));
     };
     grabEls.forEach(el=>{
@@ -79,10 +88,10 @@
       el.addEventListener('lostpointercapture', onUp);
     });
     grabEls.forEach(el=>el.addEventListener('click', e=>{
-      if(!moved) return;
+      if(performance.now()>suppressUntil) return;
+      suppressUntil=0;
       e.preventDefault();
       e.stopPropagation();
-      moved=false;
     }, true));
   }
   function scrollBodyAvail(scroll){
@@ -314,6 +323,7 @@
     return tip;
   }
   function placeTimeTip(el){
+    if(el.closest('.is-hdrag')) return;
     const tip=ensureTimeTip();
     const text=el.getAttribute('data-tip')||'';
     if(!text){ hideTimeTip(); return; }
@@ -704,8 +714,14 @@
       if(!b) return;
       e.preventDefault(); e.stopPropagation();
       const text=b.getAttribute('data-wl-copy')||'';
-      const done=()=>{ b.classList.add('is-copied'); const i=b.querySelector('i'); if(i) i.className='bi bi-check2'; setTimeout(()=>{ b.classList.remove('is-copied'); if(i) i.className='bi bi-copy'; },1200); };
-      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,()=>{});
+      /* Feedback first, then the copy: waiting on the clipboard promise (slow, or never settling when the
+         window lost focus) made the button look stuck. execCommand is the fallback. */
+      const i=b.querySelector('i');
+      b.classList.add('is-copied'); if(i) i.className='bi bi-check2';
+      clearTimeout(b._wlCopyT);
+      b._wlCopyT=setTimeout(()=>{ b.classList.remove('is-copied'); if(i) i.className='bi bi-copy'; },1200);
+      const legacy=()=>{ try{ const t=document.createElement('textarea'); t.value=text; t.setAttribute('readonly',''); t.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }catch(_){} };
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(legacy); else legacy();
     });
     bindTimeTips(on);
     ensureDefaultDates();
