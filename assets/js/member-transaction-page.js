@@ -98,6 +98,36 @@
   window.__boTxViewReapply=onContent;
   document.addEventListener('bo:spa:content',onContent);
 
+  /* Switching Deposit / Withdraw / All is a frame swap within this one document. The fresh frame comes with
+     an empty bank strip and 0 counters, which the modules refill a moment later - that blink was the
+     "refresh" the owner saw. The strip and counters are carried across: copied on bo:spa:before (only when
+     the target is this same document) and put back on bo:spa:content-mounted, before the first paint; the
+     modules then repaint them in place with fresh figures. One slot each, newest wins. */
+  if(window.__boTxCarryBefore) document.removeEventListener('bo:spa:before',window.__boTxCarryBefore);
+  if(window.__boTxCarryMounted) document.removeEventListener('bo:spa:content-mounted',window.__boTxCarryMounted);
+  const STRIP='#depositBankCards,#withdrawBankCards';
+  const COUNTS=['boTxCountDeposit','boTxCountWithdraw','boTxCountAll'];
+  window.__boTxCarryBefore=e=>{
+    window.__boTxCarry=null;
+    if(!ownsDocument()) return;
+    let to=null; try{ to=new URL(e?.detail?.url||'',location.href); }catch(_){}
+    if(!to||to.pathname!==location.pathname) return;
+    const strip=document.querySelector(STRIP);
+    window.__boTxCarry={
+      strip:strip&&strip.children.length?{html:strip.innerHTML,cls:strip.className,style:strip.getAttribute('style')||''}:null,
+      counts:COUNTS.map(id=>document.getElementById(id)?.textContent??null)
+    };
+  };
+  window.__boTxCarryMounted=()=>{
+    const c=window.__boTxCarry; window.__boTxCarry=null;
+    if(!c||!ownsDocument()) return;
+    const strip=document.querySelector(STRIP);
+    if(strip&&c.strip){ strip.innerHTML=c.strip.html; strip.className=c.strip.cls; if(c.strip.style) strip.setAttribute('style',c.strip.style); strip.hidden=false; }
+    COUNTS.forEach((id,i)=>{ const el=document.getElementById(id); if(el&&c.counts[i]!=null) el.textContent=c.counts[i]; });
+  };
+  document.addEventListener('bo:spa:before',window.__boTxCarryBefore);
+  document.addEventListener('bo:spa:content-mounted',window.__boTxCarryMounted);
+
   if(tab==='withdraw'){
     ensureModule('BO_MEMBER_WITHDRAW_PAGE','assets/js/member-withdraw.js?v=4e3eabb0');
     return;

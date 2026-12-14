@@ -409,7 +409,11 @@
        highlight moved, the content did not. Measured with a real click on "Bonus Adjustment" from
        bulk-adjustment.html?tab=winlose: the URL and both mode panels were untouched. A real navigation
        re-runs that script, which is the only thing that can honour the new query. */
-    if (u.pathname === location.pathname) return false;
+    /* ...unless the link says its page is built for it: data-bo-spa-same-doc. The transaction page's
+       Deposit / Withdraw / All tabs are one document whose view controller (member-transaction-page.js,
+       data-bo-spa-rerun) re-reads ?tab= on every swap, so for them a reload only re-paints the bank
+       strip, counters and filters for nothing ("切换的时候只有table会变动"). */
+    if (u.pathname === location.pathname && !a.hasAttribute('data-bo-spa-same-doc')) return false;
     if (!/\.html$/.test(u.pathname)) return false;
     /* Is the destination actually swappable? Knowing this BEFORE the fetch is the whole
        point of the manifest: without it the router fetched the target document, noticed it
