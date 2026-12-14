@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=6f9abab7" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=5ca523a1" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -156,10 +156,10 @@
       </div>
     </aside>
     <div class="md-points-main">
-      <div class="md-pane-intro md-points-head"><div><h3>Points History</h3><p>Mission, redemption, refund and every manual adjustment.</p></div><a class="md-btn md-btn-ghost" id="pointsFullReport" href="t1-points-report.html"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Full Points Report</a></div>
       <div class="md-table-card md-points-card">
+        <div class="md-points-head"><div><h3>Points History</h3><p>Mission, redemption, refund and every manual adjustment.</p></div><a class="md-btn md-btn-ghost" id="pointsFullReport" href="t1-points-report.html"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Full Points Report</a></div>
         <div class="t1-points-filters md-points-toolbar"><select id="memberPointsType" aria-label="Type"><option value="ALL">All types</option><option value="MISSION">Mission</option><option value="REDEEM">Redeem</option><option value="REFUND">Refund</option><option value="ADMIN_ADD">Admin Add</option><option value="ADMIN_DEDUCT">Admin Deduct</option></select><button type="button" class="md-btn md-btn-ghost" id="memberPointsFilter"><i class="bi bi-search" aria-hidden="true"></i> Search</button></div>
-        <div class="table-wrap"><table class="wallet-mini-table md-points-table"><thead><tr><th>Date</th><th>Source</th><th class="is-num">Points +/-</th><th class="is-num">Balance</th><th>Admin</th><th>Remark / Reference</th></tr></thead><tbody id="memberPointsHistory"><tr><td colspan="6">Open this tab to view history.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table class="wallet-mini-table md-points-table"><colgroup><col class="c-date"><col class="c-src"><col class="c-num"><col class="c-num"><col class="c-admin"><col></colgroup><thead><tr><th>Date</th><th>Source</th><th class="is-num">Points +/-</th><th class="is-num">Balance</th><th class="is-admin">Admin</th><th>Remark / Reference</th></tr></thead><tbody id="memberPointsHistory"><tr><td colspan="6">Open this tab to view history.</td></tr></tbody></table></div>
         <div class="t1-points-pager md-points-pager"><span id="memberPointsPage">Page 1</span><span class="md-points-pager-btns"><button class="md-btn md-btn-ghost" type="button" id="memberPointsPrev"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous</button><button class="md-btn md-btn-ghost" type="button" id="memberPointsNext">Next <i class="bi bi-chevron-right" aria-hidden="true"></i></button></span></div>
       </div>
     </div>

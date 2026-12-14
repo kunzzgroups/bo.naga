@@ -1435,53 +1435,71 @@ html[data-bo-theme="dark"] .md-vip-stats i{background:rgba(245,158,11,.14);color
 html:not(#md-nw-1) body.member-detail-page:not(#md-nw-2) .md-extra:not(#md-nw-3) .md-extra-list table.wallet-mini-table:not(#md-nw-4) tbody td:not(:last-child){white-space:nowrap!important;word-break:normal!important}
 html body.member-detail-page:not(#md-extra-nw) .md-extra .md-extra-list .table-wrap{overflow-x:auto!important}
 
-/* —— Points & History: split layout (points card + adjustment on the left, history on the right) —— */
+/* —— Points & History: split layout (points card + adjustment on the left, history card on the right).
+   Both cards start and end on the same line; every control in the pane is 36px (MD standard). —— */
 .wallet-tab-pane[data-wallet-pane="points"]{container-type:inline-size}
-.md-points-split{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+.md-points-split{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:stretch}
 @container (max-width:980px){.md-points-split{grid-template-columns:minmax(0,1fr)}}
-.md-points-side{min-width:0;background:#FFFCF7;border:1px solid #DCC9A8;border-radius:14px;overflow:hidden}
-.md-points-hero{position:relative;padding:18px 18px 16px;background:linear-gradient(160deg,#FFE8CC 0%,#F5EBDC 100%);border-bottom:1px solid #DCC9A8}
+.md-points-side,.md-points-card{min-width:0;background:#FFFCF7;border:1px solid #DCC9A8;border-radius:14px;overflow:hidden}
+.md-points-hero{position:relative;padding:16px 18px;background:linear-gradient(160deg,#FFE8CC 0%,#F5EBDC 100%);border-bottom:1px solid #DCC9A8}
 .md-points-label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#78716C}
-.md-points-hero .md-points-value{display:block;margin-top:6px;font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:#B45309;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.md-points-sub{margin:6px 44px 0 0;font-size:12px;font-weight:600;color:#78716C;line-height:1.4}
+.md-points-hero .md-points-value{display:block;margin-top:6px;font-size:32px;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:#B45309;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.md-points-sub{margin:6px 0 0;font-size:12px;font-weight:600;color:#78716C;line-height:1.4}
 .md-points-refresh{position:absolute;top:14px;right:14px}
 .md-points-form{display:flex;flex-direction:column;gap:14px;padding:16px 18px 18px}
-.md-points-form h4{display:flex;align-items:center;gap:7px;margin:0;font-size:13.5px;font-weight:800;color:#18191C;letter-spacing:-.01em}
+.md-points-form h4{display:flex;align-items:center;gap:7px;margin:0;font-size:14px;font-weight:800;color:#18191C;letter-spacing:-.01em;line-height:1.3}
 .md-points-form h4 i{color:#D97706;font-size:14px}
 .md-points-form .field{margin:0;min-width:0}
-.md-points-form .field label{display:block;margin:0 0 6px;font-size:12px;font-weight:800;color:#57534E}
-.md-points-form textarea{min-height:76px;resize:vertical}
-.md-points-dir{display:flex;height:36px;border:1px solid #DCC9A8;border-radius:8px;overflow:hidden;background:#FFFCF7}
+.md-points-form .field label{display:block;margin:0 0 6px;font-size:12px;font-weight:800;color:#57534E;line-height:1.3}
+body.member-detail-page .md-points-form input#memberPointsAmount{height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important;border-radius:8px!important;padding:0 12px!important;font-size:13px!important}
+body.member-detail-page .md-points-form textarea#memberPointsReason{min-height:76px!important;padding:9px 12px!important;border-radius:8px!important;font-size:13px!important;resize:vertical}
+.md-points-dir{display:flex;height:36px;box-sizing:border-box;border:1px solid #DCC9A8;border-radius:8px;overflow:hidden;background:#FFFCF7}
 .md-points-dir button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:#78716C;font-size:13px;font-weight:800;padding:0 10px;transition:background .12s,color .12s}
 .md-points-dir button+button{border-left:1px solid #DCC9A8}
 .md-points-dir button:hover{color:#18191C}
 .md-points-dir button.is-add.is-on{background:rgba(18,183,106,.12);color:#0F7A4A}
 .md-points-dir button.is-deduct.is-on{background:rgba(185,28,28,.08);color:#B91C1C}
-.md-points-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:8px;background:#F5EBDC;font-size:12.5px;font-weight:700;color:#78716C}
+.md-points-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;height:36px;box-sizing:border-box;padding:0 12px;border-radius:8px;background:#F5EBDC;font-size:12.5px;font-weight:700;color:#78716C}
 .md-points-preview strong{color:#B45309;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .md-points-preview strong.is-negative{color:#B91C1C}
 .md-points-form .upload-status:empty{display:none}
 .md-points-form .upload-status{margin:0;font-size:12.5px;font-weight:700}
-.md-points-submit{width:100%;justify-content:center}
-.md-points-main{min-width:0;display:flex;flex-direction:column;gap:12px}
-.md-points-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0}
-.md-points-card{overflow:hidden}
-.t1-points-filters.md-points-toolbar{margin:0;padding:12px 14px;gap:10px;background:#FFF8EB;border-bottom:1px solid #EADCC8}
-.t1-points-filters.md-points-toolbar select{width:190px;max-width:100%;min-height:0;height:36px;border-radius:8px;padding:0 32px 0 12px}
-.md-points-toolbar .rounded-select-wrap{flex:0 0 220px;width:220px;max-width:100%;margin:0}
-.md-points-card .table-wrap{overflow-x:auto}
+.md-points-submit{width:100%;justify-content:center;height:36px}
+.md-points-main{min-width:0;display:flex;flex-direction:column}
+.md-points-card{flex:1 1 auto;display:flex;flex-direction:column}
+.md-points-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid #EADCC8}
+.md-points-head h3{margin:0;font-size:14px;font-weight:800;color:#18191C;letter-spacing:-.01em;line-height:1.3}
+.md-points-head p{margin:3px 0 0;font-size:12px;font-weight:600;color:#78716C;line-height:1.4}
+.t1-points-filters.md-points-toolbar{margin:0;padding:12px 18px;gap:10px;background:transparent;border-bottom:1px solid #EADCC8;flex-wrap:nowrap}
+body.member-detail-page .md-points-toolbar .rounded-select-wrap{flex:0 0 220px;width:220px;max-width:100%;margin:0}
+body.member-detail-page .md-points-toolbar .rounded-select-wrap,
+body.member-detail-page .md-points-toolbar .rounded-select-btn,
+body.member-detail-page .md-points-toolbar select:not([data-rounded-ready]){height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important}
+body.member-detail-page .md-points-toolbar .rounded-select-btn{border-radius:8px!important}
+.md-points-toolbar .md-btn{height:36px}
+/* ID level: beats the charcoal-legacy .table-wrap frame so the table is not a box inside the card */
+html:not(#md-points-tw) body.member-detail-page .md-points-card .table-wrap{flex:1 1 auto;overflow-x:auto;border:0!important;border-radius:0!important;margin:0!important;background:transparent!important;box-shadow:none!important}
+.md-points-table{table-layout:fixed;min-width:760px}
+.md-points-table col.c-date{width:165px}
+.md-points-table col.c-src{width:115px}
+.md-points-table col.c-num{width:100px}
+.md-points-table col.c-admin{width:120px}
+/* outranks bo-ui-standard's three-:not(#id) cell-wrap rule (same pattern as .md-extra above): headers, dates and numbers stay on one line, only the remark wraps */
+html:not(#md-pts-1) body.member-detail-page:not(#md-pts-2) .md-points-card:not(#md-pts-3) table.md-points-table:not(#md-pts-4) :is(th,tbody td:not(:last-child)){white-space:nowrap!important;word-break:normal!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .md-points-table th.is-num,.md-points-table td:nth-child(3),.md-points-table td:nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
+.md-points-table th.is-admin,.md-points-table td:nth-child(5){padding-left:28px}
 .md-points-table td[colspan]{text-align:center!important;color:#78716C;padding:28px 12px}
 .md-points-table td:nth-child(3){font-weight:800}
 .md-points-table tbody tr:last-child td{border-bottom:0}
-.t1-points-pager.md-points-pager{margin:0;justify-content:space-between;padding:10px 14px;border-top:1px solid #EADCC8;background:#FFF8EB;font-size:12.5px;font-weight:600;color:#78716C}
+.t1-points-pager.md-points-pager{margin:0;justify-content:space-between;padding:10px 18px;border-top:1px solid #EADCC8;background:transparent;font-size:12.5px;font-weight:600;color:#78716C}
+.md-points-pager .md-btn{height:36px}
 .md-points-pager-btns{display:flex;gap:8px}
-html[data-bo-theme="dark"] .md-points-side{background:#2A2C36;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] .md-points-side,html[data-bo-theme="dark"] .md-points-card{background:#2A2C36;border-color:rgba(255,255,255,.12)}
 html[data-bo-theme="dark"] .md-points-hero{background:linear-gradient(160deg,#3A3226 0%,#32343E 100%);border-bottom-color:rgba(255,255,255,.12)}
 html[data-bo-theme="dark"] .md-points-hero .md-points-value,html[data-bo-theme="dark"] .md-points-preview strong{color:#FBBF24}
 html[data-bo-theme="dark"] .md-points-preview strong.is-negative{color:#F87171}
-html[data-bo-theme="dark"] .md-points-label,html[data-bo-theme="dark"] .md-points-sub,html[data-bo-theme="dark"] .md-points-preview,html[data-bo-theme="dark"] .t1-points-pager.md-points-pager,html[data-bo-theme="dark"] .md-points-table td[colspan]{color:#A8A29E}
-html[data-bo-theme="dark"] .md-points-form h4{color:#F5F5F4}
+html[data-bo-theme="dark"] .md-points-label,html[data-bo-theme="dark"] .md-points-sub,html[data-bo-theme="dark"] .md-points-preview,html[data-bo-theme="dark"] .md-points-head p,html[data-bo-theme="dark"] .t1-points-pager.md-points-pager,html[data-bo-theme="dark"] .md-points-table td[colspan]{color:#A8A29E}
+html[data-bo-theme="dark"] .md-points-form h4,html[data-bo-theme="dark"] .md-points-head h3{color:#F5F5F4}
 html[data-bo-theme="dark"] .md-points-form h4 i{color:#F59E0B}
 html[data-bo-theme="dark"] .md-points-form .field label{color:#D6D3D1}
 html[data-bo-theme="dark"] .md-points-dir{background:#2A2C36;border-color:rgba(255,255,255,.14)}
@@ -1491,4 +1509,4 @@ html[data-bo-theme="dark"] .md-points-dir button:hover{color:#F5F5F4}
 html[data-bo-theme="dark"] .md-points-dir button.is-add.is-on{background:rgba(110,231,183,.12);color:#6EE7B7}
 html[data-bo-theme="dark"] .md-points-dir button.is-deduct.is-on{background:rgba(248,113,113,.12);color:#F87171}
 html[data-bo-theme="dark"] .md-points-preview{background:#32343E}
-html[data-bo-theme="dark"] .t1-points-filters.md-points-toolbar,html[data-bo-theme="dark"] .t1-points-pager.md-points-pager{background:#2A2C36;border-color:rgba(255,255,255,.10)}
+html[data-bo-theme="dark"] .md-points-head,html[data-bo-theme="dark"] .t1-points-filters.md-points-toolbar,html[data-bo-theme="dark"] .t1-points-pager.md-points-pager{border-color:rgba(255,255,255,.10)}
