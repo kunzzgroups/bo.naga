@@ -263,7 +263,7 @@
       'bi-bar-chart-line',
       'Claim frequency, wagering requirements and allowed games.',
       [
-        'promoClaimLimit', 'promoClaimReset', 'promoRollover', 'promoTurnover',
+        'promoClaimLimit', 'promoClaimReset', 'promoRollover', 'promoTurnover', 'promoWithdrawAmount',
         'promoAllowedGames'
       ],
       'Claim'
