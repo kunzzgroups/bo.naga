@@ -7066,5 +7066,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "In": "转入",
   "Out": "转出",
   "W/L": "输赢",
-  "Movement": "变动"
+  "Movement": "变动",
+  "Requirement": "要求",
+  "Progress": "进度"
 });

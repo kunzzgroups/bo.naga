@@ -161,12 +161,14 @@
         '<td>'+bar({cur:r.currentRollover,req:r.requiredRollover,p:rp},rp.toFixed(1)+'%')+'</td>'+
         '<td>'+statusPill(r.status)+'</td>'+
         '<td class="nowrap"><span class="pl-time">'+esc(dt(r.createdAt))+'</span></td>'+
-        '<td><div class="bo-tx-actions debug-actions">'
-          +'<button type="button" class="bo-tx-action-btn is-progress" data-act="progress" data-tip="Add Progress" aria-label="Add Progress"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>'
-          +'<button type="button" class="bo-tx-action-btn is-approve" data-act="complete" data-tip="Complete" aria-label="Complete"><i class="bi bi-check-lg" aria-hidden="true"></i></button>'
-          +'<button type="button" class="bo-tx-action-btn is-recalc" data-act="recalculate" data-tip="Recalculate" aria-label="Recalculate"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>'
-          +'<button type="button" class="bo-tx-action-btn is-forfeit" data-act="forfeit" data-tip="Forfeit" aria-label="Forfeit"><i class="bi bi-slash-circle" aria-hidden="true"></i></button>'
-          +'<button type="button" class="bo-tx-action-btn is-reject" data-act="reset" data-tip="Reset Claim" aria-label="Reset Claim"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>'
+        /* Option B head + Option A actions: the two everyday steps as a labelled pill, the rest
+           (Recalculate, and the destructive Forfeit / Reset) behind a ⋯ menu that lives on <body>. */
+        '<td><div class="pl-acts">'
+          +'<div class="pl-act-seg" role="group">'
+          +'<button type="button" class="pl-act-btn is-progress" data-act="progress" data-bo-ui-skip aria-label="Add Progress" title="Add Progress"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Progress</span></button>'
+          +'<button type="button" class="pl-act-btn is-complete" data-act="complete" data-bo-ui-skip aria-label="Complete" title="Complete"><i class="bi bi-check-lg" aria-hidden="true"></i><span>Complete</span></button>'
+          +'</div>'
+          +'<button type="button" class="pl-more-btn" data-pl-more data-bo-ui-skip aria-haspopup="menu" aria-expanded="false" aria-label="More actions" title="More"><i class="bi bi-three-dots" aria-hidden="true"></i></button>'
         +'</div></td>'+
       '</tr>';
     }).join('');
@@ -237,6 +239,43 @@
       hideActTip();
     });
   }
+  /* ⋯ menu: one node on <body>, fixed-positioned under its button (the table wrap clips overflow). */
+  function moreMenu(){
+    let m=document.getElementById('plMoreMenu');
+    if(m) return m;
+    m=document.createElement('div');
+    m.id='plMoreMenu';
+    m.className='pl-more-menu';
+    m.setAttribute('role','menu');
+    m.hidden=true;
+    m.innerHTML='<button type="button" role="menuitem" data-act="recalculate" data-bo-ui-skip><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span>Recalculate</span></button>'
+      +'<hr>'
+      +'<button type="button" role="menuitem" class="is-danger" data-act="forfeit" data-bo-ui-skip><i class="bi bi-slash-circle" aria-hidden="true"></i><span>Forfeit</span></button>'
+      +'<button type="button" role="menuitem" class="is-danger" data-act="reset" data-bo-ui-skip><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span>Reset Claim</span></button>';
+    document.body.appendChild(m);
+    return m;
+  }
+  function openMoreMenu(btn){
+    const tr=btn.closest('tr'); if(!tr) return;
+    const m=moreMenu();
+    m.dataset.id=tr.dataset.id;
+    m.querySelectorAll('[data-act]').forEach(x=>x.dataset.id=tr.dataset.id);
+    m.hidden=false;
+    btn.setAttribute('aria-expanded','true');
+    btn.classList.add('is-open');
+    const r=btn.getBoundingClientRect(), mr=m.getBoundingClientRect();
+    let top=r.bottom+6;
+    if(top+mr.height>window.innerHeight-8) top=r.top-mr.height-6;
+    const left=Math.max(8,Math.min(r.right-mr.width, window.innerWidth-mr.width-8));
+    m.style.left=Math.round(left)+'px';
+    m.style.top=Math.round(top)+'px';
+  }
+  function closeMoreMenu(){
+    const m=document.getElementById('plMoreMenu');
+    if(m) m.hidden=true;
+    document.querySelectorAll('.pl-more-btn.is-open').forEach(b=>{b.classList.remove('is-open');b.setAttribute('aria-expanded','false');});
+  }
+  document.getElementById('plMoreMenu')?.remove();
   /* Page-private file re-run on every entry; the document outlives the frame - each entry left
      another click handler (measured: promotion-debug.html +1 per entry at :223). Slot: the
      newest closure wins (the status track and rows it works on are this entry's). */
@@ -255,15 +294,30 @@
       paintRows(lastRows);
       return;
     }
+    const more=e.target.closest('[data-pl-more]');
+    const openMenu=document.getElementById('plMoreMenu');
+    if(more){
+      e.preventDefault();
+      const same=openMenu&&!openMenu.hidden&&openMenu.dataset.id===more.closest('tr')?.dataset.id;
+      closeMoreMenu();
+      if(!same) openMoreMenu(more);
+      return;
+    }
     const b=e.target.closest('[data-act]');
-    if(b){hideActTip();const tr=b.closest('tr');action(tr.dataset.id,b.dataset.act);}
+    if(openMenu&&!openMenu.hidden&&!(openMenu.contains(e.target))) closeMoreMenu();
+    if(b){
+      hideActTip();
+      const id=b.dataset.id||b.closest('tr')?.dataset.id;
+      closeMoreMenu();
+      if(id) action(id,b.dataset.act);
+    }
   };
   document.addEventListener('click',window.__boPlClick);
   if(window.__boPlScroll) window.removeEventListener('scroll',window.__boPlScroll,true);
-  window.__boPlScroll=hideActTip;
+  window.__boPlScroll=()=>{hideActTip();closeMoreMenu();};
   window.addEventListener('scroll',window.__boPlScroll,true);
   if(window.__boPlResize) window.removeEventListener('resize',window.__boPlResize);
-  window.__boPlResize=hideActTip;
+  window.__boPlResize=()=>{hideActTip();closeMoreMenu();};
   window.addEventListener('resize',window.__boPlResize);
   $('dbgKeyword')?.addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;load();}});
   $('dbgPageSize')?.addEventListener('change',()=>{page=0;paintRows(lastRows);});

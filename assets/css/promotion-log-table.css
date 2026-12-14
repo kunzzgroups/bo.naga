@@ -1,0 +1,101 @@
+/* Promotion Log (promotion-debug.html): Option B grouped two-row header + Option A actions
+   ------------------------------------------------------------------
+   Head: a group row (Claim / Promotion / Requirement / Status) over one-line titles, the Member Wallet recipe.
+   Actions: Progress | Complete as a labelled pill (User Management's View | Lock look), Recalculate / Forfeit /
+   Reset Claim behind a ⋯ menu (#plMoreMenu, built on <body> by promotion-debug.js). Linked last. */
+
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-groups th{
+  height:30px!important;min-height:30px!important;padding:0 8px!important;
+  text-align:center!important;font-size:10.5px!important;letter-spacing:.09em!important;
+  white-space:nowrap!important;border-bottom:1px solid #EAC99A!important;
+}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th{
+  height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;
+}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead th.pl-head-span{
+  text-align:center!important;vertical-align:middle!important;white-space:nowrap!important;
+}
+/* group dividers: head, and body columns 3 (Name), 5 (Turnover), 7 (Status), 9 (Action) */
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead th.pl-grp-start{border-left:1px solid #EAC99A!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:is(:nth-child(3),:nth-child(5),:nth-child(7),:nth-child(9)):not([colspan]){border-left:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-groups th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead th.pl-grp-start{border-left-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:is(:nth-child(3),:nth-child(5),:nth-child(7),:nth-child(9)):not([colspan]){border-left-color:rgba(255,255,255,.07)!important}
+
+/* Action cell */
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:last-child:not([colspan]){text-align:center!important;white-space:nowrap!important}
+html body.promotion-log-page .pl-acts{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+html body.promotion-log-page .pl-act-seg{
+  display:inline-flex;align-items:stretch;height:34px;border:1px solid #DCC9A8;border-radius:9px;overflow:hidden;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+}
+html body.promotion-log-page .pl-act-btn{
+  display:inline-flex;align-items:center;gap:6px;height:100%;min-height:0;margin:0;padding:0 11px;border:0;border-radius:0;
+  background:transparent;box-shadow:none;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;
+  transition:background-color .14s ease,color .14s ease;
+}
+html body.promotion-log-page .pl-act-btn + .pl-act-btn{border-left:1px solid #DCC9A8}
+html body.promotion-log-page .pl-act-btn i{font-size:13px;line-height:1}
+html body.promotion-log-page .pl-act-btn.is-progress{color:#B45309}
+html body.promotion-log-page .pl-act-btn.is-complete{color:#15803D}
+html body.promotion-log-page .pl-act-btn.is-progress:hover{background:rgba(217,119,6,.12);color:#D97706}
+html body.promotion-log-page .pl-act-btn.is-complete:hover{background:rgba(22,163,74,.12);color:#16A34A}
+html body.promotion-log-page .pl-more-btn{
+  display:inline-grid;place-items:center;width:34px;height:34px;min-height:0;margin:0;padding:0;
+  border:1px solid #DCC9A8;border-radius:9px;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);
+  color:#78716C;box-shadow:none;cursor:pointer;transition:background-color .14s ease,color .14s ease;
+}
+html body.promotion-log-page .pl-more-btn:hover,
+html body.promotion-log-page .pl-more-btn.is-open{background:#D97706;border-color:#D97706;color:#fff}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-seg,
+html[data-bo-theme="dark"] body.promotion-log-page .pl-more-btn{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-btn + .pl-act-btn{border-left-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-btn.is-progress{color:#FBBF24}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-btn.is-complete{color:#4ADE80}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-btn.is-progress:hover{background:rgba(245,158,11,.16);color:#FCD34D}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-act-btn.is-complete:hover{background:rgba(34,197,94,.16);color:#86EFAC}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-more-btn{color:#A8A29E}
+html[data-bo-theme="dark"] body.promotion-log-page .pl-more-btn:hover,
+html[data-bo-theme="dark"] body.promotion-log-page .pl-more-btn.is-open{background:#D97706;border-color:#D97706;color:#fff}
+
+/* ⋯ menu */
+.pl-more-menu{
+  position:fixed;z-index:3000;min-width:176px;padding:5px;border-radius:10px;
+  background:#FFFCF7;border:1px solid #EADCC8;box-shadow:0 10px 28px rgba(24,25,28,.14);
+}
+.pl-more-menu[hidden]{display:none}
+.pl-more-menu button{
+  display:flex;align-items:center;gap:9px;width:100%;height:34px;min-height:0;margin:0;padding:0 10px;
+  border:0;border-radius:7px;background:transparent;box-shadow:none;color:#18191C;
+  font:600 12.5px/1 inherit;font-family:inherit;text-align:left;cursor:pointer;
+}
+.pl-more-menu button i{font-size:13px;width:14px;color:#78716C}
+.pl-more-menu button:hover{background:#FFF1DC}
+.pl-more-menu button.is-danger,
+.pl-more-menu button.is-danger i{color:#B42318}
+.pl-more-menu button.is-danger:hover{background:#FEE4E2}
+.pl-more-menu hr{border:0;border-top:1px solid #F0E4D0;margin:4px 2px;opacity:1}
+html[data-bo-theme="dark"] .pl-more-menu{background:#454857;border-color:rgba(255,255,255,.12);box-shadow:0 10px 28px rgba(0,0,0,.45)}
+html[data-bo-theme="dark"] .pl-more-menu button{color:#F5F5F4}
+html[data-bo-theme="dark"] .pl-more-menu button i{color:#A8A29E}
+html[data-bo-theme="dark"] .pl-more-menu button:hover{background:rgba(255,255,255,.07)}
+html[data-bo-theme="dark"] .pl-more-menu button.is-danger,
+html[data-bo-theme="dark"] .pl-more-menu button.is-danger i{color:#F87171}
+html[data-bo-theme="dark"] .pl-more-menu button.is-danger:hover{background:rgba(239,68,68,.14)}
+html[data-bo-theme="dark"] .pl-more-menu hr{border-top-color:rgba(255,255,255,.1)}
+
+/* Column widths. The table is table-layout:fixed, which sizes columns from the FIRST header row - with the
+   group row on top that split Claim / Promotion evenly and gave Action ~540px. The colgroup fixes it:
+   every column explicit (sum 1628px); extra width is shared out, below 1628px the table scrolls sideways in .table-wrap. */
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap > table.report-table{min-width:1628px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap{overflow-x:auto!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-id{width:70px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-member{width:180px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-promo{width:340px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-bonus{width:120px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-turnover{width:170px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-rollover{width:170px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-status{width:140px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-created{width:170px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) col.pl-col-action{width:268px!important}
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead th{min-width:0!important}
