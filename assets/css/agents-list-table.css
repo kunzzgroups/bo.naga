@@ -1,0 +1,85 @@
+/* Agents List (agent-management.html): owner's Option B
+   ------------------------------------------------------------------
+   Initials avatar beside the agent; Players as "active / total" with a green bar; amounts right-aligned with
+   zero in grey; Pending Settlement as an amber chip when something is owed; column lines; a labelled View
+   button. Linked last. */
+
+/* Widths come from the <colgroup>; agent-management-fit.css gave th/td 1-9 px widths for the old 9 columns. */
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table{table-layout:fixed!important;min-width:1180px!important;border-collapse:collapse!important}
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table :is(thead th,tbody td){width:auto!important}
+html body.agent-management-page .agents-list-table col.al-col-players{width:200px}
+html body.agent-management-page .agents-list-table col.al-col-bet{width:170px}
+html body.agent-management-page .agents-list-table col.al-col-com{width:170px}
+html body.agent-management-page .agents-list-table col.al-col-pend{width:200px}
+html body.agent-management-page .agents-list-table col.al-col-status{width:132px}
+html body.agent-management-page .agents-list-table col.al-col-joined{width:132px}
+html body.agent-management-page .agents-list-table col.al-col-action{width:116px}
+@media (max-width:1600px){
+  html body.agent-management-page .agents-list-table col.al-col-players{width:170px}
+  html body.agent-management-page .agents-list-table col.al-col-bet{width:140px}
+  html body.agent-management-page .agents-list-table col.al-col-com{width:140px}
+  html body.agent-management-page .agents-list-table col.al-col-pend{width:170px}
+  html body.agent-management-page .agents-list-table col.al-col-status{width:120px}
+  html body.agent-management-page .agents-list-table col.al-col-joined{width:116px}
+  html body.agent-management-page .agents-list-table col.al-col-action{width:104px}
+}
+
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table :is(th,td).al-r{text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table :is(th,td).al-c{text-align:center!important}
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table tbody td{vertical-align:middle!important}
+
+/* lines between columns (border-collapse: the left cell's right border draws the shared edge) */
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table tbody td:not(:last-child):not([colspan]){border-right:1px solid #F0E4D0!important}
+html[data-bo-theme="dark"]:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table tbody td:not(:last-child):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* agent: initials avatar */
+html body.agent-management-page .agents-list-table .al-who{display:flex;align-items:center;gap:10px;min-width:0}
+html body.agent-management-page .agents-list-table .al-who > div{min-width:0}
+html body.agent-management-page .agents-list-table .al-who b,
+html body.agent-management-page .agents-list-table .al-who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body.agent-management-page .agents-list-table .al-av{flex:0 0 auto;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FFF1DC;color:#D97706;font-size:12.5px;font-weight:800;letter-spacing:.02em}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-av{background:rgba(245,158,11,.12);color:#F59E0B}
+
+/* players: active / total with a bar */
+html body.agent-management-page .agents-list-table .al-players{white-space:nowrap}
+html body.agent-management-page .agents-list-table .al-track{height:6px;width:120px;max-width:100%;margin-top:6px;border-radius:999px;background:#F0E4D0;overflow:hidden}
+html body.agent-management-page .agents-list-table .al-track > span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34D399,#16A34A)}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-track{background:rgba(255,255,255,.08)}
+
+/* amounts */
+html body.agent-management-page .agents-list-table .al-mute,
+html body.agent-management-page .agents-list-table .al-zero{color:#A8A29E;font-weight:500}
+html body.agent-management-page .agents-list-table .al-com b:not(.money-negative){color:#B45309;font-weight:800}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-mute,
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-zero{color:#78716C}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-com b:not(.money-negative){color:#FBBF24}
+
+/* pending settlement chip */
+html body.agent-management-page .agents-list-table .al-pend{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:7px;border:1px solid #FCD34D;background:#FEF3C7;color:#B45309;font-size:12px;font-weight:800;white-space:nowrap}
+html body.agent-management-page .agents-list-table .al-pend i{font-size:11px}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-pend{border-color:rgba(252,211,77,.35);background:rgba(245,158,11,.14);color:#FCD34D}
+
+/* View button */
+html body.agent-management-page .agents-list-table .al-view-btn{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #DCC9A8;border-radius:9px;
+  background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#B45309;box-shadow:none;
+  font-size:12px;font-weight:700;line-height:1;white-space:nowrap;text-decoration:none;transition:background-color .14s ease,color .14s ease;
+}
+html body.agent-management-page .agents-list-table .al-view-btn i{font-size:13px;line-height:1}
+html body.agent-management-page .agents-list-table .al-view-btn:hover{background:rgba(217,119,6,.12);color:#D97706}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-view-btn{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%);color:#FBBF24}
+html[data-bo-theme="dark"] body.agent-management-page .agents-list-table .al-view-btn:hover{background:rgba(245,158,11,.16);color:#FCD34D}
+@media (max-width:1440px){
+  html:not(#bo-alt-a):not(#bo-alt-b):not(#bo-alt-d) body.agent-management-page:not(#bo-alt-c) .agents-list-table{min-width:1060px!important}
+  html body.agent-management-page .agents-list-table col.al-col-players{width:150px}
+  html body.agent-management-page .agents-list-table col.al-col-bet{width:124px}
+  html body.agent-management-page .agents-list-table col.al-col-com{width:124px}
+  html body.agent-management-page .agents-list-table col.al-col-pend{width:150px}
+  html body.agent-management-page .agents-list-table col.al-col-status{width:108px}
+  html body.agent-management-page .agents-list-table col.al-col-joined{width:104px}
+  html body.agent-management-page .agents-list-table col.al-col-action{width:96px}
+  html body.agent-management-page .agents-list-table .al-track{width:100px}
+  html body.agent-management-page .agents-list-table .al-view-btn{padding:0 10px}
+}
