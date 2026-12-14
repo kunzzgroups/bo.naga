@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=4e4c9703" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=6f9abab7" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -131,21 +131,38 @@
 </div>
 
 <div class="wallet-tab-pane" data-wallet-pane="points">
-  <div class="md-pane-frame md-pane-frame--simple t1-member-points">
-    <div class="md-pane-intro"><div><h3>Member Points</h3><p>Separate from Main Wallet; all changes are audited.</p></div><a class="md-btn md-btn-ghost" id="pointsFullReport" href="t1-points-report.html">Full Points Report</a></div>
-    <div class="t1-points-balance">Current Points <strong id="memberPointsBalance">—</strong><button type="button" class="md-btn md-btn-ghost" id="memberPointsRefresh">Refresh</button></div>
-    <div class="md-action-panel"><h4>Manual Points Adjustment</h4>
-      <div class="wallet-adjust-grid">
-        <div class="field"><label for="memberPointsDirection">Operation</label><select id="memberPointsDirection"><option value="ADD">Add Points (+)</option><option value="DEDUCT">Deduct Points (-)</option></select></div>
-        <div class="field"><label for="memberPointsAmount">Points</label><input id="memberPointsAmount" type="number" min="0.0001" max="1000000" step="0.0001" placeholder="0.0000" /></div>
-        <div class="field full"><label for="memberPointsReason">Reason (required)</label><textarea id="memberPointsReason" rows="2" maxlength="500" placeholder="Explain the adjustment for audit history"></textarea></div>
+  <div class="t1-member-points md-points-split">
+    <aside class="md-points-side">
+      <div class="md-points-hero">
+        <span class="md-points-label">Current Points</span>
+        <strong class="md-points-value" id="memberPointsBalance">—</strong>
+        <p class="md-points-sub">Separate from Main Wallet; all changes are audited.</p>
+        <button type="button" class="md-btn md-btn-ghost md-btn-icon md-points-refresh" id="memberPointsRefresh" title="Refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
       </div>
-      <div class="md-action-footer"><div class="upload-status" id="memberPointsStatus" role="status"></div><div class="md-action-btns"><button id="memberPointsSubmit" class="md-btn md-btn-primary" type="button">Review Adjustment</button></div></div>
+      <div class="md-points-form">
+        <h4><i class="bi bi-sliders" aria-hidden="true"></i><span>Manual Points Adjustment</span></h4>
+        <div class="field"><label id="memberPointsDirectionLabel">Operation</label>
+          <input type="hidden" id="memberPointsDirection" value="ADD" />
+          <div class="md-points-dir" role="radiogroup" aria-labelledby="memberPointsDirectionLabel">
+            <button type="button" class="is-add is-on" data-points-dir="ADD" data-bo-ui-skip role="radio" aria-checked="true"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Add</span></button>
+            <button type="button" class="is-deduct" data-points-dir="DEDUCT" data-bo-ui-skip role="radio" aria-checked="false"><i class="bi bi-dash-lg" aria-hidden="true"></i><span>Deduct</span></button>
+          </div>
+        </div>
+        <div class="field"><label for="memberPointsAmount">Points</label><input id="memberPointsAmount" type="number" min="0.0001" max="1000000" step="0.0001" placeholder="0.0000" inputmode="decimal" /></div>
+        <div class="field"><label for="memberPointsReason">Reason (required)</label><textarea id="memberPointsReason" rows="3" maxlength="500" placeholder="Explain the adjustment for audit history"></textarea></div>
+        <div class="md-points-preview"><span>After adjustment</span><strong id="memberPointsAfter">—</strong></div>
+        <div class="upload-status" id="memberPointsStatus" role="status"></div>
+        <button id="memberPointsSubmit" class="md-btn md-btn-primary md-points-submit" type="button"><i class="bi bi-check2-circle" aria-hidden="true"></i> Review Adjustment</button>
+      </div>
+    </aside>
+    <div class="md-points-main">
+      <div class="md-pane-intro md-points-head"><div><h3>Points History</h3><p>Mission, redemption, refund and every manual adjustment.</p></div><a class="md-btn md-btn-ghost" id="pointsFullReport" href="t1-points-report.html"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Full Points Report</a></div>
+      <div class="md-table-card md-points-card">
+        <div class="t1-points-filters md-points-toolbar"><select id="memberPointsType" aria-label="Type"><option value="ALL">All types</option><option value="MISSION">Mission</option><option value="REDEEM">Redeem</option><option value="REFUND">Refund</option><option value="ADMIN_ADD">Admin Add</option><option value="ADMIN_DEDUCT">Admin Deduct</option></select><button type="button" class="md-btn md-btn-ghost" id="memberPointsFilter"><i class="bi bi-search" aria-hidden="true"></i> Search</button></div>
+        <div class="table-wrap"><table class="wallet-mini-table md-points-table"><thead><tr><th>Date</th><th>Source</th><th class="is-num">Points +/-</th><th class="is-num">Balance</th><th>Admin</th><th>Remark / Reference</th></tr></thead><tbody id="memberPointsHistory"><tr><td colspan="6">Open this tab to view history.</td></tr></tbody></table></div>
+        <div class="t1-points-pager md-points-pager"><span id="memberPointsPage">Page 1</span><span class="md-points-pager-btns"><button class="md-btn md-btn-ghost" type="button" id="memberPointsPrev"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous</button><button class="md-btn md-btn-ghost" type="button" id="memberPointsNext">Next <i class="bi bi-chevron-right" aria-hidden="true"></i></button></span></div>
+      </div>
     </div>
-    <div class="md-pane-intro"><div><h3>Points History</h3><p>Mission, redemption, refund and every manual adjustment.</p></div></div>
-    <div class="t1-points-filters"><select id="memberPointsType"><option value="ALL">All types</option><option value="MISSION">Mission</option><option value="REDEEM">Redeem</option><option value="REFUND">Refund</option><option value="ADMIN_ADD">Admin Add</option><option value="ADMIN_DEDUCT">Admin Deduct</option></select><button type="button" class="md-btn md-btn-ghost" id="memberPointsFilter">Search</button></div>
-    <div class="md-table-card"><div class="table-wrap"><table class="wallet-mini-table"><thead><tr><th>Date</th><th>Source</th><th>Points +/-</th><th>Balance</th><th>Admin</th><th>Remark / Reference</th></tr></thead><tbody id="memberPointsHistory"><tr><td colspan="6">Open this tab to view history.</td></tr></tbody></table></div></div>
-    <div class="t1-points-pager"><button class="md-btn md-btn-ghost" type="button" id="memberPointsPrev">Previous</button><span id="memberPointsPage">Page 1</span><button class="md-btn md-btn-ghost" type="button" id="memberPointsNext">Next</button></div>
   </div>
 </div>
 <dialog id="memberPointsConfirm" class="t1-points-dialog"><form method="dialog"><h3>Confirm Points Adjustment</h3><p id="memberPointsConfirmText"></p><div class="t1-points-actions"><button value="cancel" class="md-btn md-btn-ghost">Cancel</button><button value="confirm" class="md-btn md-btn-primary">Confirm</button></div></form></dialog>
@@ -313,7 +330,7 @@
 <script src="assets/js/currency-runtime.js?v=b63c89fb"></script>
 <script src="assets/js/reports.js?v=0089c23f"></script>
 <script src="assets/js/auth.js?v=8f3740b7"></script>
-<script src="assets/js/t1-member-points.js?v=836167d3"></script>
+<script src="assets/js/t1-member-points.js?v=129efde8"></script>
 <script src="assets/js/member-detail-extras.js?v=f4b0b533"></script>
 <script src="assets/js/member-detail.js?v=3bd54606"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -324,7 +341,7 @@
 <script src="assets/js/bo-ui-standard.js?v=92be8b86"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=8af549f5"></script>
+<script src="assets/js/main-i18n-translations.js?v=e345f07e"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=0c3215de"></script><script src="assets/js/bo-spa.js?v=37eabf60"></script>
 </body>

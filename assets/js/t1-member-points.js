@@ -13,7 +13,27 @@
     return raw && raw.length<250?raw:'Unable to load points. Please retry or contact an administrator.';
   };
   const escapeHtml=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let memberId=null,page=0,hasMore=false,busy=false,requestId='',pendingFingerprint='';
+  let memberId=null,page=0,hasMore=false,busy=false,requestId='',pendingFingerprint='',currentPoints=null;
+  // Balance after the typed adjustment; shown under the form before Review.
+  function updatePreview(){
+    const el=by('memberPointsAfter');if(!el)return;
+    const amount=Number(by('memberPointsAmount')?.value||0);
+    if(currentPoints==null){el.textContent='—';el.classList.remove('is-negative');return;}
+    const delta=Number.isFinite(amount)&&amount>0?(by('memberPointsDirection')?.value==='DEDUCT'?-amount:amount):0;
+    const after=currentPoints+delta;
+    el.textContent=fmt(after);
+    el.classList.toggle('is-negative',after<0);
+  }
+  function setDirection(value){
+    const dir=value==='DEDUCT'?'DEDUCT':'ADD';
+    if(by('memberPointsDirection'))by('memberPointsDirection').value=dir;
+    document.querySelectorAll('[data-points-dir]').forEach(btn=>{
+      const on=btn.getAttribute('data-points-dir')===dir;
+      btn.classList.toggle('is-on',on);
+      btn.setAttribute('aria-checked',on?'true':'false');
+    });
+    updatePreview();
+  }
   const status=(msg,error)=>{const el=by('memberPointsStatus');if(el){el.textContent=msg;el.className='upload-status '+(error?'error':'success');}};
   const call=async (path,options={})=>{
     const response=await fetch(root()+path,{...options,headers:{...BO_AUTH.authHeader(),...(options.headers||{})},cache:'no-store'});
@@ -26,7 +46,9 @@
     const id=memberId;
     const data=await call('/member/'+encodeURIComponent(id));
     if(id!==memberId)return;
+    currentPoints=Number(data.points||0);
     if(by('memberPointsBalance'))by('memberPointsBalance').textContent=fmt(data.points);
+    updatePreview();
   }
   async function loadHistory(){
     if(!memberId)return;
@@ -59,7 +81,7 @@
   function activate(id){
     const parsed=Number(id);
     if(!Number.isSafeInteger(parsed)||parsed<=0)return;
-    if(parsed!==memberId){memberId=parsed;page=0;}
+    if(parsed!==memberId){memberId=parsed;page=0;currentPoints=null;updatePreview();}
     if(by('pointsFullReport'))by('pointsFullReport').href='t1-points-report.html?memberId='+encodeURIComponent(parsed);
     void refresh();
   }
@@ -91,6 +113,7 @@
       status(result.duplicate?'Already processed; balance unchanged.':'Points updated successfully.',false);
       if(by('memberPointsAmount'))by('memberPointsAmount').value='';
       if(by('memberPointsReason'))by('memberPointsReason').value='';
+      updatePreview();
       page=0;
       await Promise.all([loadBalance(),loadHistory()]);
       requestId='';pendingFingerprint='';
@@ -99,6 +122,9 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{
     by('memberPointsSubmit')?.addEventListener('click',wait);
+    document.querySelectorAll('[data-points-dir]').forEach(btn=>btn.addEventListener('click',()=>setDirection(btn.getAttribute('data-points-dir'))));
+    by('memberPointsAmount')?.addEventListener('input',updatePreview);
+    setDirection(by('memberPointsDirection')?.value);
     by('memberPointsConfirm')?.addEventListener('close',event=>{const choice=event.target.returnValue;event.target.returnValue='';if(choice==='confirm')void submit();});
     by('memberPointsRefresh')?.addEventListener('click',()=>void refresh());
     by('memberPointsFilter')?.addEventListener('click',()=>{page=0;void refresh();});
