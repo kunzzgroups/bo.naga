@@ -109,3 +109,8 @@ html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table
 html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-groups th:not(:last-child),
 html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)){border-right-color:rgba(255,255,255,.12)!important}
 html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap tbody td:is(:nth-child(2),:nth-child(4),:nth-child(6),:nth-child(8)):not([colspan]){border-right-color:rgba(255,255,255,.07)!important}
+
+/* Column lines inside each group too (ID | Member, Name | Bonus, Turnover | Rollover, Status | Created), so every
+   title sits over the same line the rows draw. Same colour as the group edges (a lighter tan vanished on #FFE8CC). */
+html:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th:is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(7)){border-right:1px solid #EAC99A!important}
+html[data-bo-theme="dark"]:not(#bo-plt-a):not(#bo-plt-b) body.promotion-log-page:not(#bo-plt-c) .table-wrap thead .pl-head-cols th:is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(7)){border-right-color:rgba(255,255,255,.12)!important}
