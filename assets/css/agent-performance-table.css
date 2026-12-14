@@ -1,0 +1,69 @@
+/* Agent Performance table (agent-performance-report.html): owner's Option A
+   Group row Players (amber) / Betting (blue) / Cash Flow (violet) / Player Result (green); #, Agent, Settlement, Status and Action
+   have no group, so their group cell and title read as ONE tall cell (same recipe as Provider Win/Loss). Figures right-aligned, zero
+   grey, Profit signed, Commission rate chip, Bonus amber, pending settlement amber, idle agents dimmed, View button, Total row.
+   report-table-split.js and report-table-sort.js read the LAST head row as the columns. */
+
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th{height:28px!important;padding:0 8px!important;text-align:center!important;vertical-align:middle!important;font-size:10.5px!important;letter-spacing:.09em!important;border-bottom:1px solid #EAC99A!important;width:auto!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-pl{background:#FEF3C7!important;color:#B45309!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-bet{background:#E0F2FE!important;color:#0369A1!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-cash{background:#EDE9FE!important;color:#6D28D9!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-res{background:#D1FADF!important;color:#15803D!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-blank{border-bottom-color:transparent!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:is(:nth-child(1),:nth-child(2),:nth-child(14),:nth-child(15),:nth-child(16)){border-top-color:transparent!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:is(:nth-child(1),:nth-child(2),:nth-child(14),:nth-child(15),:nth-child(16)) > *{position:relative;top:-14px}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead th:not(:last-child){border-right:1px solid #EAC99A!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table :is(tbody,tfoot) tr:not(:has(.perf-empty)) td:not(:last-child){border-right:1px solid #F0E4D0!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(n+3):nth-child(-n+14),
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tbody td:nth-child(n+3):nth-child(-n+14),
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tfoot td:nth-child(n+2):nth-child(-n+13){text-align:right!important;font-variant-numeric:tabular-nums}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(n+3):nth-child(-n+14) .bo-tx-sort-btn{justify-content:flex-end!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(16),html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tbody td:nth-child(16){text-align:center!important}
+/* Widths: the Commission rate chip and the View button need room the old sheet gave the 16 columns; it comes from the agent cell
+   (names wrap), the money columns (108 holds "1,284,560.50" at 10px padding) and tighter player headings. */
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table :is(thead tr.ap-cols th,tbody td,tfoot td):nth-child(n+3):nth-child(-n+14){padding-left:10px!important;padding-right:10px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(-n+5):nth-child(n+3){letter-spacing:0!important;font-size:10px!important;padding-left:8px!important;padding-right:8px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(1){width:40px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(2),html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tbody td:nth-child(2){width:158px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:is(:nth-child(3),:nth-child(4),:nth-child(5)){width:72px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:is(:nth-child(6),:nth-child(7),:nth-child(9),:nth-child(10),:nth-child(11),:nth-child(12),:nth-child(13)){width:108px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(8){width:118px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(14){width:120px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(15){width:96px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-cols th:nth-child(16){width:92px!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table :is(thead tr.ap-cols th,tbody td):nth-child(16){padding-left:8px!important;padding-right:8px!important}
+
+html body.agent-performance-report-page table.ap-table td.ap-rk{color:#78716C;font-weight:600}
+html body.agent-performance-report-page table.ap-table .ap-code{display:inline-flex!important;align-items:center;height:18px;padding:0 6px;margin-top:2px;border-radius:5px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#6b360c!important;font:800 10px/16px ui-monospace,SFMono-Regular,Menlo,monospace!important;white-space:nowrap!important}
+html body.agent-performance-report-page table.ap-table .ap-zero{color:#A8A29E;font-weight:500}
+html body.agent-performance-report-page table.ap-table td.ap-strong{font-weight:800}
+html body.agent-performance-report-page table.ap-table .ap-sg{font-weight:900}html body.agent-performance-report-page table.ap-table .ap-sg.is-pos{color:#15803D}html body.agent-performance-report-page table.ap-table .ap-sg.is-neg{color:#B42318}
+html body.agent-performance-report-page table.ap-table .ap-rate{display:inline-flex;align-items:center;height:18px;padding:0 5px;margin-left:4px;border-radius:5px;background:#F0E4D0;color:#78716C;font-size:10.5px;font-weight:800;vertical-align:1px}
+html body.agent-performance-report-page table.ap-table .ap-bonus{color:#B45309;font-weight:900}
+html body.agent-performance-report-page table.ap-table .ap-pend{display:block;color:#B45309;font-size:11px;font-weight:700}
+html body.agent-performance-report-page table.ap-table tr.ap-idle td{opacity:.6}
+html body.agent-performance-report-page table.ap-table button.ap-view{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 10px;border-radius:8px;border:1px solid #DCC9A8;background:linear-gradient(180deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);color:#18191C;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;transition:transform .15s ease}
+html body.agent-performance-report-page table.ap-table button.ap-view:hover{background:linear-gradient(0deg,#FFFDF9 0%,#FFF6E8 55%,#FBEBD3 100%);transform:translateY(-1px)}
+
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tfoot.ap-totals td{background:#FFF1DC!important;color:#18191C!important;font-weight:800!important;border-top:2px solid #EAC99A!important;white-space:nowrap!important;opacity:1!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tfoot.ap-totals td:first-child{text-align:left!important}
+html:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tfoot.ap-totals[hidden]{display:none!important}
+
+/* dark */
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th{border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-blank{border-bottom-color:transparent!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-pl{background:rgba(245,158,11,.16)!important;color:#FBBF24!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-bet{background:rgba(14,165,233,.16)!important;color:#7DD3FC!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-cash{background:rgba(139,92,246,.18)!important;color:#C4B5FD!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead tr.ap-grp th.ap-g-res{background:rgba(34,197,94,.16)!important;color:#4ADE80!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table thead th:not(:last-child){border-right-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table :is(tbody,tfoot) tr:not(:has(.perf-empty)) td:not(:last-child){border-right-color:rgba(255,255,255,.07)!important}
+html[data-bo-theme="dark"]:not(#bo-apt-a):not(#bo-apt-b):not(#bo-apt-c):not(#bo-apt-e) body.agent-performance-report-page:not(#bo-apt-d) table.ap-table tfoot.ap-totals td{background:#454857!important;color:#F5F5F4!important;border-top-color:rgba(255,255,255,.18)!important}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table td.ap-rk{color:#A8A29E}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-code{color:#F5F5F4!important;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-zero{color:#78716C}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-sg.is-pos{color:#4ADE80}html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-sg.is-neg{color:#F87171}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-rate{background:rgba(255,255,255,.08);color:#A8A29E}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-bonus,html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table .ap-pend{color:#FBBF24}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table button.ap-view{color:#F5F5F4;border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,#454857 0%,#3D404D 55%,#363844 100%)}
+html[data-bo-theme="dark"] body.agent-performance-report-page table.ap-table button.ap-view:hover{background:linear-gradient(0deg,#454857 0%,#3D404D 55%,#363844 100%)}
