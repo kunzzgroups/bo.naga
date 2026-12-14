@@ -1569,4 +1569,25 @@ body.member-detail-page .md-wallet-tech[open]:not([hidden]){flex:1 1 0;min-heigh
 body.member-detail-page .md-wallet-tech[open]::details-content{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 body.member-detail-page .md-wallet-grow:has(+ .md-wallet-tech[open]:not([hidden])){display:none}
 body.member-detail-page .md-wallet-tech[open] #walletModalResult{flex:1 1 0;min-height:0;max-height:none}
+/* Provider Accounts: card fills the panel; Show N / info / pager footer sits at the bottom even when empty. */
+.wallet-tab-pane[data-wallet-pane="provider"].active{flex:1 0 auto;display:flex;flex-direction:column;padding-bottom:18px}
+body.member-detail-page .md-provider-card{flex:1 0 auto;display:flex;flex-direction:column}
+body.member-detail-page .md-provider-card>.table-wrap{flex:1 1 auto}
+.md-list-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:12px 16px;border-top:1px solid #EADCC8;font-size:13px;font-weight:600;color:#57534E}
+.md-list-size{justify-self:start;display:inline-flex;align-items:center;gap:10px;margin:0;font-weight:600;white-space:nowrap}
+body.member-detail-page .md-list-size .rounded-select-wrap{width:80px!important;height:36px!important;margin:0!important}
+body.member-detail-page .md-list-size :is(select,.rounded-select-btn){height:36px!important;min-height:36px!important;border-radius:8px!important}
+.md-list-info{justify-self:center;white-space:nowrap}
+.md-list-pager{justify-self:end;display:inline-flex;align-items:center;gap:6px}
+.md-page-btn{min-width:36px;height:36px;padding:0 8px;border:1px solid #EADCC8;border-radius:8px;background:#FFFCF7;color:#57534E;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.md-page-btn:hover:not(:disabled):not(.is-on){border-color:#DCC9A8;background:#F5EBDC}
+.md-page-btn:disabled{opacity:.45;cursor:default}
+.md-page-btn.is-on{border-color:#D97706;background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);color:#fff}
+.md-page-gap{padding:0 2px;color:#78716C}
+@container (max-width:720px){.md-list-footer{grid-template-columns:1fr;justify-items:center}.md-list-size,.md-list-pager{justify-self:center}}
+html[data-bo-theme="dark"] .md-list-footer{border-top-color:rgba(255,255,255,.10);color:#D6D3D1}
+html[data-bo-theme="dark"] .md-page-btn{background:#2A2C36;border-color:rgba(255,255,255,.14);color:#D6D3D1}
+html[data-bo-theme="dark"] .md-page-btn:hover:not(:disabled):not(.is-on){background:#383A46}
+html[data-bo-theme="dark"] .md-page-btn.is-on{border-color:#F59E0B;background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);color:#18191C}
+html[data-bo-theme="dark"] .md-page-gap{color:#A8A29E}
 

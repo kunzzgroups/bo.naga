@@ -223,8 +223,45 @@
     const json = await api(MEMBER_WALLET_API.providerAccounts + '?memberId=' + encodeURIComponent(memberId), {headers:{...BO_AUTH.authHeader()}});
     const raw = json.data || [];
     const rows = Array.isArray(raw) ? raw : (Array.isArray(raw.content) ? raw.content : []);
-    if(!rows.length){ body.innerHTML = '<tr><td colspan="7">No provider account found.</td></tr>'; return; }
-    body.innerHTML = rows.map(r=>`<tr>
+    providerRows = rows; providerPage = 1;
+    renderProviderPage();
+  }
+  /* Provider Accounts footer: Show N / Showing a to b of c / pager. "-" and "All" show every row. */
+  let providerRows = [], providerPage = 1;
+  function providerPageSize(){
+    const v = document.getElementById('walletProviderPageSize')?.value || '-';
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : Infinity;
+  }
+  function renderProviderFooter(total, start, end, page, pages){
+    const info = document.getElementById('walletProviderInfo');
+    if(info) info.textContent = 'Showing ' + (total ? start + 1 : 0) + ' to ' + end + ' of ' + total + ' entries';
+    const pager = document.getElementById('walletProviderPager');
+    if(!pager) return;
+    const nums = [];
+    for(let n = Math.max(1, page - 2); n <= Math.min(pages, page + 2); n++) nums.push(n);
+    if(nums[0] !== 1) nums.unshift(1);
+    if(nums[nums.length - 1] !== pages) nums.push(pages);
+    let html = '<button type="button" class="md-page-btn" data-bo-ui-skip data-provider-page="' + (page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + ' aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>';
+    let prev = 0;
+    nums.forEach(n => {
+      if(prev && n - prev > 1) html += '<span class="md-page-gap">…</span>';
+      html += '<button type="button" class="md-page-btn' + (n === page ? ' is-on' : '') + '" data-bo-ui-skip data-provider-page="' + n + '"' + (n === page ? ' aria-current="page"' : '') + '>' + n + '</button>';
+      prev = n;
+    });
+    html += '<button type="button" class="md-page-btn" data-bo-ui-skip data-provider-page="' + (page + 1) + '" ' + (page >= pages ? 'disabled' : '') + ' aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>';
+    pager.innerHTML = html;
+  }
+  function renderProviderPage(){
+    const body = document.getElementById('walletProviderBody'); if(!body) return;
+    const total = providerRows.length, size = providerPageSize();
+    const pages = size === Infinity ? 1 : Math.max(1, Math.ceil(total / size));
+    providerPage = Math.min(Math.max(1, providerPage), pages);
+    const start = size === Infinity ? 0 : (providerPage - 1) * size;
+    const end = size === Infinity ? total : Math.min(total, start + size);
+    renderProviderFooter(total, start, end, providerPage, pages);
+    if(!total){ body.innerHTML = '<tr><td colspan="7">No provider account found.</td></tr>'; return; }
+    body.innerHTML = providerRows.slice(start, end).map(r=>`<tr>
       <td><b>${esc(first(r,['providerCode','provider','code'], '-'))}</b></td>
       <td>${esc(first(r,['providerUsername','accountId','username','playerId'], '-'))}</td>
       <td>${money(first(r,['balance','providerBalance','walletBalance'],0))}</td>
@@ -480,6 +517,9 @@
     });
     document.getElementById('walletSubmitBtn')?.addEventListener('click', submitWalletAdjust);
     document.getElementById('walletAdjustType')?.addEventListener('change', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
+    renderProviderFooter(0, 0, 0, 1, 1);
+    document.getElementById('walletProviderPageSize')?.addEventListener('change', ()=>{ providerPage = 1; renderProviderPage(); });
+    document.getElementById('walletProviderPager')?.addEventListener('click', e=>{ const b=e.target.closest('[data-provider-page]'); if(!b||b.disabled) return; providerPage=Number(b.getAttribute('data-provider-page'))||1; renderProviderPage(); });
     document.querySelectorAll('[data-wallet-type]').forEach(btn=>btn.addEventListener('click', ()=>setWalletType(btn.getAttribute('data-wallet-type'))));
     document.getElementById('walletAdjustAmount')?.addEventListener('input', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.addEventListener('click', ()=>setWalletTab(btn.dataset.walletTab)));
