@@ -1438,7 +1438,9 @@ html body.member-detail-page:not(#md-extra-nw) .md-extra .md-extra-list .table-w
 /* —— Points & History: split layout (points card + adjustment on the left, history card on the right).
    Both cards start and end on the same line; every control in the pane is 36px (MD standard). —— */
 .wallet-tab-pane[data-wallet-pane="points"]{container-type:inline-size}
-.md-points-split{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:stretch}
+/* Fill the stage down to its bottom edge; a long history still grows past it (the content pane scrolls). */
+.wallet-tab-pane[data-wallet-pane="points"].active{flex:1 0 auto;padding-bottom:18px}
+.md-points-split{flex:1 0 auto;display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:18px;align-items:stretch}
 @container (max-width:980px){.md-points-split{grid-template-columns:minmax(0,1fr)}}
 .md-points-side,.md-points-card{min-width:0;background:#FFFCF7;border:1px solid #DCC9A8;border-radius:14px;overflow:hidden}
 .md-points-hero{position:relative;padding:16px 18px;background:linear-gradient(160deg,#FFE8CC 0%,#F5EBDC 100%);border-bottom:1px solid #DCC9A8}
