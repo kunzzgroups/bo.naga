@@ -190,6 +190,16 @@
     if(tab === 'bonus'){
       by('memberBonusSubmit').onclick = releaseBonus;
       by('memberBonusPromotion').onchange = promotionHelp;
+      document.querySelectorAll('[data-bonus-type]').forEach(btn => {
+        btn.onclick = () => {
+          const type = btn.getAttribute('data-bonus-type') === 'DEBIT' ? 'DEBIT' : 'CREDIT';
+          if(by('memberBonusType')) by('memberBonusType').value = type;
+          document.querySelectorAll('[data-bonus-type]').forEach(b => {
+            const on = b.getAttribute('data-bonus-type') === type;
+            b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+          });
+        };
+      });
       loadPromotions(); loadBonusHistory();
     }else{
       const panel = by('memberVipAdjust'); if(panel) panel.hidden = !canAdjustExp();
