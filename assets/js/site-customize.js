@@ -1274,6 +1274,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             scopeBrands=resolved.brands;
             scopeBrand=resolved.brand;
             scopeTemplate=resolved.template;
+            scopePanel.style.setProperty('display',scopePlatform?'block':'none','important');
             if(scopeSelectors)scopeSelectors.style.display=scopePlatform?'':'none';
             // Merchant editors are fixed to the assigned brand and its primary template.
             // Only MAIN/ROOT can choose another template or merchant (including T1 React).
@@ -1286,7 +1287,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             }
             scopeReady=true;
             await renderScopeSections();return false;
-        }catch(err){scopeReady=false;scopePlatform=false;scopeBrand=null;if(scopeSelectors)scopeSelectors.style.display='none';invalidateScope();refreshSectionSaveState();scopeSummary.textContent=err.message;setStatus(err.message,'error');return false;}
+        }catch(err){scopeReady=false;scopePlatform=false;scopeBrand=null;scopePanel.style.setProperty('display','none','important');if(scopeSelectors)scopeSelectors.style.display='none';invalidateScope();refreshSectionSaveState();scopeSummary.textContent=err.message;setStatus(err.message,'error');return false;}
     }
     function refreshSectionSaveState() {
         refreshScopeControls();
