@@ -510,18 +510,50 @@
       showError('Missing memberId. Open this page from User Management.');
       return;
     }
+    /* Show the member at once (owner: "我要资料马上展示出来"): User Management keeps the whole list in
+       localStorage.bo_member_list_cache (auth.js also prefetches it on other pages), so the page paints from that
+       row first; the live list (~3 s on production) then only refreshes what changed, without resetting the tab or
+       anything being typed. With no cached row it waits for the live list as before. */
+    const cached = cachedMemberRow(memberId);
+    if(cached) bindMember(cached, tab);
     try{
       const res = await api(BO_AUTH.memberListUrl(),{headers:{...BO_AUTH.authHeader()}});
       const members = Array.isArray(res.data) ? res.data : (res.data && Array.isArray(res.data.content) ? res.data.content : []);
       const member = members.find(m => String(first(m,['id','memberId','userId'],'')) === String(memberId));
       if(!member){
-        showError('Member not found (ID: ' + memberId + ').');
+        if(!cached) showError('Member not found (ID: ' + memberId + ').');
         return;
       }
-      bindMember(member, tab);
+      if(cached && selectedWalletMember && String(first(selectedWalletMember,['id','memberId','userId'],''))===String(memberId)) refreshBoundMember(member);
+      else bindMember(member, tab);
     }catch(err){
-      showError(err.message || 'Failed to load member.');
+      if(!cached) showError(err.message || 'Failed to load member.');
+      else console.warn('Member refresh failed; showing the cached row:', err.message||err);
     }
+  }
+  function cachedMemberRow(memberId){
+    try{
+      const c=JSON.parse(localStorage.getItem('bo_member_list_cache')||'null');
+      if(!c || (BO_AUTH.cacheScope && c.scope!==BO_AUTH.cacheScope())) return null;
+      const list=Array.isArray(c.rows) ? c.rows : (c.raw && Array.isArray(c.raw.members) ? c.raw.members : []);
+      return list.find(m => String(first(m,['id','memberId','userId'],'')) === String(memberId)) || null;
+    }catch(e){ return null; }
+  }
+  /* Live row after a cached paint: keep the wallet figures already loaded, update header / profile / bank, and
+     leave alone a bank form or remark the operator has started editing. */
+  function refreshBoundMember(member){
+    const remark=document.getElementById('memberAdminRemark');
+    const typed=remark && remark.value!==String(first(selectedWalletMember||{},['adminRemark'],'')||'') ? remark.value : null;
+    const merged=Object.assign({}, selectedWalletMember||{}, member);
+    selectedWalletMember=merged;
+    const username=first(merged,['username'],'-'), status=memberStatus(merged);
+    const nameEl=document.getElementById('walletMemberName'); if(nameEl) nameEl.textContent=username;
+    const infoEl=document.getElementById('walletMemberInfo'); if(infoEl) infoEl.textContent='ID '+first(merged,['id','memberId','userId'],'')+' · '+first(merged,['mobile','phone','mobileNo'],'-');
+    const statusEl=document.getElementById('memberDetailStatus'); if(statusEl){ statusEl.textContent=status; statusEl.dataset.status=status.toLowerCase(); }
+    const bankEdited=bankFormSnapshot()!==bankSnapshot;
+    renderMemberInfo(merged);
+    if(typed!=null && remark) remark.value=typed;
+    if(!bankEdited) fillBankEdit(merged);
   }
 
   function activeWalletTab(){
