@@ -17,10 +17,10 @@ html[data-bo-theme="dark"] .t1-manager.mwa{--mwa-card:#2A2C36;--mwa-card2:#383A4
 .t1-manager.mwa .mwa-sub{display:block;font-size:12px;color:var(--mwa-mute)}
 .t1-manager.mwa .mwa-ico{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--mwa-amb-soft);color:var(--mwa-amb);font-size:16px}
 
-/* primary buttons: New + Publish (amber gradient, no shadow) */
-.t1-manager.mwa #mwaNew,.t1-manager.mwa #mwSend{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0!important;border-radius:8px;font-weight:800;color:#fff!important;background:linear-gradient(135deg,#FBBF24,#F59E0B 50%,#EA8608)!important;box-shadow:none!important;white-space:nowrap}
+/* Publish (amber gradient, no shadow). "New" uses the standard bo-ui primary button, same as Create User. */
+.t1-manager.mwa #mwSend{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0!important;border-radius:8px;font-weight:800;color:#fff!important;background:linear-gradient(135deg,#FBBF24,#F59E0B 50%,#EA8608)!important;box-shadow:none!important;white-space:nowrap}
 .t1-manager.mwa #mwSend{height:40px;padding:0 18px;border-radius:10px}
-.t1-manager.mwa #mwaNew:disabled,.t1-manager.mwa #mwSend:disabled{opacity:.5;cursor:not-allowed}
+.t1-manager.mwa #mwSend:disabled{opacity:.5;cursor:not-allowed}
 
 /* list */
 .t1-manager.mwa .mwa-filter{padding:12px 16px;border-bottom:1px solid var(--mwa-line)}
