@@ -77,8 +77,8 @@
   const UNSORTABLE_COLS = new Set(['select','action']);
   /* Every width shows the full default set (owner: "我要做如果小屏幕展示不完可以变成左右拖动的"): a narrow
      window no longer drops columns - the table keeps its column widths and the frame scrolls sideways (swipe,
-     trackpad, shift+wheel or a mouse drag on the rows, bindMemberTableDrag), with Name pinned on the left and
-     Action on the right. Columns can still be hidden from the Columns menu. */
+     trackpad, shift+wheel or a mouse drag on the rows, bindMemberTableDrag); the whole table moves together.
+     Columns can still be hidden from the Columns menu. */
   function defaultMemberColumns(){ return DEFAULT_MEMBER_COLUMNS.slice(); }
   let visibleMemberColumns = new Set(defaultMemberColumns());
   let memberCurrentPage = 1;
