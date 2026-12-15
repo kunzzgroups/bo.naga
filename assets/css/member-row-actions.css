@@ -317,3 +317,16 @@ html[data-bo-theme="dark"] body.user-management-page .um-tp-txt b.is-left.is-rol
   html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap.um-can-hscroll{cursor:grab}
   html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap.um-can-hscroll.is-hdrag{cursor:grabbing;user-select:none}
 }
+
+/* Wide screens too (owner: "还是一样不能拖动，你看我的字体都很拥挤了"): from 1470 the columns are percentages of the
+   table, so a 1500-1700px window squeezed all twelve into the frame - mobile numbers broke onto two lines and
+   "No promotion" became "No pro..." - and there was nothing to drag. The table is now never narrower than
+   1560px (what the twelve columns need at their percentages); a frame narrower than that scrolls sideways
+   like the small screens, a wider one still stretches the table to fill it. */
+@media (min-width:1470px){
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-main-table{width:max(100%,1560px)!important;min-width:1560px!important;max-width:none!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap:has(> .user-main-table){overflow-x:auto!important;overscroll-behavior-x:contain}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap.um-can-hscroll{cursor:grab}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap.um-can-hscroll.is-hdrag{cursor:grabbing;user-select:none}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-main-table td[data-col="mobile"]{white-space:nowrap!important}
+}
