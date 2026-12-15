@@ -35,7 +35,7 @@
     if (account) account.placeholder = cash ? 'e.g. Main Cash Float' : 'e.g. Main Account';
     if (no) no.placeholder = cash ? 'e.g. CASH-01 (optional)' : 'e.g. 001234567';
     if (bsb) { bsb.disabled = cash; if (cash) bsb.value = ''; }
-    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'e.g. PAY123';
+    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'PayID / DuitNow / UPI / email / mobile';
   }
   function showVal(r){
     const raw=r&& (r.visible??r.showOnDeposit??r.isShow??r.clientVisible??r.display??r.showStatus);

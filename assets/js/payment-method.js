@@ -39,15 +39,15 @@
     if (account) account.placeholder = cash ? 'e.g. Main Cash Float' : 'e.g. Main Account';
     if (no) no.placeholder = cash ? 'e.g. CASH-01 (optional)' : 'e.g. 001234567';
     if (bsb) { bsb.disabled = cash; if (cash) bsb.value = ''; }
-    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'e.g. PAY123';
+    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'PayID / DuitNow / UPI / email / mobile';
   }
   async function load() { const body = document.getElementById('pmBody'); body.innerHTML = '<tr><td colspan="7">Loading...</td></tr>'; try { const json = await api(endpoint('PAYMENT_METHOD_LIST')); const rows = (json.data && json.data.content) || []; if (!rows.length) { body.innerHTML = '<tr><td colspan="7">No payment method found.</td></tr>'; return; } body.innerHTML = rows.map(r => {
       const details = [
         r.bankName ? esc(tr('Bank:')) + ' ' + esc(r.bankName) : '',
         r.accountName ? esc(tr('Name:')) + ' ' + esc(r.accountName) : '',
         r.accountNumber ? esc(tr('Acc:')) + ' ' + esc(r.accountNumber) : '',
-        r.bankBsb ? 'BSB: ' + esc(r.bankBsb) : '',
-        r.payId ? 'Pay ID: ' + esc(r.payId) : ''
+        r.bankBsb ? 'Bank Code: ' + esc(r.bankBsb) : '',
+        r.payId ? 'Payment ID: ' + esc(r.payId) : ''
       ].filter(Boolean).join('<br>');
       const qr = r.qrImage
         ? `<a class="bo-tx-link" target="_blank" rel="noopener" href="${esc(uploadUrl(r.qrImage))}">View</a>`

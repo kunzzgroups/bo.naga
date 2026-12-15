@@ -116,8 +116,8 @@
     fillAdminRemark(member);
     if(bank) bank.innerHTML = infoGrid([
       ['Bank', first(member,['bank','bankName'], '-')], ['Bank Account', first(member,['bankAccount','bankAccountNumber','bankAccountNo','accountNo'], '-')],
-      ['Account Name', first(member,['bankAccountName','accountName','fullName','name'], '-')], ['Bank BSB', first(member,['bankBsb'], '-')],
-      ['Pay ID', first(member,['payId'], '-')], ['Show BSB', Number(first(member,['showBankBsb'],1))===1?'Yes':'No'], ['Show Pay ID', Number(first(member,['showPayId'],1))===1?'Yes':'No']
+      ['Account Name', first(member,['bankAccountName','accountName','fullName','name'], '-')], ['Bank Code', first(member,['bankBsb'], '-')],
+      ['Payment ID', first(member,['payId'], '-')], ['Show Bank Code', Number(first(member,['showBankBsb'],1))===1?'Yes':'No'], ['Show Payment ID', Number(first(member,['showPayId'],1))===1?'Yes':'No']
     ]);
   }
   function fillAdminRemark(member){

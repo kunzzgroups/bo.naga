@@ -189,7 +189,7 @@
       const row=options.row||{};
       const name=rowMemberName(row);
       const detail=options.detailSource||{};
-      const details=[['Bank / Display Name',detail.displayName],['Bank Name',detail.bankName],['Account Name',detail.accountName],['Account Number',detail.accountNumber],['Pay ID',detail.payId],['Method Type',detail.methodType]].filter(x=>x[1]);
+      const details=[['Bank / Display Name',detail.displayName],['Bank Name',detail.bankName],['Account Name',detail.accountName],['Account Number',detail.accountNumber],['Payment ID',detail.payId],['Method Type',detail.methodType]].filter(x=>x[1]);
       if(!details.length)details.push(['Player Selected',options.playerSelectedText||'-']);
       if(row.referenceNo)details.push(['Reference',row.referenceNo]);
       const proofUrl=depositProofUrl(row);
