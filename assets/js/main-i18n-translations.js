@@ -7155,5 +7155,10 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Member Announcements": "会员公告",
   "Will be sent to all members of this brand.": "将发送给本品牌的所有会员。",
   "Sent to every member of this brand.": "已发送给本品牌的所有会员。",
-  "All members of this brand": "本品牌所有会员"
+  "All members of this brand": "本品牌所有会员",
+  "Save changes": "保存修改",
+  "Recipients can't be changed. Only the title and message are updated.": "发送对象不能修改，只会更新标题和内容。",
+  "Announcement updated.": "公告已更新。",
+  "Announcement deleted.": "公告已删除。",
+  "This action is not available yet - the backend has not added it.": "此功能暂不可用，后端尚未提供。"
 });

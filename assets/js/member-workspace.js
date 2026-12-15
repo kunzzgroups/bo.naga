@@ -35,7 +35,7 @@
  function audienceText(row){return row.audience==='SELECTED'?(Number(row.recipientCount)||0)+' selected':'All members';}
  function pill(el,row){el.className='mwa-pill '+(row.audience==='SELECTED'?'is-selected':'is-all');el.replaceChildren();const i=document.createElement('i');i.className='bi '+(row.audience==='SELECTED'?'bi-person-check':'bi-people');const t=document.createElement('span');t.textContent=audienceText(row);el.append(i,t);}
  function showCompose(){viewing=null;if(!$('mwaView'))return;$('mwaView').hidden=true;$('mwForm').hidden=false;root.querySelectorAll('.mwa-item').forEach(x=>x.classList.remove('is-on'));}
- function showView(id){const row=sent.get(String(id));if(!row||!$('mwaView'))return showCompose();viewing=String(id);$('mwForm').hidden=true;$('mwaView').hidden=false;
+ function showView(id){const row=sent.get(String(id));if(!row||!$('mwaView'))return showCompose();viewing=String(id);$('mwForm').hidden=true;$('mwaView').hidden=false;setEditing(false);
    $('mwaViewTitle').textContent=row.title||'';$('mwaViewTime').textContent='Sent '+when(row.createdAt);$('mwaViewMessage').textContent=row.message||'';pill($('mwaViewAudience'),row);
    $('mwaViewRecipients').textContent=row.audience==='SELECTED'?'Sent to '+(Number(row.recipientCount)||0)+' selected members.':'Sent to every member of this brand.';
    root.querySelectorAll('.mwa-item').forEach(x=>x.classList.toggle('is-on',x.dataset.id===viewing));}
@@ -43,7 +43,26 @@
  function syncCompose(targeted){const v=$('mwAudience').value;root.querySelectorAll('.mwa-seg [data-aud]').forEach(b=>{const on=b.dataset.aud===v;b.classList.toggle('is-on',on);b.setAttribute('aria-checked',on?'true':'false');b.disabled=busy;});
    if($('mwaTitleCount'))$('mwaTitleCount').textContent=$('mwTitle').value.length+' / 160';if($('mwaMessageCount'))$('mwaMessageCount').textContent=$('mwMessage').value.length+' / 4000';
    if($('mwaSummary'))$('mwaSummary').textContent=targeted?'Will be sent to '+chosen.size+' selected member'+(chosen.size===1?'':'s')+'.':'Will be sent to all members of this brand.';
-   if($('mwaComposeBrand'))$('mwaComposeBrand').textContent=brand?'Current brand #'+brand:'';if($('mwaNew'))$('mwaNew').disabled=busy;}
+   if($('mwaComposeBrand'))$('mwaComposeBrand').textContent=brand?'Current brand #'+brand:'';if($('mwaNew'))$('mwaNew').disabled=busy;['mwaEdit','mwaDelete','mwaEditCancel'].forEach(k=>{if($(k))$(k).disabled=busy;});if($('mwaEditSave'))editCounts();}
+ /* Edit / delete a sent announcement. The backend endpoints may not exist yet: a 404 / 405 / 501 (or a non-JSON
+    reply) is reported as "not available yet" instead of a raw error. */
+ function setEditing(on){if(!$('mwaEditBox'))return;$('mwaEditBox').hidden=!on;$('mwaViewBody').hidden=on;$('mwaViewActions').hidden=on;if(on){const row=sent.get(viewing);$('mwaEditTitle').value=row?.title||'';$('mwaEditMessage').value=row?.message||'';editCounts();$('mwaEditTitle').focus();}}
+ function editCounts(){$('mwaEditTitleCount').textContent=$('mwaEditTitle').value.length+' / 160';$('mwaEditMessageCount').textContent=$('mwaEditMessage').value.length+' / 4000';$('mwaEditSave').disabled=busy||!$('mwaEditTitle').value.trim()||!$('mwaEditMessage').value.trim();}
+ async function change(path,method,body){
+   if(!root.isConnected)throw Error('Page changed');
+   const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/member/'+path,{method,cache:'no-store',headers:{...BO_AUTH.authHeader(),...(brand?{'X-Brand-Id':String(brand)}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   let j=null;try{j=await r.json();}catch(_){}
+   if([404,405,501].includes(r.status)||!j)throw Error('This action is not available yet - the backend has not added it.');
+   if(!r.ok||j.status!=='success')throw Error(j.message||'Request failed');return j.data;}
+ async function saveEdit(){const row=sent.get(viewing);if(!row)return;const title=$('mwaEditTitle').value.trim(),messageText=$('mwaEditMessage').value.trim();if(!title||!messageText)throw Error('Complete title and message');
+   if(title===row.title&&messageText===row.message){setEditing(false);return;}
+   await change('announcements/'+encodeURIComponent(row.id),'PUT',{brandId:brand,title,message:messageText});
+   row.title=title;row.message=messageText;const item=root.querySelector('.mwa-item[data-id="'+viewing+'"]');if(item){item.querySelector('.mwa-item-title').textContent=title;item.querySelector('.mwa-item-text').textContent=messageText;}
+   message('Announcement updated.');showView(viewing);}
+ async function removeViewing(){const row=sent.get(viewing);if(!row)return;if(!confirm('Delete "'+row.title+'"? Members will no longer see it. This cannot be undone.'))return;
+   await change('announcements/'+encodeURIComponent(row.id),'DELETE');
+   const item=root.querySelector('.mwa-item[data-id="'+viewing+'"]');const next=item?.nextElementSibling||item?.previousElementSibling;item?.remove();sent.delete(viewing);
+   message('Announcement deleted.');applyFilter();if(next&&next.dataset.id)showView(next.dataset.id);else showCompose();}
  async function loadHistory(replace){if(reset)return;if(replace){historyCursor=0;sent.clear();$('mwHistory').replaceChildren();}const d=await api('announcements?before='+historyCursor);
    for(const row of d.items||[]){const id=String(row.id);sent.set(id,row);const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span'),meta=document.createElement('span'),p=document.createElement('span'),t=document.createElement('span');
      b.type='button';b.className='mwa-item';b.dataset.boUiSkip='1';b.dataset.id=id;title.className='mwa-item-title';title.textContent=row.title||'';text.className='mwa-item-text';text.textContent=row.message||'';meta.className='mwa-item-meta';pill(p,row);t.textContent=when(row.createdAt);meta.append(p,t);b.append(title,text,meta);
@@ -54,7 +73,10 @@
  $('mwSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>loadMembers(true));}});
  $('mwAudience')?.addEventListener('change',()=>{chosen.clear();$('mwMembers').querySelectorAll('input').forEach(c=>c.checked=false);update();if($('mwAudience').value==='SELECTED')run(()=>loadMembers(true));});$('mwOlder')?.addEventListener('click',()=>run(()=>loadHistory(false)));
  root.querySelectorAll('.mwa-seg [data-aud]').forEach(b=>b.addEventListener('click',()=>{if(busy||$('mwAudience').value===b.dataset.aud)return;$('mwAudience').value=b.dataset.aud;$('mwAudience').dispatchEvent(new Event('change'));}));
- $('mwaNew')?.addEventListener('click',()=>{showCompose();$('mwTitle').focus();});$('mwaFilter')?.addEventListener('input',applyFilter);
+ $('mwaNew')?.addEventListener('click',()=>{showCompose();$('mwTitle').focus();});
+ $('mwaEdit')?.addEventListener('click',()=>setEditing(true));$('mwaEditCancel')?.addEventListener('click',()=>setEditing(false));
+ $('mwaEditTitle')?.addEventListener('input',editCounts);$('mwaEditMessage')?.addEventListener('input',editCounts);
+ $('mwaEditSave')?.addEventListener('click',()=>run(saveEdit));$('mwaDelete')?.addEventListener('click',()=>run(removeViewing));$('mwaFilter')?.addEventListener('input',applyFilter);
  $('mwTitle')?.addEventListener('input',update);$('mwMessage')?.addEventListener('input',update);
  $('mwForm').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
    if(!brand)throw Error('Brand not loaded');const ids=[...chosen.keys()].sort();
