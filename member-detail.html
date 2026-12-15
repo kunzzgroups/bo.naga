@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=120a99f1" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=f3d98ecb" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -260,12 +260,13 @@
      open, the two password resets closed. ?tab=bank still lands here (member-detail.js setWalletTab). -->
 <div class="md-account-stack mda-layout">
 <aside class="mda-id">
+<div class="mda-id-head"><span class="mda-ic"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><span class="mda-t">Profile</span></div>
 <div class="mda-id-badges" id="memberIdBadges"></div>
 <div class="mda-facts" id="walletProfileInfo">-</div>
 <div class="mda-remark">
 <div class="mda-sub"><span>Admin Remark</span><small>Internal BO note only. Players never see this remark.</small></div>
-<div class="admin-remark-editor"><label for="memberAdminRemark">Remark</label><textarea id="memberAdminRemark" maxlength="500" rows="6" placeholder="Example: Partner / shareholder / special player / follow up today..."></textarea><div class="admin-remark-meta" id="memberAdminRemarkMeta">No remark yet.</div></div>
-<div class="mda-remark-foot"><span class="upload-status" id="memberAdminRemarkStatus"></span><button class="md-btn md-btn-primary" id="saveMemberAdminRemarkBtn" type="button"><i class="bi bi-save"></i> Save</button></div>
+<div class="admin-remark-editor"><label for="memberAdminRemark">Remark</label><textarea id="memberAdminRemark" maxlength="500" rows="6" placeholder="Example: Partner / shareholder / special player / follow up today..."></textarea></div>
+<div class="mda-remark-foot"><div class="mda-remark-msgs"><span class="admin-remark-meta" id="memberAdminRemarkMeta">No remark yet.</span><span class="upload-status" id="memberAdminRemarkStatus"></span></div><button class="md-btn md-btn-primary" id="saveMemberAdminRemarkBtn" type="button"><i class="bi bi-save"></i> Save</button></div>
 </div>
 </aside>
 <div class="mda-main">
