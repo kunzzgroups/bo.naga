@@ -153,3 +153,26 @@ html[data-bo-theme="dark"] .t1-manager.mwa .mwa-item:hover{box-shadow:0 4px 12px
   .t1-manager.mwa .mwa-view-actions .mwa-act span{display:inline}
   .t1-manager.mwa .mwa-view-actions .mwa-act{width:auto;padding:0 12px}
 }
+
+/* Member picker as a card grid (owner picked option C): search row, cards 5-6 per row (scrolls after 3 rows),
+   then one footer row - count, chips of the chosen members, Clear, and More members on the right.
+   The checkbox stays inside each card (the script reads it) but is visually hidden; the card shows the tick. */
+.t1-manager.mwa .mwa-picker:not([hidden]){padding:0;border:0;background:transparent}
+.t1-manager.mwa .mwa-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px;max-height:212px;overflow:auto;padding:2px}
+.t1-manager.mwa .mwa-tile{position:relative;display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:10px 30px 10px 12px;border:1px solid var(--mwa-line);border-radius:12px;background:var(--mwa-card);cursor:pointer;transition:background .12s,border-color .12s}
+.t1-manager.mwa .mwa-tile:hover{border-color:var(--mwa-line2);background:var(--mwa-card2)}
+.t1-manager.mwa .mwa-tile:has(input:checked){border-color:var(--mwa-amb);background:var(--mwa-amb-soft);box-shadow:0 0 0 2px var(--mwa-amb-soft)}
+.t1-manager.mwa .mwa-tile:has(input:disabled){cursor:default;opacity:.7}
+.t1-manager.mwa .mwa-tile:has(input:focus-visible){outline:2px solid var(--mwa-amb);outline-offset:2px}
+.t1-manager.mwa .mwa-tile input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.t1-manager.mwa .mwa-tile-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--mwa-th);color:var(--mwa-th-ink);font-size:11px;font-weight:800}
+.t1-manager.mwa .mwa-tile-txt{display:flex;flex-direction:column;min-width:0}
+.t1-manager.mwa .mwa-tile-txt b{font-size:13px;font-weight:800;color:var(--mwa-ink);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t1-manager.mwa .mwa-tile-txt small{font-size:11.5px;color:var(--mwa-mute)}
+.t1-manager.mwa .mwa-tile-tick{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:5px;border:1.5px solid var(--mwa-line2);background:var(--mwa-card);display:grid;place-items:center;color:#fff;font-size:10px}
+.t1-manager.mwa .mwa-tile-tick i{display:none}
+.t1-manager.mwa .mwa-tile:has(input:checked) .mwa-tile-tick{background:var(--mwa-amb);border-color:var(--mwa-amb)}
+.t1-manager.mwa .mwa-tile:has(input:checked) .mwa-tile-tick i{display:block}
+.t1-manager.mwa .mwa-picker .mwa-chips-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--mwa-line)}
+.t1-manager.mwa .mwa-grow{flex:1 1 auto}
+.t1-manager.mwa .mwa-picker .mwa-more:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin:0;height:32px}
