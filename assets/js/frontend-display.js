@@ -36,6 +36,7 @@
   }
   function setDisplayBusy(busy){
     displayBusy=busy;
+    syncBankPolicyControls();
     if(brandTarget) brandTarget.disabled=busy;
     if(saveBtn) saveBtn.disabled=busy||loadedDisplayBrandId!==selectedTargetBrandId;
     if(registrationSmsRequired) registrationSmsRequired.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId||smsToggleBlocked();
@@ -183,6 +184,27 @@
     h['Pragma']='no-cache';
     return h;
   }
+
+  const bankRequired=document.getElementById('bankRegistrationRequired');
+  const bankSave=document.getElementById('saveBankRegistrationPolicy');
+  const bankStatus=document.getElementById('bankRegistrationPolicyStatus');
+  let bankLoadedBrand=null, bankBusy=false;
+  function syncBankPolicyControls(){if(bankRequired&&bankSave){const disabled=displayBusy||bankBusy||!bankLoadedBrand||bankLoadedBrand!==selectedTargetBrandId;bankRequired.disabled=disabled;bankSave.disabled=disabled;}}
+  async function bankPolicyApi(method, brand, body){
+    const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/frontend-display/bank-registration-policy',{method,cache:'no-store',headers:{...headers(!!body),'X-Brand-Id':String(brand)},...(body?{body:JSON.stringify(body)}:{})});
+    const j=await r.json();if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==brand||brand!==selectedTargetBrandId)throw new Error(j.message||'Brand policy unavailable or changed');return j.data;
+  }
+  async function loadBankPolicy(brand){
+    if(!bankRequired)return;bankLoadedBrand=null;bankStatus.textContent='Loading…';syncBankPolicyControls();
+    try{const d=await bankPolicyApi('GET',brand);bankRequired.value=d.required?'1':'0';bankLoadedBrand=brand;bankStatus.textContent='';}catch(e){bankStatus.textContent=e.message;}finally{syncBankPolicyControls();}
+  }
+  bankSave?.addEventListener('click',async()=>{
+    if(bankBusy||displayBusy||!bankLoadedBrand||bankLoadedBrand!==selectedTargetBrandId)return;
+    const brand=bankLoadedBrand, required=bankRequired.value==='1';
+    if(required&&!confirm('Require bank details for this brand? Confirm all registration clients support this flow.'))return;
+    bankBusy=true;syncBankPolicyControls();if(brandTarget)brandTarget.disabled=true;
+    try{const d=await bankPolicyApi('PUT',brand,{brandId:brand,required});bankRequired.value=d.required?'1':'0';bankStatus.textContent='Saved for this brand.';}catch(e){bankStatus.textContent=e.message;bankLoadedBrand=null;}finally{bankBusy=false;if(brandTarget)brandTarget.disabled=displayBusy;syncBankPolicyControls();}
+  });
 
   const seoDialog=document.getElementById('brandSeoDialog');
   const seoSave=document.getElementById('saveBrandSeo');
@@ -965,6 +987,7 @@
   async function load(){
     if(displayBusy) return;
     loadedDisplayBrandId=null;
+    bankLoadedBrand=null;
     smsAvailable=null;showCredit();
     setSmsControl(null,false);
     setDisplayBusy(true);
@@ -999,6 +1022,7 @@
     renderLiveTransactionMode();
     if(marqueeEditor){ marqueeEditor.innerHTML=data.marqueeContent||''; applyMarqueeBackground(data.marqueeBg||DEFAULT_MARQUEE_BG_COLOR); if(marqueeTextColorBar) marqueeTextColorBar.style.backgroundColor=DEFAULT_MARQUEE_TEXT_COLOR; syncMarquee(); }
     loadedDisplayBrandId=requestedBrand;
+    await loadBankPolicy(requestedBrand);
     await loadSmsCredit(requestedBrand);
     await loadInstallSetting();
     await loadBrandFeatureAccess();
@@ -1025,7 +1049,7 @@
   }
 
   async function save(){
-    if(displayBusy||loadedDisplayBrandId!==selectedTargetBrandId) return;
+    if(displayBusy||bankBusy||loadedDisplayBrandId!==selectedTargetBrandId) return;
     const requestedBrand=selectedTargetBrandId;
     const requestedSms=loadedSmsValue===null?null:smsValue(registrationSmsRequired?.value);
     const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
@@ -1350,7 +1374,7 @@
   });
   removeInstallAppLogo?.addEventListener('click',()=>{selectedInstallLogo=null;removeExistingInstallLogo=true;if(installAppLogoFile)installAppLogoFile.value='';renderInstallLogo('');setMessage('Logo will be removed when you click Save Setting.','success')});
 
-  if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
+  if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy||bankBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
   saveBtn.addEventListener('click',save);
   setDisplayBusy(false);
   (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction()]);})().catch(error=>setMessage(error.message,'error'));

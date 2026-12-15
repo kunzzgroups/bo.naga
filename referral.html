@@ -83,6 +83,7 @@
 </div>
 <div class="field"><label>Search Member</label><input id="refKeyword" aria-label="Search member" placeholder="Username / mobile / name"/></div>
 <select id="refLevel" hidden data-no-rounded="1" aria-hidden="true" tabindex="-1"><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<button class="clean-btn" id="refBetPreviewOpen" type="button"><i class="bi bi-calculator"></i> Transaction Rules / Preview</button>
 <button class="clean-btn" id="refRewardConfigOpen" type="button"><i class="bi bi-gear"></i> Reward Config</button>
 </div>
 </div>
@@ -134,7 +135,7 @@ entries
 <div class="ref-reward-modal-backdrop" data-close-reward-config=""></div>
 <div aria-labelledby="refRewardConfigTitle" aria-modal="true" class="ref-reward-dialog ref-config-dialog" role="dialog">
 <div class="ref-reward-dialog-head">
-<div><h3 id="refRewardConfigTitle">Referral Reward Configuration</h3><p>Configure the standard fixed reward credited after a referred member registers.</p></div>
+<div><h3 id="refRewardConfigTitle">Referral Reward Configuration</h3><p>Configure the existing fixed registration reward. The independent master switch in Transaction Rules controls whether any registration reward is credited.</p></div>
 <button aria-label="Close" class="ref-reward-close" data-close-reward-config="" type="button"><i class="bi bi-x-lg"></i></button>
 </div>
 <div class="ref-reward-dialog-body">
@@ -173,14 +174,37 @@ entries
 </div>
 </div>
 </div>
+<div aria-hidden="true" class="ref-reward-modal" id="refBetPreviewModal">
+<div class="ref-reward-modal-backdrop" data-close-bet-preview></div>
+<div aria-labelledby="refBetPreviewTitle" aria-modal="true" class="ref-reward-dialog ref-config-dialog" role="dialog" style="width:min(96vw,1000px);max-width:1000px;max-height:90vh;overflow:auto">
+<div class="ref-reward-dialog-head"><div><h3 id="refBetPreviewTitle">Referral Transaction Rules &amp; Preview</h3><p>Deposit and valid bet are configuration / preview only; automatic payouts are NOT implemented. Existing registration rewards remain independent.</p></div><button aria-label="Close" class="ref-reward-close" data-close-bet-preview type="button"><i class="bi bi-x-lg"></i></button></div>
+<div class="ref-reward-dialog-body">
+<div id="refTransactionSettings" aria-busy="true">
+<div class="field"><label for="refLegacyAllowed">Existing Registration Reward — Master Switch</label><select id="refLegacyAllowed"><option value="1">Allow existing registration rewards</option><option value="0">Disable all registration rewards for this merchant</option></select><small>Existing Reward Config and member overrides still apply when allowed. Disabling does not remove previously paid rewards. Re-enabling this switch does not automatically reconcile old registrations.</small></div>
+<h4>Deposit Percentage (Preview Only)</h4><div class="ref-config-fields">
+<div class="field"><label for="refDepositEnabled">Status</label><select id="refDepositEnabled"><option value="0">Disabled</option><option value="1">Enabled for preview</option></select></div>
+<div class="field"><label for="refDepositPercent">Reward (%)</label><input id="refDepositPercent" type="number" min="0" max="100" step="0.000001" value="0"/></div>
+<div class="field"><label for="refDepositMultiplier">Turnover Multiplier (× reward)</label><input id="refDepositMultiplier" type="number" min="0" max="100000" step="0.0001" value="0"/></div></div>
+<h4>Valid Bet Percentage (Preview Only)</h4><div class="ref-config-fields">
+<div class="field"><label for="refValidBetEnabled">Status</label><select id="refValidBetEnabled"><option value="0">Disabled</option><option value="1">Enabled for preview</option></select></div>
+<div class="field"><label for="refValidBetPercent">Reward (%)</label><input id="refValidBetPercent" type="number" min="0" max="100" step="0.000001" value="0"/></div>
+<div class="field"><label for="refValidBetMultiplier">Turnover Multiplier (× reward)</label><input id="refValidBetMultiplier" type="number" min="0" max="100000" step="0.0001" value="0"/></div></div>
+<button class="clean-btn primary" id="refTransactionSave" type="button" disabled>Save Rules</button><div class="small" id="refTransactionStatus" role="status" aria-live="polite"></div></div>
+<hr/><h4>Transaction Preview — No Wallet Credit</h4>
+<div class="ref-config-fields"><div class="field"><label for="refBetReferrer">Referrer Member ID</label><input id="refBetReferrer" type="text" inputmode="numeric" placeholder="Select a member or enter ID"/></div><div class="field"><label for="refBetDate">Processed / Settlement Date (Asia/Kuala_Lumpur)</label><input id="refBetDate" type="date"/></div><div class="field"><label for="refBetSource">Source (saved rule)</label><select id="refBetSource"><option value="DEPOSIT">Approved Deposit</option><option value="VALID_BET">Settled Valid Bet</option></select></div></div>
+<p class="small">Current direct referral relationships only. Deposits require matching successful ledger records; ambiguous bet records and linked cancellations are checked. Preview uses the currently saved rates, not historical snapshots. No amount is payable or credited from this screen.</p>
+<button class="clean-btn primary" id="refBetPreviewRun" type="button" disabled>Calculate Preview</button>
+<div id="refBetPreviewSummary" class="small" role="status" aria-live="polite"></div>
+<div class="ref-table-wrap" style="max-height:45vh;overflow:auto"><table class="ref-table"><thead><tr><th>Source ID</th><th>Downline ID</th><th>Provider</th><th>Game</th><th>Transaction</th><th>Original</th><th>Reversed</th><th>Eligible Base</th><th>Calculated Reward</th><th>Required Turnover</th><th>State</th></tr></thead><tbody id="refBetPreviewBody"></tbody></table></div>
+</div><div class="ref-reward-dialog-actions"><button class="clean-btn" data-close-bet-preview type="button">Close</button></div></div></div>
 <script src="assets/js/config.js?v=e7312672"></script>
 <script src="assets/js/bo-loading-guard.js?v=335dc9e9"></script>
 <script src="assets/js/brand-context.js?v=ca17bbbd"></script>
-<script src="assets/js/main-currency-runtime.js?v=72e6d5ba"></script>
-<script src="assets/js/currency-runtime.js?v=b63c89fb"></script>
+<script src="assets/js/main-currency-runtime.js?v=20261215-merchant-scope"></script>
+<script src="assets/js/currency-runtime.js?v=20261215-merchant-scope"></script>
 <script src="assets/js/auth.js?v=43be3df0"></script>
 <script src="assets/js/reports.js?v=9c7c847b"></script>
-<script src="assets/js/referral.js?v=4549d290"></script>
+<script src="assets/js/referral.js?v=20261215-referral-rules-review"></script>
 <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>

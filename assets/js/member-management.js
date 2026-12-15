@@ -656,13 +656,14 @@
     }catch(err){memberClaims=new Map();memberClaimsState='error';console.warn('Promotion claims unavailable:',err.message||err);}
   }
 
+  function canOpenTurnoverReset(){const u=window.BO_AUTH?.user?.();return !!(u?.rootAdmin||String(u?.roleType).toUpperCase()==='ROOT'||window.BO_AUTH?.allowedMenus?.().some(m=>String(m.url).split('?')[0].split('/').pop()==='member-turnover-reset.html'));}
   function memberActionSeg(id, locked, inactive){
     /* short = the word shown in the pill (owner's Option A: every action labelled); label = tooltip + accessible name. */
     const btn=(cls,attrs,icon,label,short)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(short||label))}</span></button>`;
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
-      + btn('is-reset-to', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover', 'Reset')
+      + (canOpenTurnoverReset()?btn('is-reset-to', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover', 'Reset'):'')
       + btn('is-kick', `data-member-kick-game="${esc(id)}"`, 'bi-controller', 'Kick Game', 'Kick')
       + (inactive ? btn('is-delete', `data-member-status="${esc(id)}" data-status="2"`, 'bi-trash', 'Delete') : '')
       + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
@@ -1076,7 +1077,7 @@
           <div class="d-grid gap-2 mt-3">
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
-            <button class="clean-btn w-100" data-member-reset-turnover="${esc(id)}">Reset Turnover</button>
+            ${canOpenTurnoverReset()?`<button class="clean-btn w-100" data-member-reset-turnover="${esc(id)}">Reset Turnover</button>`:""}
             <button class="clean-btn w-100" data-member-kick-game="${esc(id)}">Kick Game</button>
             <button class="clean-btn w-100" data-member-status="${esc(id)}" data-status="${memberIsInactive(m)?1:0}">${memberIsInactive(m)?'Set Active':'Set Inactive'}</button>
             ${memberIsInactive(m)?`<button class="clean-btn danger w-100" data-member-status="${esc(id)}" data-status="2">Delete</button>`:''}
@@ -1519,7 +1520,7 @@
     turnoverResetBusy=true;
     try{
       // Obtain scoped brand before confirmation. The server rejects a changed brand at submission.
-      const h=await api(API_CONFIG.BASE_URL+'/admin/member/bank-registration-policy',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
+      const h=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover/context',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
       const brandId=h.data?.brandId;if(!brandId)throw new Error('Brand unavailable');
       const reason=window.prompt('Waive remaining promotion turnover for '+ids.length+' member(s). Actual bet history and rollover will be kept. Enter reason (required):','');
       if(reason===null)return;
@@ -1635,33 +1636,37 @@
   });
   document.getElementById('memberDeleteBtn')?.addEventListener('click', deleteSelectedMembers);
 
-  /* Reset Turnover / Kick Game (owner: "Action 要添加两个按钮 1. Reset 2. Kick Game"). Frontend only for now: the
-     backend is still to add POST /admin/member/reset-turnover/{id} and POST /admin/member/kick-game/{id}. Each asks
-     first; a 404/405 says the action is not available yet instead of a bare "Request failed". */
+  /* Kick Game uses the server settlement result; never treat pending as complete. */
+  const kickBusy=new Set();
   async function memberRowAction(id, path, opts){
+    const expectedBrand=Number(window.BO_BRAND?.activeId?.());
+    const operationKey=expectedBrand+":"+id;
+    if(!expectedBrand||kickBusy.has(operationKey))return;
     const member = allMembers.find(m => String(first(m,['id','memberId','userId'],'')) === String(id));
     const username = first(member,['username'], 'this member');
     const ok = window.BO_DIALOG && BO_DIALOG.confirm
       ? await BO_DIALOG.confirm(mmTr(opts.question).replace('{member}', username), {title:opts.title, confirmText:opts.confirmText})
       : window.confirm(mmTr(opts.question).replace('{member}', username));
-    if(!ok) return;
+    if(!ok || kickBusy.has(operationKey)) return;
+    kickBusy.add(operationKey);
     try{
-      const r = await fetch(API_CONFIG.BASE_URL+path+encodeURIComponent(id), {method:'POST', headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()}, body:'{}'});
+      if(expectedBrand!==Number(window.BO_BRAND?.activeId?.()))throw Error("Brand changed. Reload the page.");
+      const r = await fetch(API_CONFIG.BASE_URL+path+encodeURIComponent(id), {method:'POST', headers:{'Content-Type':'application/json',...BO_AUTH.authHeader(),'X-Brand-Id':String(expectedBrand)}, body:JSON.stringify({brandId:expectedBrand})});
       const j = await r.json().catch(()=>({}));
       if(r.status===404 || r.status===405) throw new Error(mmTr('This action is not available yet. The backend has not added it.'));
-      if(!r.ok || j.status==='error' || j.success===false) throw new Error(j.message || mmTr('Request failed'));
+      if(!r.ok || j.status!=='success' || j.success===false) throw new Error(j.message || mmTr('Request failed'));
       if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(j.message || mmTr(opts.done), {title:opts.title, type:'success'});
       if(opts.reload) loadMembers();
     }catch(err){
       if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(err.message || 'Request failed', {title:opts.title, type:'error'});
       else alert(err.message || 'Request failed');
-    }
+    }finally{kickBusy.delete(operationKey);}
   }
   listen(document,'click',e=>{
     const rt=e.target.closest('[data-member-reset-turnover]');
-    if(rt){ e.preventDefault(); e.stopPropagation(); resetTurnover([rt.dataset.memberResetTurnover]); return; }
+    if(rt){ e.preventDefault(); e.stopPropagation(); if(canOpenTurnoverReset()) location.assign('member-turnover-reset.html?memberId='+encodeURIComponent(rt.dataset.memberResetTurnover)); return; }
     const kg=e.target.closest('[data-member-kick-game]');
-    if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Member kicked from the game.'}); }
+    if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Game session closed.',reload:true}); }
   });
 
   listen(document,'click',async e=>{

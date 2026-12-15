@@ -34,7 +34,7 @@
     if (bank) bank.placeholder = cash ? 'e.g. Main Cashier / Cash Counter 1' : 'e.g. Test Bank';
     if (account) account.placeholder = cash ? 'e.g. Main Cash Float' : 'e.g. Main Account';
     if (no) no.placeholder = cash ? 'e.g. CASH-01 (optional)' : 'e.g. 001234567';
-    if (bsb) { bsb.disabled = cash; if (cash) bsb.value = ''; }
+    if (bsb) bsb.disabled = cash;
     if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'Payment ID';
     window.BO_PAYMENT_METHOD_CURRENCY?.apply($('pmForm'));
   }
@@ -85,16 +85,23 @@
   }
   async function loadEdit(id) {
     setMode(true);
+    await window.BO_PAYMENT_METHOD_CURRENCY.verify($('pmForm'));
     const json = await api(endpoint('PAYMENT_METHOD_LIST'));
     const rows = (json.data && json.data.content) || [];
     const row = rows.find((r) => String(r.id) === String(id));
     if (!row) throw new Error('Payment method not found');
+    await window.BO_PAYMENT_METHOD_CURRENCY.verify($('pmForm'));
     fill(row);
   }
+  let saving=false,ready=false;
   async function save(e) {
     e.preventDefault();
+    if(saving)return;if(!ready){alert('Wait for the payment form to load.');return;}saving=true;
+    try { await saveOnce(); } finally { saving=false; }
+  }
+  async function saveOnce() {
     const fd = new FormData();
-    try{window.BO_PAYMENT_METHOD_CURRENCY.append($('pmForm'),fd);}catch(err){alert(err.message);return;}
+    try{await window.BO_PAYMENT_METHOD_CURRENCY.verify($('pmForm'));window.BO_PAYMENT_METHOD_CURRENCY.append($('pmForm'),fd);}catch(err){alert(err.message);return;}
     const pairs = {
       id: 'pmId', methodType: 'pmType', displayName: 'pmName', subtitle: 'pmSubtitle',
       bankName: 'pmBankName', accountName: 'pmAccountName', accountNumber: 'pmAccountNo',
@@ -104,7 +111,7 @@
       autoRotateOnLimit: 'pmAutoRotate', status: 'pmStatus', visible: 'pmVisible'
     };
     Object.keys(pairs).forEach((k) => {
-      const v = $(pairs[k])?.value;
+      const v = k==='bankBsb' && $('pmType')?.value==='CASH' && !$('pmId')?.value ? '' : $(pairs[k])?.value;
       if (v !== '' || k !== 'id') fd.append(k, v == null ? '' : v);
     });
     const file = $('pmQr')?.files?.[0];
@@ -137,7 +144,9 @@
   }
   document.addEventListener('DOMContentLoaded', async () => {
     BO_AUTH.requireLogin();
-    await window.BO_PAYMENT_METHOD_CURRENCY.init($('pmForm'));
+    const form=$('pmForm'),submit=$('pmSubmitBtn');if(!form)return;
+    ready=false;if(submit)submit.disabled=true;form.addEventListener('submit',save);
+    await window.BO_PAYMENT_METHOD_CURRENCY.init(form);if(!form.isConnected)return;
     BO_AUTH.renderProfile && BO_AUTH.renderProfile();
     BO_AUTH.renderSidebar && BO_AUTH.renderSidebar();
     const back = backHref();
@@ -147,13 +156,12 @@
     if (cancel) cancel.href = back;
     $('pmType')?.addEventListener('change', syncMethodTypeUi);
     syncMethodTypeUi();
-    $('pmForm')?.addEventListener('submit', save);
     const id = qs().get('id');
     if (id) {
       try { await loadEdit(id); }
       catch (err) {
         alert(err.message || 'Failed to load payment method');
-        location.href = back;
+        location.href = back;return;
       }
     } else {
       setMode(false);
@@ -163,5 +171,6 @@
       setVal('pmVisible', '1');
       setVal('pmStatus', '1');
     }
+    if(form.isConnected){ready=true;if(submit)submit.disabled=false;}
   });
 })();

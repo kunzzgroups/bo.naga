@@ -10,12 +10,22 @@
   function token(){return localStorage.getItem('bo_admin_token')||localStorage.getItem('admin_token')||'';}
   function pageIsMain(){
     const file=(location.pathname.split('/').pop()||'').toLowerCase();
-    if(file.startsWith('main-')||file.startsWith('main_'))return true;
     try{
-      const u=window.BO_AUTH&&typeof BO_AUTH.user==='function'?BO_AUTH.user():JSON.parse(localStorage.getItem('bo_admin_user')||'{}');
-      const t=String((u&&u.roleType)||'').toUpperCase();
-      return !!(u&&(u.rootAdmin===true||Number(u.rootAdmin)===1||t==='ROOT'||t==='MAIN'));
+      const u=window.BO_AUTH?.user?.()||JSON.parse(localStorage.getItem('bo_admin_user')||'{}');
+      const t=String(u?.roleType||'').toUpperCase(), brand=Number(u?.brandId||u?.adminBrandId||0);
+      if(brand<=0 && (typeof u?.mainPortalAccount==='boolean'?u.mainPortalAccount:(window.BO_AUTH?.isMainPortalAccount?.(u)||t==='MAIN')))return true;
+      // Platform/root browsing a merchant page must still use the merchant form context.
+      const platform=!!(u?.rootAdmin===true||Number(u?.rootAdmin)===1||t==='ROOT'||t==='MASTER'&&brand<=1);
+      return platform&&(location.hostname.startsWith('main.')||file.startsWith('main-')||file.startsWith('main_'));
     }catch(e){return false;}
+  }
+  function hideMainOnlyControls(){
+    document.querySelectorAll('.mre-currency-seg,.np-currency-seg,select.mre-currency-select').forEach(el=>{
+      const wrap=el.closest('.mre-currency-group,.np-currency-group,.mpr-currency-filter,.mre-currency-filter,.mad-filter-field')||el;
+      wrap.hidden=true;wrap.style.display='none';
+      // Remove stale MAIN options rather than making them selectable on merchant pages.
+      el.replaceChildren();
+    });
   }
   function active(){return String(state.currency||state.baseCurrency||'MYR').toUpperCase();}
   function activeRates(){
@@ -31,16 +41,18 @@
     return codes[0]||base||'MYR';
   }
   function updateLabels(){
+    if(!pageIsMain())return;
     document.querySelectorAll('.mre-cur-label,.currency-unit').forEach(el=>{
       if(el.classList.contains('mre-cur-label'))el.textContent='('+active()+')';
       else el.textContent=active();
     });
   }
   function renderCurrencySelects(){
+    if(!pageIsMain()){hideMainOnlyControls();return;}
     const codes=activeCodes();
     const keep=active();
     document.querySelectorAll('select.mre-currency-select').forEach(sel=>{
-      const wrap=sel.closest('.mpr-currency-filter,.mre-currency-filter,.mad-filter-field');
+      const wrap=sel.closest('.mpr-currency-filter,.mre-currency-filter,.mad-filter-field')||sel;
       if(wrap){
         wrap.hidden=codes.length<=1;
         wrap.style.display=codes.length<=1?'none':'';
@@ -53,9 +65,10 @@
     });
   }
   function renderCurrencyGroups(){
+    if(!pageIsMain()){hideMainOnlyControls();return;}
     const codes=activeCodes();
     document.querySelectorAll('.mre-currency-seg,.np-currency-seg').forEach(group=>{
-      const wrapper=group.closest('.mre-currency-group,.np-currency-group');
+      const wrapper=group.closest('.mre-currency-group,.np-currency-group')||group;
       if(wrapper){
         wrapper.hidden=codes.length<=1;
         wrapper.style.display=codes.length<=1?'none':'';
@@ -77,6 +90,7 @@
   }
   /** Toggle active state only — do not wipe buttons (preserves listeners, avoids chrome flash). */
   function syncCurrencyButtons(){
+    if(!pageIsMain()){hideMainOnlyControls();return;}
     const cur=active();
     document.querySelectorAll('.mre-currency-seg [data-currency],.np-currency-seg [data-currency]').forEach(b=>{
       const on=String(b.dataset.currency||'').toUpperCase()===cur;
@@ -122,6 +136,7 @@
     return configPromise;
   }
   function setCurrency(code,reload){
+    if(!pageIsMain())return;
     const next=chooseCurrency(code);
     if(!next)return;
     const changed=next!==active();
@@ -210,6 +225,7 @@
   if(!window.__boMainCurrencySwapHook){
     window.__boMainCurrencySwapHook=1;
     document.addEventListener('bo:spa:content',()=>{
+      if(!pageIsMain()){hideMainOnlyControls();return;}
       if(!state.ready){ensureConfig().then(()=>{renderCurrencyGroups();updateLabels();});return;}
       renderCurrencyGroups();
       updateLabels();
@@ -218,5 +234,5 @@
 
   // MAIN pages initialize immediately. Other pages initialize only for MAIN/ROOT account context.
   if(pageIsMain())ensureConfig();
-  else document.addEventListener('DOMContentLoaded',()=>{if(pageIsMain())ensureConfig();});
+  else document.addEventListener('DOMContentLoaded',()=>{if(pageIsMain())ensureConfig();else hideMainOnlyControls();});
 })();

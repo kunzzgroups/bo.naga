@@ -6,7 +6,7 @@
   const unbinds=[];
   const listen=(target,type,fn,opt)=>{ target.addEventListener(type,fn,opt); unbinds.push(()=>target.removeEventListener(type,fn,opt)); };
   window.__boRefUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
-  const state={members:[],downline:[],selected:null,rewardMember:null,defaultReward:{enabled:0,mode:'FIXED',value:0}};
+  const state={members:[],downline:[],selected:null,rewardMember:null,defaultReward:{enabled:0,mode:'FIXED',value:0,legacyMasterAllowed:true}};
   const i18nTr=s=>(window.MainI18n&&typeof window.MainI18n.translate==='function')?window.MainI18n.translate(s):s;
   function endpoint(k){return API_CONFIG.BASE_URL+API_CONFIG.ENDPOINTS[k];}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -428,7 +428,7 @@
     if(mode) mode.value=d.mode||'FIXED';
     if(value) value.value=Number(d.value||0);
     memberRewardLabel();
-    renderEffectiveReward(d.enabled,d.mode,d.value,'DEFAULT');
+    renderEffectiveReward(d.legacyMasterAllowed===false?0:d.enabled,d.mode,d.value,'DEFAULT');
   }
   function toggleMemberConfigFields(){
     const useDefault=document.getElementById('refMemberUseDefault')?.checked!==false;
@@ -480,7 +480,7 @@
           value:Number(document.getElementById('refRewardValue').value||0)
         };
         await api(endpoint('REFERRAL_CONFIG'),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(globalBody)});
-        state.defaultReward={...globalBody};
+        state.defaultReward={...state.defaultReward,...globalBody};
         j=await api(endpoint('REFERRAL_MEMBER_CONFIG')+'?memberId='+encodeURIComponent(state.rewardMember.id),{method:'DELETE',headers:{...BO_AUTH.authHeader()}});
       }else{
         const body={memberId:Number(state.rewardMember.id),enabled:Number(document.getElementById('refMemberRewardEnabled').value),mode:document.getElementById('refMemberRewardMode').value,value:Number(document.getElementById('refMemberRewardValue').value||0)};
@@ -496,15 +496,60 @@
     const ex=e.target.closest('[data-export]'); if(ex)exportCsv(ex.dataset.export);
   });
 
-  async function loadRewardConfig(){try{const j=await api(endpoint('REFERRAL_CONFIG'));const d=j.data||{};state.defaultReward={enabled:Number(d.enabled||0),mode:d.mode||'FIXED',value:Number(d.value||0)};document.getElementById('refRewardEnabled').value=String(state.defaultReward.enabled);document.getElementById('refRewardMode').value=state.defaultReward.mode;document.getElementById('refRewardValue').value=state.defaultReward.value;updateRewardLabel();if(document.getElementById('refMemberUseDefault')?.checked)applyDefaultRewardToMemberForm();}catch(e){console.warn(e);}}
+  async function loadRewardConfig(){try{const j=await api(endpoint('REFERRAL_CONFIG'));const d=j.data||{};state.defaultReward={enabled:Number(d.enabled||0),mode:d.mode||'FIXED',value:Number(d.value||0),legacyMasterAllowed:d.legacyMasterAllowed!==false};document.getElementById('refRewardEnabled').value=String(state.defaultReward.enabled);document.getElementById('refRewardMode').value=state.defaultReward.mode;document.getElementById('refRewardValue').value=state.defaultReward.value;updateRewardLabel();if(document.getElementById('refMemberUseDefault')?.checked)applyDefaultRewardToMemberForm();}catch(e){console.warn(e);}}
   function updateRewardLabel(){const mode=document.getElementById('refRewardMode')?.value;const l=document.getElementById('refRewardValueLabel');if(l)l.textContent=mode==='PERCENTAGE'?'Percentage of Default Registration Reward (%)':'Fixed Reward Amount';}
 
   function openRewardConfig(){const m=document.getElementById('refRewardConfigModal');if(!m)return;m.classList.add('show');m.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');}
   function closeRewardConfig(){const m=document.getElementById('refRewardConfigModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');}
 
-  async function saveRewardConfig(){const b=document.getElementById('refRewardSave');try{b.disabled=true;const body={enabled:Number(document.getElementById('refRewardEnabled').value),mode:document.getElementById('refRewardMode').value,value:Number(document.getElementById('refRewardValue').value||0)};const j=await api(endpoint('REFERRAL_CONFIG'),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(body)});state.defaultReward={...body};const d=j.data||{};const extra=Number(d.creditedCount||0)>0?`\nCredited ${d.creditedCount} missing referral reward(s), total MYR ${money(d.creditedAmount)}.`:'';alert((j.message||'Saved')+extra);closeRewardConfig();await loadRewardConfig();await loadMembers();}catch(e){alert(e.message);}finally{b.disabled=false;}}
+  async function saveRewardConfig(){const b=document.getElementById('refRewardSave');try{b.disabled=true;const body={enabled:Number(document.getElementById('refRewardEnabled').value),mode:document.getElementById('refRewardMode').value,value:Number(document.getElementById('refRewardValue').value||0)};const j=await api(endpoint('REFERRAL_CONFIG'),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(body)});state.defaultReward={...state.defaultReward,...body};const d=j.data||{};const extra=Number(d.creditedCount||0)>0?`\nCredited ${d.creditedCount} missing referral reward(s), total MYR ${money(d.creditedAmount)}.`:'';alert((j.message||'Saved')+extra);closeRewardConfig();await loadRewardConfig();await loadMembers();}catch(e){alert(e.message);}finally{b.disabled=false;}}
+
+  let betPreviewRequest=0,ruleState=null;
+  const el=id=>document.getElementById(id);
+  const activeBrand=()=>window.BO_BRAND?.activeId?.();
+  const ruleUrl=()=>API_CONFIG.BASE_URL+'/admin/referral/transaction-rules';
+  function clearPreview(){el('refBetPreviewBody').textContent='';el('refBetPreviewSummary').textContent='';}
+  function ruleControls(disabled){el('refTransactionSave').disabled=disabled;el('refBetPreviewRun').disabled=disabled;for(const id of ['refLegacyAllowed','refDepositEnabled','refDepositPercent','refDepositMultiplier','refValidBetEnabled','refValidBetPercent','refValidBetMultiplier'])el(id).disabled=disabled;}
+  function showRules(d){
+    if(!d||!Number.isSafeInteger(Number(d.brandId))||Number(d.brandId)<=0||!Number.isSafeInteger(Number(d.revision))||Number(d.revision)<0||d.automaticPayoutSupported!==false)throw new Error('Invalid rule response');
+    ruleState={brandId:Number(d.brandId),revision:Number(d.revision),activeBrand:activeBrand()};
+    state.defaultReward.legacyMasterAllowed=d.legacyAllowed;
+    el('refLegacyAllowed').value=d.legacyAllowed?'1':'0';el('refDepositEnabled').value=d.depositPreviewEnabled?'1':'0';el('refValidBetEnabled').value=d.betPreviewEnabled?'1':'0';
+    el('refDepositPercent').value=d.depositPercent;el('refDepositMultiplier').value=d.depositMultiplier;el('refValidBetPercent').value=d.betPercent;el('refValidBetMultiplier').value=d.betMultiplier;
+    el('refTransactionStatus').textContent=`Merchant ${d.brandId} · ${d.accountingCurrency} · Revision ${d.revision}. New modes are preview only. Existing registration master switch: ${d.legacyAllowed?'Allowed':'Disabled'}.`;
+    el('refTransactionSettings').removeAttribute('aria-busy');ruleControls(false);
+  }
+  function stillActive(request,brand,modal){return request===betPreviewRequest&&modal.isConnected&&brand===activeBrand()&&modal.classList.contains('show');}
+  function closeBetPreview(){betPreviewRequest++;ruleState=null;const m=el('refBetPreviewModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');}}
+  async function openBetPreview(){const m=el('refBetPreviewModal');if(!m)return;const request=++betPreviewRequest,brand=activeBrand();ruleState=null;ruleControls(true);el('refTransactionSettings').setAttribute('aria-busy','true');el('refTransactionStatus').textContent='Loading saved rules…';if(state.selected)el('refBetReferrer').value=String(state.selected.id);const date=el('refBetDate');const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));date.max=`${value.year}-${value.month}-${value.day}`;if(!date.value)date.value=date.max;clearPreview();m.classList.add('show');m.setAttribute('aria-hidden','false');
+    try{const j=await api(ruleUrl(),{headers:{...BO_AUTH.authHeader()},cache:'no-store'});if(stillActive(request,brand,m)){if(brand!=null&&Number(j.data?.brandId)!==Number(brand))throw new Error('Merchant context changed');showRules(j.data);}}catch(e){if(stillActive(request,brand,m)){el('refTransactionStatus').textContent=e.message;el('refTransactionSettings').removeAttribute('aria-busy');}}
+  }
+  function decimalInput(id,max,scale){const v=el(id).value.trim();if(!new RegExp('^\\d+(?:\\.\\d{1,'+scale+'})?$').test(v)||Number(v)>max)throw new Error('Invalid '+id+' (0–'+max+')');return v;}
+  async function saveTransactionRules(){const m=el('refBetPreviewModal'),s=ruleState;if(!s||el('refTransactionSave').disabled||s.activeBrand!==activeBrand())return;
+    let body;try{body={expectedBrandId:s.brandId,revision:s.revision,legacyAllowed:el('refLegacyAllowed').value==='1',depositPreviewEnabled:el('refDepositEnabled').value==='1',depositPercent:decimalInput('refDepositPercent',100,6),depositMultiplier:decimalInput('refDepositMultiplier',100000,4),betPreviewEnabled:el('refValidBetEnabled').value==='1',betPercent:decimalInput('refValidBetPercent',100,6),betMultiplier:decimalInput('refValidBetMultiplier',100000,4)};}catch(e){el('refTransactionStatus').textContent=e.message;return;}
+    if(body.legacyAllowed===false&&!window.confirm('Disable all existing registration reward credits for this merchant, including member-specific overrides?'))return;
+    const request=++betPreviewRequest,brand=activeBrand();ruleControls(true);clearPreview();el('refTransactionStatus').textContent='Saving rules…';
+    try{const j=await api(ruleUrl(),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(body)});if(stillActive(request,brand,m)){if(Number(j.data?.brandId)!==s.brandId)throw new Error('Merchant context changed');showRules(j.data);await loadMembers();}}catch(e){if(stillActive(request,brand,m)){ruleState=null;el('refTransactionStatus').textContent=(e.message||'Save failed')+'. Close and reopen to reload rules.';}}
+  }
+  async function runBetPreview(){
+    const modal=el('refBetPreviewModal'),button=el('refBetPreviewRun'),summary=el('refBetPreviewSummary'),body=el('refBetPreviewBody'),s=ruleState;
+    if(!modal||button.disabled||!s||s.activeBrand!==activeBrand())return;
+    const id=el('refBetReferrer').value.trim(),date=el('refBetDate').value,source=el('refBetSource').value;
+    body.textContent='';if(!/^[1-9]\d*$/.test(id)||!date||!['DEPOSIT','VALID_BET'].includes(source)){summary.textContent='Enter a valid member ID, date and source.';return;}
+    const request=++betPreviewRequest,brand=activeBrand();ruleControls(true);summary.textContent='Calculating saved rule…';
+    try{const q=new URLSearchParams({expectedBrandId:String(s.brandId),referrerId:id,date,source});const j=await api(API_CONFIG.BASE_URL+'/admin/referral/transaction-preview?'+q.toString());
+      if(!stillActive(request,brand,modal))return;
+      const d=j.data;if(!d||d.previewOnly!==true||String(d.referrerId)!==id||d.date!==date||d.source!==source||Number(d.brandId)!==s.brandId||Number(d.revision)!==s.revision||!Array.isArray(d.rows))throw new Error('Preview or saved rules changed. Reload configuration.');
+      summary.textContent=`${d.accountingCurrency} · Base ${d.totalBase} · ${d.ratePercent}% · Reward ${d.totalCalculatedReward} · ×${d.turnoverMultiplier} · Required turnover ${d.totalRequiredTurnover} · ${d.reviewCount} review rows. ${d.reviewRequired?'REVIEW REQUIRED — totals may be incomplete.':'No ambiguity detected by this preview.'} No wallet credit.`;
+      body.innerHTML=d.rows.map(r=>'<tr>'+[r.id,r.memberId,r.provider,r.game,r.transaction,r.original,r.reversed,r.net,r.calculatedReward,r.requiredTurnover,r.state].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="11">No transactions for this day.</td></tr>';
+    }catch(e){if(stillActive(request,brand,modal)){body.textContent='';summary.textContent=e.message||'Unable to calculate preview';}}finally{if(stillActive(request,brand,modal))ruleControls(false);}
+  }
 
   document.addEventListener('DOMContentLoaded',()=>{
+    document.getElementById('refBetPreviewOpen')?.addEventListener('click',openBetPreview);
+    document.getElementById('refBetPreviewRun')?.addEventListener('click',runBetPreview);
+    document.getElementById('refTransactionSave')?.addEventListener('click',saveTransactionRules);
+    document.querySelectorAll('[data-close-bet-preview]').forEach(el=>el.addEventListener('click',closeBetPreview));
     initDatePicker();
     bindTimeTips(document.getElementById('refMemberBody'));
     bindTimeTips(document.getElementById('refDownlineBody'));
