@@ -7113,6 +7113,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Need": "还差",
   "Kick": "踢出",
   "Reset Turnover": "重置流水",
+  "Reset Turnover & Rollover": "重置流水和 Rollover",
   "Kick Game": "踢出游戏",
   "Reset {member}'s turnover to 0?": "将 {member} 的流水重置为 0？",
   "Kick {member} out of the game they are playing?": "将 {member} 踢出正在玩的游戏？",

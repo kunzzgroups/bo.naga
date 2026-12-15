@@ -663,7 +663,7 @@
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
-      + (canOpenTurnoverReset()?btn('is-reset-to', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover', 'Reset'):'')
+      + (canOpenTurnoverReset()?btn('is-reset-to', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover & Rollover', 'Reset'):'')
       + btn('is-kick', `data-member-kick-game="${esc(id)}"`, 'bi-controller', 'Kick Game', 'Kick')
       + (inactive ? btn('is-delete', `data-member-status="${esc(id)}" data-status="2"`, 'bi-trash', 'Delete') : '')
       + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
@@ -1077,7 +1077,7 @@
           <div class="d-grid gap-2 mt-3">
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
-            ${canOpenTurnoverReset()?`<button class="clean-btn w-100" data-member-reset-turnover="${esc(id)}">Reset Turnover</button>`:""}
+            ${canOpenTurnoverReset()?`<button class="clean-btn w-100" data-member-reset-turnover="${esc(id)}">Reset Turnover & Rollover</button>`:""}
             <button class="clean-btn w-100" data-member-kick-game="${esc(id)}">Kick Game</button>
             <button class="clean-btn w-100" data-member-status="${esc(id)}" data-status="${memberIsInactive(m)?1:0}">${memberIsInactive(m)?'Set Active':'Set Inactive'}</button>
             ${memberIsInactive(m)?`<button class="clean-btn danger w-100" data-member-status="${esc(id)}" data-status="2">Delete</button>`:''}
@@ -1522,14 +1522,17 @@
       // Obtain scoped brand before confirmation. The server rejects a changed brand at submission.
       const h=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover/context',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
       const brandId=h.data?.brandId;if(!brandId)throw new Error('Brand unavailable');
-      const reason=window.prompt('Waive remaining promotion turnover for '+ids.length+' member(s). Actual bet history and rollover will be kept. Enter reason (required):','');
+      const reason=window.prompt('Reset remaining promotion turnover and rollover for '+ids.length+' member(s). Actual bet history and balances will be kept. Enter reason (required):','');
       if(reason===null)return;
       if(!reason.trim()||reason.length>500)throw new Error('Reason (1-500 characters) is required');
-      const confirmed=window.BO_DIALOG?.confirm?await BO_DIALOG.confirm('Confirm waiver for '+ids.length+' member(s) in brand #'+brandId+'?',{title:'Confirm Turnover Reset',confirmText:'Reset Turnover'}):window.confirm('Confirm turnover reset?');
+      const confirmed=window.BO_DIALOG?.confirm?await BO_DIALOG.confirm('Reset turnover and rollover for '+ids.length+' member(s) in brand #'+brandId+'?',{title:'Confirm Reset',confirmText:'Reset'}):window.confirm('Confirm turnover and rollover reset?');
       if(!confirmed)return;
-      const j=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover',{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({brandId,memberIds:ids,reason:reason.trim()})});
-      const message='Turnover requirements waived for '+Number(j.data?.changedClaims||0)+' claim(s).';
-      if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(message,{title:'Turnover Reset'});else alert(message);
+      const j=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover',{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({brandId,memberIds:ids,reason:reason.trim(),includeRollover:true})});
+      /* includeRollover asks the backend to clear rollover as well (owner: "rollover 也要清"; spec in RESET_ROLLOVER_API.md).
+         Until the backend supports it the field is ignored and the reply has no changedRolloverClaims - say so plainly. */
+      const rolled=j.data?.changedRolloverClaims;
+      const message='Turnover requirements waived for '+Number(j.data?.changedClaims||0)+' claim(s). '+(rolled==null?'Rollover was not changed - the backend has not added rollover reset yet.':'Rollover cleared for '+Number(rolled||0)+' claim(s).');
+      if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(message,{title:'Reset'});else alert(message);
       bulkSelectedMemberIds.clear();memberTurnoverSelectMode=false;await loadMembers();
     }catch(e){if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(e.message,{title:'Turnover Reset Failed',type:'error'});else alert(e.message);}
     finally{turnoverResetBusy=false;updateBulkSelectionUi();}
