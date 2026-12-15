@@ -80,12 +80,7 @@ html[data-bo-theme="dark"] .t1-manager.mwa{--mwa-card:#2A2C36;--mwa-card2:#383A4
 .t1-manager.mwa .mwa-foot{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--mwa-line)}
 .t1-manager.mwa .mwa-summary{margin-right:auto;font-size:12px;color:var(--mwa-mute)}
 
-/* narrow screens: list above, pane below */
-@media (max-width:1100px){
-  .t1-manager.mwa .mwa-inbox:not([hidden]){grid-template-columns:minmax(0,1fr);min-height:0}
-  .t1-manager.mwa .mwa-list:not([hidden]){border-right:0;border-bottom:1px solid var(--mwa-line)}
-  .t1-manager.mwa .mwa-items{max-height:320px}
-}
+
 
 /* The page's rounded-select script wraps every <select> in its own dropdown; the audience select is driven by
    the All / Selected toggle above, so its generated dropdown stays hidden. */
@@ -130,3 +125,31 @@ html[data-bo-theme="dark"] .t1-manager.mwa .mwa-item:hover{box-shadow:0 4px 12px
 .t1-manager.mwa .mwa-item-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:3px 0 8px;white-space:normal;overflow:hidden;overflow-wrap:anywhere}
 .t1-manager.mwa .mwa-item-meta{justify-content:flex-start;gap:6px;margin-top:0;padding-top:8px;border-top:1px dashed var(--mwa-line);font-size:11.5px}
 .t1-manager.mwa .mwa-items > .mwa-empty{background:transparent}
+
+/* Responsive (owner: "顺便帮我调整reponsive，window 和tablet的").
+   Desktop windows: the inbox is exactly the free height and the card list scrolls inside it (it used to grow
+   with the cards and scroll the whole page at 1366 / 1280).
+   Up to 1279px (small windows, tablet landscape): still two columns, narrower list.
+   Up to 900px (tablet portrait): one column - the list, or the opened announcement / New form full width with
+   a Back arrow (the script toggles .is-detail). */
+.report-content.t1-manager.mwa > .mwa-inbox:not([hidden]){flex:1 1 0;min-height:420px;grid-template-rows:minmax(0,1fr)}
+.t1-manager.mwa .mwa-list:not([hidden]),.t1-manager.mwa .mwa-pane{min-height:0;overflow:hidden}
+.t1-manager.mwa .mwa-back{display:none}
+@media (max-width:1279.98px){
+  .t1-manager.mwa .mwa-inbox:not([hidden]){grid-template-columns:minmax(260px,300px) minmax(0,1fr)}
+  .t1-manager.mwa .mwa-head{padding:12px 16px}
+  .t1-manager.mwa .mwa-body{padding:16px}
+  .t1-manager.mwa .mwa-foot{padding:12px 16px}
+  .t1-manager.mwa .mwa-view-actions .mwa-act span{display:none}
+  .t1-manager.mwa .mwa-view-actions .mwa-act{width:34px;padding:0;justify-content:center}
+}
+@media (max-width:900px){
+  .t1-manager.mwa .mwa-inbox:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  .t1-manager.mwa .mwa-list:not([hidden]){border-right:0}
+  .t1-manager.mwa .mwa-inbox:not(.is-detail) > .mwa-pane{display:none}
+  .t1-manager.mwa .mwa-inbox.is-detail > .mwa-list{display:none!important}
+  .t1-manager.mwa .mwa-back{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;margin-left:-4px;border:1px solid var(--mwa-line2);border-radius:8px;background:var(--mwa-card);color:var(--mwa-ink);font-size:15px;cursor:pointer;box-shadow:none}
+  .t1-manager.mwa .mwa-back:hover{background:var(--mwa-card2)}
+  .t1-manager.mwa .mwa-view-actions .mwa-act span{display:inline}
+  .t1-manager.mwa .mwa-view-actions .mwa-act{width:auto;padding:0 12px}
+}

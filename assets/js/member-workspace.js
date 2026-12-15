@@ -34,6 +34,8 @@
  function when(v){try{return window.BO_FORMAT?.dateTime?BO_FORMAT.dateTime(v):String(v||'');}catch(_){return String(v||'');}}
  function audienceText(row){return row.audience==='SELECTED'?(Number(row.recipientCount)||0)+' selected':'All members';}
  function pill(el,row){el.className='mwa-pill '+(row.audience==='SELECTED'?'is-selected':'is-all');el.replaceChildren();const i=document.createElement('i');i.className='bi '+(row.audience==='SELECTED'?'bi-person-check':'bi-people');const t=document.createElement('span');t.textContent=audienceText(row);el.append(i,t);}
+ /* Tablet portrait (CSS, max-width 900px) shows the list OR the right pane: opening a card / New switches to the pane, Back returns. */
+ function detail(on){root.querySelector('.mwa-inbox')?.classList.toggle('is-detail',!!on);}
  function showCompose(){viewing=null;if(!$('mwaView'))return;$('mwaView').hidden=true;$('mwForm').hidden=false;root.querySelectorAll('.mwa-item').forEach(x=>x.classList.remove('is-on'));}
  function showView(id){const row=sent.get(String(id));if(!row||!$('mwaView'))return showCompose();viewing=String(id);$('mwForm').hidden=true;$('mwaView').hidden=false;setEditing(false);
    $('mwaViewTitle').textContent=row.title||'';$('mwaViewTime').textContent='Sent '+when(row.createdAt);$('mwaViewMessage').textContent=row.message||'';pill($('mwaViewAudience'),row);
@@ -69,14 +71,15 @@
      b.type='button';b.className='mwa-item';b.dataset.boUiSkip='1';b.dataset.id=id;top.className='mwa-item-top';pill(p,row);num.className='mwa-item-id';num.textContent='#'+id;top.append(p,num);
      title.className='mwa-item-title';title.textContent=row.title||'';text.className='mwa-item-text';text.textContent=row.message||'';
      meta.className='mwa-item-meta';clock.className='bi bi-clock';t.textContent=when(row.createdAt);meta.append(clock,t);b.append(top,title,text,meta);
-     b.addEventListener('click',()=>showView(id));$('mwHistory').append(b);historyCursor=row.id;}
+     b.addEventListener('click',()=>{showView(id);detail(true);});$('mwHistory').append(b);historyCursor=row.id;}
    $('mwOlder').hidden=(d.items||[]).length<50;applyFilter();if(viewing)showView(viewing);}
  async function run(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){message(e.message,true);}finally{busy=false;update();}}
  $('mwFind').addEventListener('click',()=>run(()=>loadMembers(true)));$('mwMore').addEventListener('click',()=>run(()=>loadMembers(false)));$('mwClear').addEventListener('click',()=>{chosen.clear();$('mwMembers').querySelectorAll('input').forEach(c=>c.checked=false);update();});
  $('mwSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run(()=>loadMembers(true));}});
  $('mwAudience')?.addEventListener('change',()=>{chosen.clear();$('mwMembers').querySelectorAll('input').forEach(c=>c.checked=false);update();if($('mwAudience').value==='SELECTED')run(()=>loadMembers(true));});$('mwOlder')?.addEventListener('click',()=>run(()=>loadHistory(false)));
  root.querySelectorAll('.mwa-seg [data-aud]').forEach(b=>b.addEventListener('click',()=>{if(busy||$('mwAudience').value===b.dataset.aud)return;$('mwAudience').value=b.dataset.aud;$('mwAudience').dispatchEvent(new Event('change'));}));
- $('mwaNew')?.addEventListener('click',()=>{showCompose();$('mwTitle').focus();});
+ $('mwaNew')?.addEventListener('click',()=>{showCompose();detail(true);$('mwTitle').focus();});
+ root.querySelectorAll('[data-mwa-back]').forEach(b=>b.addEventListener('click',()=>detail(false)));
  $('mwaEdit')?.addEventListener('click',()=>setEditing(true));$('mwaEditCancel')?.addEventListener('click',()=>setEditing(false));
  $('mwaEditTitle')?.addEventListener('input',editCounts);$('mwaEditMessage')?.addEventListener('input',editCounts);
  $('mwaEditSave')?.addEventListener('click',()=>run(saveEdit));$('mwaDelete')?.addEventListener('click',()=>run(removeViewing));$('mwaFilter')?.addEventListener('input',applyFilter);
