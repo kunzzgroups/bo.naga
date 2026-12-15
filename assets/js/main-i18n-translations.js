@@ -7090,6 +7090,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
   "Mark Paid": "标记已付",
+  "Reached": "已达标",
   "No promotion": "无配套",
   "Can withdraw": "可提款",
   "Need": "还差",

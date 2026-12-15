@@ -420,6 +420,7 @@ html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):n
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="turnover"],
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="turnover"],
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="turnover"]{width:112px!important;min-width:112px!important;max-width:112px!important}
+  html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="rollover"]{width:112px!important;min-width:112px!important;max-width:112px!important}
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="status"],
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="status"],
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="status"],
