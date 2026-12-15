@@ -176,3 +176,19 @@ html[data-bo-theme="dark"] .t1-manager.mwa .mwa-item:hover{box-shadow:0 4px 12px
 .t1-manager.mwa .mwa-picker .mwa-chips-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--mwa-line)}
 .t1-manager.mwa .mwa-grow{flex:1 1 auto}
 .t1-manager.mwa .mwa-picker .mwa-more:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin:0;height:32px}
+
+/* "Selected members" side by side (owner: "左边选member，右边填写信息"), from 1500px wide: Send to on top across,
+   then the member picker on the left and Title + Message on the right. Both columns fill the form height -
+   the card grid scrolls inside the left, the message box stretches on the right. Below 1500px the left
+   column would hold only one card per row, so narrower screens keep the stacked layout. "All members" is
+   unchanged. */
+.t1-manager.mwa .mwa-write{min-width:0}
+@media (min-width:1500px){
+  .t1-manager.mwa .mwa-compose .mwa-body:has(> #mwPicker:not([hidden])){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:24px;overflow:hidden}
+  .t1-manager.mwa .mwa-body:has(> #mwPicker:not([hidden])) > .mwa-field:first-child{grid-column:1 / -1}
+  .t1-manager.mwa .mwa-body > #mwPicker:not([hidden]){display:flex;flex-direction:column;min-height:0;margin:0;padding-right:24px;border-right:1px solid var(--mwa-line)}
+  .t1-manager.mwa .mwa-body > #mwPicker:not([hidden]) .mwa-tiles{flex:1 1 auto;max-height:none;min-height:0;align-content:start;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .t1-manager.mwa .mwa-body:has(> #mwPicker:not([hidden])) > .mwa-write{display:flex;flex-direction:column;min-height:0}
+  .t1-manager.mwa .mwa-body:has(> #mwPicker:not([hidden])) > .mwa-write > .mwa-field:last-child{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin-bottom:0}
+  .t1-manager.mwa .mwa-body:has(> #mwPicker:not([hidden])) #mwMessage{flex:1 1 auto;min-height:160px;resize:none}
+}
