@@ -64,8 +64,11 @@
    const item=root.querySelector('.mwa-item[data-id="'+viewing+'"]');const next=item?.nextElementSibling||item?.previousElementSibling;item?.remove();sent.delete(viewing);
    message('Announcement deleted.');applyFilter();if(next&&next.dataset.id)showView(next.dataset.id);else showCompose();}
  async function loadHistory(replace){if(reset)return;if(replace){historyCursor=0;sent.clear();$('mwHistory').replaceChildren();}const d=await api('announcements?before='+historyCursor);
-   for(const row of d.items||[]){const id=String(row.id);sent.set(id,row);const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span'),meta=document.createElement('span'),p=document.createElement('span'),t=document.createElement('span');
-     b.type='button';b.className='mwa-item';b.dataset.boUiSkip='1';b.dataset.id=id;title.className='mwa-item-title';title.textContent=row.title||'';text.className='mwa-item-text';text.textContent=row.message||'';meta.className='mwa-item-meta';pill(p,row);t.textContent=when(row.createdAt);meta.append(p,t);b.append(title,text,meta);
+   for(const row of d.items||[]){const id=String(row.id);sent.set(id,row);/* Card per announcement (owner picked list option D): audience pill + #id, title, two-line preview, sent time. */
+     const b=document.createElement('button'),top=document.createElement('span'),p=document.createElement('span'),num=document.createElement('span'),title=document.createElement('b'),text=document.createElement('span'),meta=document.createElement('span'),clock=document.createElement('i'),t=document.createElement('span');
+     b.type='button';b.className='mwa-item';b.dataset.boUiSkip='1';b.dataset.id=id;top.className='mwa-item-top';pill(p,row);num.className='mwa-item-id';num.textContent='#'+id;top.append(p,num);
+     title.className='mwa-item-title';title.textContent=row.title||'';text.className='mwa-item-text';text.textContent=row.message||'';
+     meta.className='mwa-item-meta';clock.className='bi bi-clock';t.textContent=when(row.createdAt);meta.append(clock,t);b.append(top,title,text,meta);
      b.addEventListener('click',()=>showView(id));$('mwHistory').append(b);historyCursor=row.id;}
    $('mwOlder').hidden=(d.items||[]).length<50;applyFilter();if(viewing)showView(viewing);}
  async function run(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){message(e.message,true);}finally{busy=false;update();}}
