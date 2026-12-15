@@ -76,6 +76,11 @@
       for (var j = 0; j < tables.length; j++) {
         if (tables[j].querySelector('thead th')) { headTable = tables[j]; break; }
       }
+      /* A table that sorts itself is not this file's: User Management's `th.um-sortable` sorts the whole member
+         list in member-management.js. This file is loaded only by report pages, but the SPA keeps it alive after
+         leaving one, so it found the member table and re-ordered each rendered page by its own (stale) state —
+         "descending" showed the right rows in ascending order. A page can also opt out with data-bo-own-sort. */
+      if (headTable && (headTable.querySelector('th.um-sortable') || headTable.closest('[data-bo-own-sort]'))) headTable = null;
       if (headTable) out.push({ head: headTable, card: card });
     }
     return out;
