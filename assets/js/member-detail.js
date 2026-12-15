@@ -114,11 +114,7 @@
       ['Last Deposit', dt(first(member,['lastDepositAt','lastDeposit','last_deposit_at'], ''))]
     ]);
     fillAdminRemark(member);
-    if(bank) bank.innerHTML = infoGrid([
-      ['Bank', first(member,['bank','bankName'], '-')], ['Bank Account', first(member,['bankAccount','bankAccountNumber','bankAccountNo','accountNo'], '-')],
-      ['Account Name', first(member,['bankAccountName','accountName','fullName','name'], '-')], ['Bank Code', first(member,['bankBsb'], '-')],
-      ['Payment ID', first(member,['payId'], '-')], ['Show Bank Code', Number(first(member,['showBankBsb'],1))===1?'Yes':'No'], ['Show Payment ID', Number(first(member,['showPayId'],1))===1?'Yes':'No']
-    ]);
+    renderBankPreview();
   }
   function fillAdminRemark(member){
     const input=document.getElementById('memberAdminRemark'); if(input) input.value=String(first(member,['adminRemark'],'')||'');
@@ -142,6 +138,47 @@
       securityStatus('memberAdminRemarkStatus',json.message||'Remark saved.','success');
     }catch(err){ securityStatus('memberAdminRemarkStatus',err.message||'Save remark failed.','error'); }
   }
+  /* Bank Info (Option B). The preview mirrors the form as typed: what the player would see, with the fields whose
+     "Show to player" switch is off left out. The switches drive the two hidden selects the save reads. */
+  function bankFormSnapshot(){
+    return ['editBankName','editBankAccountName','editBankAccountNumber','editBankBsb','editPayId','editShowBankBsb','editShowPayId']
+      .map(id=>String(document.getElementById(id)?.value||'')).join('\u0001');
+  }
+  let bankSnapshot='';
+  function syncBankSwitches(){
+    document.querySelectorAll('#memberBankForm [data-mdb-show]').forEach(b=>{
+      const on=String(document.getElementById(b.dataset.mdbShow)?.value||'1')==='1';
+      b.classList.toggle('is-on',on); b.setAttribute('aria-checked',on?'true':'false');
+    });
+  }
+  function renderBankPreview(){
+    const box=document.getElementById('walletBankInfo'); if(!box) return;
+    const v=id=>String(document.getElementById(id)?.value||'').trim();
+    const on=id=>String(document.getElementById(id)?.value||'1')==='1';
+    const row=(label,val)=>`<div class="mdb-row"><span>${esc(label)}</span><b>${val?esc(val):'<em>—</em>'}</b></div>`;
+    box.innerHTML=`<div class="mdb-ph-t">My Bank Account</div><div class="mdb-ph-bank"><i class="bi bi-bank2" aria-hidden="true"></i><span>${esc(v('editBankName')||'—')}</span></div>`
+      + row('Account Name',v('editBankAccountName')) + row('Account Number',v('editBankAccountNumber'))
+      + (on('editShowBankBsb')?row('Bank Code',v('editBankBsb')):'') + (on('editShowPayId')?row('Payment ID',v('editPayId')):'');
+  }
+  function refreshBankDirty(){
+    const dirty=bankFormSnapshot()!==bankSnapshot;
+    const btn=document.getElementById('saveBankProfileBtn'); if(btn) btn.disabled=!dirty;
+    const note=document.getElementById('bankProfileDirty'); if(note) note.hidden=!dirty;
+  }
+  function bindBankInfo(){
+    const form=document.getElementById('memberBankForm'); if(!form) return;
+    form.addEventListener('input',()=>{ renderBankPreview(); refreshBankDirty(); });
+    form.addEventListener('click',e=>{
+      const sw=e.target.closest('[data-mdb-show]');
+      if(sw){ const sel=document.getElementById(sw.dataset.mdbShow); if(sel){ sel.value=sel.value==='1'?'0':'1'; } syncBankSwitches(); renderBankPreview(); refreshBankDirty(); return; }
+      const cp=e.target.closest('[data-mdb-copy]');
+      if(cp){
+        const val=String(document.getElementById(cp.dataset.mdbCopy)?.value||'').trim(); if(!val) return;
+        const done=()=>{ const i=cp.querySelector('i'); if(i){ i.className='bi bi-check2'; setTimeout(()=>{ i.className='bi bi-copy'; },1200); } };
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(done,()=>{}); 
+      }
+    });
+  }
   function fillBankEdit(member){
     const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value = v == null ? '' : v; };
     set('editBankName', first(member,['bankName','bank'], ''));
@@ -151,6 +188,8 @@
     set('editPayId', first(member,['payId'], ''));
     set('editShowBankBsb', Number(first(member,['showBankBsb'],1))===1 ? '1' : '0');
     set('editShowPayId', Number(first(member,['showPayId'],1))===1 ? '1' : '0');
+    syncBankSwitches(); renderBankPreview();
+    bankSnapshot=bankFormSnapshot(); refreshBankDirty();
   }
 
   function renderInsightRows(targetId, rows, frequent){
@@ -524,6 +563,7 @@
     document.getElementById('walletAdjustAmount')?.addEventListener('input', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.addEventListener('click', ()=>setWalletTab(btn.dataset.walletTab)));
     document.getElementById('saveBankProfileBtn')?.addEventListener('click', saveBankProfile);
+    bindBankInfo();
     document.getElementById('saveMemberAdminRemarkBtn')?.addEventListener('click', saveMemberAdminRemark);
     document.getElementById('resetMemberPasswordBtn')?.addEventListener('click', resetMemberPassword);
     document.getElementById('resetMemberTransactionPasswordBtn')?.addEventListener('click', resetMemberTransactionPassword);

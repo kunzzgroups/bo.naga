@@ -1591,3 +1591,52 @@ html[data-bo-theme="dark"] .md-page-btn:hover:not(:disabled):not(.is-on){backgro
 html[data-bo-theme="dark"] .md-page-btn.is-on{border-color:#F59E0B;background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);color:#18191C}
 html[data-bo-theme="dark"] .md-page-gap{color:#A8A29E}
 
+
+/* ── Bank Info, owner's Option B (_bank-info-options.html): two-column form + "what the player sees" preview.
+   Markup: member-detail.html [data-wallet-pane="bank"]; script: member-detail.js renderBankPreview / bindBankInfo. */
+html body .mdb-split{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+html body .mdb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+html body .mdb-form .field{min-width:0}
+html body .mdb-lab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;margin-bottom:4px}
+html body .mdb-lab label{margin:0!important}
+html body .mdb-tools{display:inline-flex;align-items:center;gap:4px}
+html body .mdb-copy{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:#78716C;display:inline-grid;place-items:center;cursor:pointer;font-size:13px;padding:0}
+html body .mdb-copy:hover{background:#F5EBDC;color:#18191C}
+html body .mdb-switch{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:0 4px;height:26px;cursor:pointer;font-size:11.5px;font-weight:800;color:#78716C;white-space:nowrap}
+html body .mdb-switch>i{position:relative;width:30px;height:17px;border-radius:99px;background:#D6D3D1;transition:background .15s}
+html body .mdb-switch>i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+html body .mdb-switch.is-on{color:#B45309}
+html body .mdb-switch.is-on>i{background:#F59E0B}
+html body .mdb-switch.is-on>i::after{left:15px}
+html body .mdb-dirty:not([hidden]){display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#B45309;margin-left:auto;margin-right:12px}
+html body #saveBankProfileBtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+html body .mdb-preview{border:1px dashed #DCC9A8;border-radius:14px;padding:14px;background:#F5EBDC}
+html body .mdb-preview h4{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#78716C}
+html body .mdb-phone{background:#FFFFFF;border:1px solid #EADCC8;border-radius:14px;padding:14px 16px;box-shadow:0 8px 22px rgba(24,25,28,.08)}
+html body .mdb-ph-t{font-size:11px;font-weight:700;color:#78716C}
+html body .mdb-ph-bank{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:15px;font-weight:900;color:#18191C;min-width:0}
+html body .mdb-ph-bank i{color:#D97706}
+html body .mdb-ph-bank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .mdb-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #EADCC8;font-size:12.5px}
+html body .mdb-row span{color:#78716C;font-weight:600;white-space:nowrap}
+html body .mdb-row b{color:#18191C;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+html body .mdb-row b em{color:#A8A29E;font-style:normal;font-weight:600}
+html body .mdb-note{margin:9px 2px 0;font-size:11px;font-weight:600;color:#78716C}
+/* Under 1500px the form column fell to 460px at 1366 and "Bank Code" / "Payment ID" wrapped beside their switch:
+   the preview goes under the form instead (two cards side by side, capped at 520px). */
+@media (max-width:1499.98px){ html body .mdb-split{grid-template-columns:minmax(0,1fr)} html body .mdb-preview{max-width:520px} }
+@media (max-width:767.98px){ html body .mdb-grid{grid-template-columns:minmax(0,1fr)} }
+html[data-bo-theme="dark"] body .mdb-copy{color:#A8A29E}
+html[data-bo-theme="dark"] body .mdb-copy:hover{background:rgba(255,255,255,.08);color:#F5F5F4}
+html[data-bo-theme="dark"] body .mdb-switch{color:#A8A29E}
+html[data-bo-theme="dark"] body .mdb-switch>i{background:rgba(255,255,255,.18)}
+html[data-bo-theme="dark"] body .mdb-switch.is-on{color:#FBBF24}
+html[data-bo-theme="dark"] body .mdb-switch.is-on>i{background:#F59E0B}
+html[data-bo-theme="dark"] body .mdb-dirty:not([hidden]){color:#FBBF24}
+html[data-bo-theme="dark"] body .mdb-preview{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.04)}
+html[data-bo-theme="dark"] body .mdb-preview h4,html[data-bo-theme="dark"] body .mdb-ph-t,html[data-bo-theme="dark"] body .mdb-note,html[data-bo-theme="dark"] body .mdb-row span{color:#A8A29E}
+html[data-bo-theme="dark"] body .mdb-phone{background:#2F313C;border-color:rgba(255,255,255,.12);box-shadow:0 8px 22px rgba(0,0,0,.25)}
+html[data-bo-theme="dark"] body .mdb-ph-bank,html[data-bo-theme="dark"] body .mdb-row b{color:#F5F5F4}
+html[data-bo-theme="dark"] body .mdb-ph-bank i{color:#F59E0B}
+html[data-bo-theme="dark"] body .mdb-row{border-top-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] body .mdb-row b em{color:#78716C}
