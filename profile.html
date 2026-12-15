@@ -73,6 +73,15 @@
             </form>
           </div>
 
+          <div class="admin-form-card admin-wide-card mt-3" id="boNotificationSoundSettings">
+            <div class="admin-card-head"><div><h2>Background Notification Sounds</h2><p>Choose separate audio for Deposit, Withdrawal and Live Chat. Saved for this admin and merchant in this browser only.</p></div><div class="admin-card-icon"><i class="bi bi-bell"></i></div></div>
+            <div class="admin-create-form-grid three" data-sound-fields></div>
+            <div class="admin-field mt-3"><label for="boSoundUpload">Custom audio library (MP3 / WAV, max 2 MB, 30 seconds)</label><input class="form-control" id="boSoundUpload" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav"><button class="clean-btn mt-2" type="button" data-sound-upload>Add sound</button></div>
+            <div class="mt-3" data-sound-library></div>
+            <div class="upload-status mb-3" data-sound-status role="status" aria-live="polite">Loading sound settings…</div>
+            <button class="clean-btn primary" type="button" data-sound-save><i class="bi bi-save"></i> Save Sounds</button>
+          </div>
+
           <div class="admin-form-card admin-wide-card admin-password-card mt-3" id="password">
             <div class="admin-card-head">
               <div>
@@ -118,9 +127,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
-<script src="assets/js/livechat-global-notification.js?v=6bb96bce"></script>
+<script src="assets/js/notification-sounds.js?v=20261215-sound-v2"></script>
+<script src="assets/js/livechat-global-notification.js?v=20261215-sound-v2"></script>
   <script src="assets/js/bo-ui-standard.js?v=192b85d4"></script>
-<script src="assets/js/operation-global-notification.js?v=ed9bcecb"></script>
+<script src="assets/js/operation-global-notification.js?v=20261215-sound-v2"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
 <script src="assets/js/main-i18n-translations.js?v=0bf2e897"></script>

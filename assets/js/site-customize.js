@@ -384,6 +384,15 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
 
     const API_CUSTOMIZE_SECTION_URL = (NAGA_API_CONFIG.BASE_URL || 'https://bo.corepayx.com/api') + ((NAGA_API_CONFIG.ENDPOINTS && NAGA_API_CONFIG.ENDPOINTS.CUSTOMIZE_SECTION) || '/customize/section');
 
+    const scopePanel = document.getElementById('layoutScopePanel');
+    const templateSelect = document.getElementById('layoutTemplateSelect');
+    const merchantSelect = document.getElementById('layoutMerchantSelect');
+    const scopeSummary = document.getElementById('layoutScopeSummary');
+    const scopeLocation = document.getElementById('layoutScopeLocation');
+    const scopeStorage = document.getElementById('layoutScopeStorage');
+    const catalog = window.NAGA_LAYOUT_SCOPE;
+    let scopeBrands = [], scopeBrand = null, scopeTemplate = '', scopeReady = !scopePanel, scopePlatform = false, cleanDraft = null;
+    const mainScope = !!scopePanel?.dataset.mainLayoutEditor;
     function brandScopedHeaders(extra) {
         const headers = Object.assign({}, (window.BO_AUTH && BO_AUTH.authHeader ? BO_AUTH.authHeader() : {}), extra || {});
         // Tenant/Brand Owner accounts are permanently scoped to their own brand. Never let a
@@ -395,7 +404,7 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
         const tenantId = Number(user.brandId || user.adminBrandId || 0);
         const activeId = Number((window.BO_BRAND && BO_BRAND.activeId ? BO_BRAND.activeId() : localStorage.getItem('bo_active_brand_id')) || 1) || 1;
         const id = !platform && tenantId > 0 ? tenantId : activeId;
-        headers['X-Brand-Id'] = String(id);
+        headers['X-Brand-Id'] = scopePanel ? (scopeBrand?.id || '') : String(id);
         return headers;
     }
     // Generated from T31 lib/t31-react-settings.ts. Keep BO and React validation identical.
@@ -962,9 +971,9 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
 
         // Custom animation effects are CSS/JS only. HTML stays untouched so this
         // editor cannot accidentally replace any current Naga layout structure.
-        if (htmlPane) htmlPane.style.display = (isCssStyling || isAnimationCustom) ? 'none' : '';
-        if (jsPane) jsPane.style.display = (isCssStyling || isT31Settings) ? 'none' : '';
-        if (cssPane) cssPane.style.display = isT31Settings ? 'none' : '';
+        if(htmlPane){if(isCssStyling||isAnimationCustom)htmlPane.style.setProperty('display','none','important');else htmlPane.style.removeProperty('display');}
+        if(jsPane){if(isCssStyling||isT31Settings)jsPane.style.setProperty('display','none','important');else jsPane.style.removeProperty('display');}
+        if(cssPane){if(isT31Settings)cssPane.style.setProperty('display','none','important');else cssPane.style.removeProperty('display');}
 
         if (codeGrid) {
             codeGrid.style.gridTemplateColumns = (isCssStyling || isT31Settings)
@@ -990,7 +999,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         if (cssLabel && activeSection === 't1-react-global') cssLabel.innerHTML = 'T1 React CSS <small class="text-muted">(React pages only. TitanX7 legacy HTML is unaffected.)</small>';
         if (cssLabel && activeSection !== 't1-react-global') cssLabel.innerHTML = isAnimationCustom
             ? 'Custom Animation CSS <small class="text-muted">(Use the same effect name configured in Animation Effect)</small>'
-            : 'CSS <small class="text-muted">(CSS Styling applies globally to TitanXgaming frontend)</small>';
+            : 'CSS <small class="text-muted">(Applies to the selected merchant and section)</small>';
         if (jsLabel) jsLabel.innerHTML = isAnimationCustom
             ? 'Custom Animation JS <small class="text-muted">(Optional. Avoid per-card timers; use NAGA_ANIMATION_EFFECTS.register)</small>'
             : 'JS';
@@ -1219,8 +1228,67 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     let loadedSectionKey = null;
     let loadedBrandId = null;
     function editorBrandId() { return brandScopedHeaders({})['X-Brand-Id']; }
+    function scopeAllows(key) { return !scopePanel || (scopeReady && catalog?.canEdit(scopeBrand,scopeTemplate,key)); }
+    function scopeQuery(id) { return scopePanel ? '&editorBrandId='+encodeURIComponent(id) : ''; }
+    function assertResponseBrand(res, id) {
+        if (scopePanel && res.headers.get('X-Brand-Id') !== String(id)) throw new Error('Server brand scope mismatch. No editor data accepted.');
+    }
+    function snapshotDraft(){return JSON.stringify([readHtml(),readCss(),readJs()]);}
+    function allowSwitch(){return !sectionSaving&&!mediaBusy&&(!cleanDraft||snapshotDraft()===cleanDraft||window.confirm('Discard unsaved changes for this merchant / section?'));}
+    function option(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}
+    function scopeDescribe(){
+        if(!scopePanel)return;
+        const b=scopeBrand,t=catalog?.byId(scopeTemplate),p=catalog?.placement(scopeTemplate,activeSection);
+        scopeSummary.textContent=b?`${t?.label||'Unverified'} · ${b.name||b.code} · ${b.code||''} · Brand ID ${b.id} · ${b.primaryDomain||'No domain'} · ${Number(b.status)===1?'Active':'Disabled'} | FE root: ${b.frontendRoot||'Not configured'}`:(t?`${t.label} · Reference: ${t.reference||'Use assigned merchant domain'} · Select an assigned merchant.`:'Select a template and an assigned merchant. No files will be saved until the scope is verified.');
+        scopeLocation.textContent=p&&b?`Frontend: ${p[0]} — ${p[1]} | Merchant: ${catalog.publicPage(b,scopeTemplate,activeSection)}${t?.kind==='react'||activeSection==='react-ranking-content'?' | API contract only; verify this deployed React consumer.':''}`:'';
+        if(scopeStorage)scopeStorage.textContent=b&&p?`Storage: customBasePath/${b.id==='1'?'':'brands/'+b.id+'/'}sections/${activeSection}.{html,css,js}`:'';
+    }
+    function refreshScopeControls(){if(!scopePanel)return;templateSelect.disabled=!scopeReady||sectionSaving||mediaBusy;merchantSelect.disabled=!scopeReady||!scopePlatform||sectionSaving||mediaBusy;reloadBtn.disabled=!scopeAllows(activeSection)||sectionSaving||mediaBusy;}
+    function invalidateScope(){++sectionRequestSequence;sectionLoading=false;loadedSectionKey=null;loadedBrandId=null;cleanDraft=null;setEditors({});}
+    function renderScopeSections(){
+        invalidateScope();
+        const keys=scopeBrand?catalog.keys(scopeTemplate):[];
+        sectionBtns.forEach(btn=>{const visible=keys.includes(btn.dataset.section);btn.hidden=!visible;if(visible)btn.style.removeProperty('display');else btn.style.setProperty('display','none','important');btn.classList.remove('active');});
+        const next=Array.from(sectionBtns).find(b=>keys.includes(b.dataset.section));
+        activeSection=next?.dataset.section||'';if(next)next.classList.add('active');updateHeader(next);scopeDescribe();refreshSectionSaveState();refreshMediaManager();
+        if(scopeAllows(activeSection))return loadSection(activeSection);
+        setStatus(scopeBrand?'This template/merchant has no verified editable sections or is disabled.':'Select an assigned merchant first.','error');
+    }
+    function fillMerchants(preferred){
+        merchantSelect.replaceChildren();option(merchantSelect,'','Select merchant');
+        const rows=catalog.matchingBrands(scopeBrands,scopeTemplate);
+        rows.forEach(b=>option(merchantSelect,b.id,`${b.name||b.code} (${b.code||'Brand'}) · ${b.primaryDomain||'No domain'} · #${b.id}${Number(b.status)!==1?' [Disabled]':''}`));
+        scopeBrand=rows.find(b=>b.id===preferred)||(!scopePlatform&&rows.length===1?rows[0]:null);
+        merchantSelect.value=scopeBrand?.id||'';
+    }
+    async function initScope(){
+        if(!scopePanel)return true;
+        saveBtn.disabled=true;reloadBtn.disabled=true;
+        try{
+            if(!catalog||!window.BO_BRAND?.context)throw new Error('Layout scope module unavailable. Reload the page.');
+            const response=await BO_BRAND.context(true),d=response?.data;
+            if(!d||response.status==='error')throw new Error('Authorized brand context unavailable.');
+            const u=window.BO_AUTH?.user?.()||{},role=String(u.roleType||'').toUpperCase();
+            scopePlatform=!!d.master&&['ROOT','MASTER','MAIN'].includes(role);
+            if(mainScope&&!scopePlatform)throw new Error('MAIN / platform layout permission required.');
+            scopeBrands=catalog.normalizeBrands(d.brands);
+            if(!scopePlatform){const pinned=String(d.adminBrandId||d.activeBrandId||'');scopeBrands=scopeBrands.filter(b=>b.id===pinned);}
+            if(!scopeBrands.length)throw new Error('No authorized merchant.');
+            templateSelect.replaceChildren();option(templateSelect,'','Select website template');
+            catalog.templates.filter(t=>scopePlatform||catalog.matchingBrands(scopeBrands,t.id).length).forEach(t=>option(templateSelect,t.id,`${t.label} · ${catalog.matchingBrands(scopeBrands,t.id).length} merchant(s)`));
+            const preferred=scopeBrands.find(b=>b.id===String(d.activeBrandId||''))||(!scopePlatform?scopeBrands[0]:null);
+            // MAIN requires deliberate selection; merchant BO is pinned to its own brand.
+            scopeTemplate=mainScope?'':preferred?.templateIds[0]||'';
+            templateSelect.value=scopeTemplate;fillMerchants(mainScope?'':preferred?.id);
+            scopeReady=true;
+            templateSelect.addEventListener('change',()=>{if(!allowSwitch()){templateSelect.value=scopeTemplate;return;}const old=scopeBrand?.id;scopeTemplate=templateSelect.value;fillMerchants(old);void renderScopeSections();});
+            merchantSelect.addEventListener('change',()=>{if(!allowSwitch()){merchantSelect.value=scopeBrand?.id||'';return;}scopeBrand=catalog.matchingBrands(scopeBrands,scopeTemplate).find(b=>b.id===merchantSelect.value)||null;void renderScopeSections();});
+            await renderScopeSections();return false;
+        }catch(err){scopeReady=false;scopeBrand=null;invalidateScope();refreshSectionSaveState();scopeSummary.textContent=err.message;setStatus(err.message,'error');return false;}
+    }
     function refreshSectionSaveState() {
-        saveBtn.disabled = sectionLoading || sectionSaving || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId() || (activeSection === 't31-react-settings' && String(editorBrandId()) !== '28');
+        refreshScopeControls();
+        saveBtn.disabled = !scopeAllows(activeSection) || sectionLoading || sectionSaving || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId() || (activeSection === 't31-react-settings' && String(editorBrandId()) !== '28');
     }
 
     // T31 visual editor: the JSON editor is the single draft source of truth.
@@ -1488,9 +1556,10 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         if(headers['X-Brand-Id']!=='28'||!headers.Authorization)throw new Error('T31 administrator session required');
         const form=new FormData();form.append('image',file);
         mediaSetStatus('Uploading T31 artwork...');
-        const response=await fetch((NAGA_API_CONFIG.BASE_URL||'').replace(/\/$/,'')+'/customize/t31-artwork/upload',{method:'POST',headers,body:form});
+        const response=await fetch((NAGA_API_CONFIG.BASE_URL||'').replace(/\/$/,'')+'/customize/t31-artwork/upload'+(scopePanel?'?editorBrandId='+encodeURIComponent(editorBrandId()):''),{method:'POST',headers,body:form});
         const result=await response.json().catch(()=>({}));
         if(!response.ok||result.status!=='success')throw new Error(result.message||'Artwork upload failed (HTTP '+response.status+'). Check that the updated Spring Boot API is deployed.');
+        assertResponseBrand(response,'28');
         const url=result.data?.url;
         if(!t31SettingsValidation.safeT31Image(url)||!/^https:\/\//i.test(url)||!/^\/.*\/28\/images\/t31-art-[a-f0-9-]{36}\.(?:png|jpg|webp|gif)$/.test(new URL(url).pathname))throw new Error('Upload returned an unexpected T31 artwork URL');
         return url;
@@ -1548,11 +1617,13 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     mediaReload?.addEventListener('click',refreshMediaManager);
 
     async function loadSection(sectionKey) {
+        if (!scopeAllows(sectionKey)) { setStatus('Choose an active merchant and compatible section first.','error'); return; }
         const sequence = ++sectionRequestSequence;
         const requestedBrand = editorBrandId();
         sectionLoading = true;
         loadedSectionKey = null;
         loadedBrandId = null;
+        cleanDraft = null;
         t31SavedSettings = null;
         t31SaveError = '';
         t31LastSave = null;
@@ -1561,18 +1632,21 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         setStatus('Loading section...', '');
         refreshMediaManager();
         try {
-            const res = await fetch(API_CUSTOMIZE_SECTION_URL + '?key=' + encodeURIComponent(sectionKey) + '&v=' + Date.now(), {
+            const res = await fetch(API_CUSTOMIZE_SECTION_URL + '?key=' + encodeURIComponent(sectionKey) + '&v=' + Date.now() + scopeQuery(requestedBrand), {
                 cache: 'no-store',
                 headers: brandScopedHeaders({ 'Accept': 'application/json' })
             });
             const json = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(json.message || 'Load failed');
+            assertResponseBrand(res, requestedBrand);
             if (sequence !== sectionRequestSequence || activeSection !== sectionKey || editorBrandId() !== requestedBrand) return;
             if (!json || json.status !== 'success' || !json.data || json.data.key !== sectionKey) throw new Error('Unexpected section response; previous editor content preserved.');
             const sectionData = withSectionDefaults(sectionKey, json.data);
             setEditors(sectionData);
             loadedSectionKey = sectionKey;
             loadedBrandId = requestedBrand;
+            cleanDraft = snapshotDraft();
+            if(scopeStorage && json.data.htmlUrl){scopeDescribe();scopeStorage.textContent+=' | Public section: '+json.data.htmlUrl;}
             if (sectionKey === 't31-react-settings') {
                 if(String(requestedBrand)==='28')t31SetSaved(sectionData.html);
                 mediaSetStatus('');textSetStatus('');
@@ -1600,7 +1674,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     }
 
     async function saveSection() {
-        if (sectionSaving || sectionLoading || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId()) {
+        if (!scopeAllows(activeSection) || sectionSaving || sectionLoading || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId()) {
             setStatus('Section is not fully loaded for this brand. Reload before saving.', 'error');
             return;
         }
@@ -1642,18 +1716,19 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         }
 
         payload.append('key', savingKey);
-        payload.append('html', safeHtml);
-        if (savingKey !== 't31-react-settings') {
-            payload.append('css', safeCss);
-            payload.append('js', jsValue);
-        }
+        const cssOnly = savingKey === 'home' || savingKey === 't1-react-global';
+        if (!cssOnly && savingKey !== 'animation-custom-effects') payload.append('html', safeHtml);
+        if (savingKey !== 't31-react-settings') payload.append('css', safeCss);
+        if (!cssOnly && savingKey !== 't31-react-settings') payload.append('js', jsValue);
 
+        const submittedDraft = snapshotDraft();
+        refreshScopeControls();
         saveBtn.disabled = true;
         saveBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Saving...';
         setStatus('Saving section files...', '');
 
         try {
-            const res = await fetch(API_CUSTOMIZE_SECTION_URL, {
+            const res = await fetch(API_CUSTOMIZE_SECTION_URL + (scopePanel?'?editorBrandId='+encodeURIComponent(savingBrand):''), {
                 method: 'POST',
                 // Do not set Content-Type manually; the browser must add the multipart boundary.
                 headers: Object.assign(brandScopedHeaders({ 'Accept': 'application/json' }), { 'X-Brand-Id': savingBrand }),
@@ -1661,6 +1736,8 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             });
             const json = await res.json().catch(() => ({}));
             if (!res.ok || json.status !== 'success') throw new Error(json.message || 'Save failed');
+            assertResponseBrand(res, savingBrand);
+            if(json.data?.key!==savingKey)throw new Error('Unexpected saved section key; reload to verify.');
             if (activeSection !== savingKey || editorBrandId() !== savingBrand) return;
             if(savingKey==='t31-react-settings'){
                 if(savingSequence!==sectionRequestSequence||loadedSectionKey!==savingKey||loadedBrandId!==savingBrand)return;
@@ -1675,7 +1752,8 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
                 if(mediaGroup?.value==='pending'&&t31LastSave?.images.size){mediaGroup.value='updated';mediaPage=0;}
                 mediaSetStatus('Stored configuration returned by API. Check pending changes before leaving.');textSetStatus('Saved.');
             }
-            setStatus(activeSection === 't31-react-settings' ? 'T31 settings saved. Refresh T31. No other brands changed.' : activeSection === 't1-react-global' ? 'Saved for T1 React only. The existing TitanX7 HTML frontend is not affected.' : activeSection === 'home' ? 'Saved. This CSS now overrides the TitanXgaming frontend after refresh.' : activeSection === 'animation-custom-effects' ? 'Saved. Custom animation CSS/JS will be loaded by the managed animation engine after frontend refresh. No server file editing is needed.' : 'Saved. Section content now applies to the TitanXgaming frontend after refresh.', 'success');
+            cleanDraft = submittedDraft;
+            setStatus(activeSection === 't31-react-settings' ? 'T31 settings saved. Refresh T31. No other brands changed.' : activeSection === 't1-react-global' ? 'Saved for T1 React only. The existing TitanX7 HTML frontend is not affected.' : activeSection === 'home' ? 'Saved. CSS applies to the selected legacy merchant after refresh.' : activeSection === 'animation-custom-effects' ? 'Saved. Custom animation CSS/JS will be loaded by the managed animation engine after frontend refresh. No server file editing is needed.' : 'Saved for selected merchant '+savingBrand+'. Refresh its frontend to verify display.', 'success');
         } catch (err) {
             if(savingKey==='t31-react-settings'&&savingSequence===sectionRequestSequence&&activeSection===savingKey&&editorBrandId()===savingBrand)t31SaveError=err.message||'Save failed. Draft retained.';
             setStatus(err.message || 'Save failed. Please check Spring Boot API.', 'error');
@@ -1700,11 +1778,13 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
 
     sectionBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
+            if (!scopeAllows(btn.dataset.section) || !allowSwitch()) return;
             sectionBtns.forEach((item) => item.classList.remove('active'));
             btn.classList.add('active');
             activeSection = btn.dataset.section;
             refreshSectionSaveState();
             updateHeader(btn);
+            scopeDescribe();
             loadSection(activeSection).catch(() => {});
         });
     });
@@ -1717,8 +1797,9 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         setStatus('Example loaded locally. Review it before saving.', 'success');
         refreshMediaManager();
     });
-    reloadBtn?.addEventListener('click', () => loadSection(activeSection));
+    reloadBtn?.addEventListener('click', () => {if(allowSwitch())loadSection(activeSection);});
     saveBtn.addEventListener('click', saveSection);
+    if(scopePanel){sectionBtns.forEach(b=>{b.hidden=true;b.style.setProperty('display','none','important');});saveBtn.disabled=true;reloadBtn.disabled=true;}
     updateHeader(document.querySelector('.layout-section-item.active'));
 
     (async function bootLayoutEditors() {
@@ -1741,7 +1822,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             window.__layoutCm6Error = String(err && err.message ? err.message : err);
             [htmlEditor, cssEditor, jsEditor].forEach(bindLineNumbers);
         }
-        loadSection(activeSection);
+        if(await initScope())loadSection(activeSection);
     })();
 })();
 })();

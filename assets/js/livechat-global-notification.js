@@ -4,7 +4,6 @@
   if (window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__) return;
   window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__ = true;
 
-  var SOUND_URL = 'assets/audio/livechat_sound.mp3';
   var REMINDER_INTERVAL_MS = 8000;
   var REMINDER_LOCK_MS = 6500;
   var audio = null;
@@ -18,6 +17,7 @@
   var unsubscribe = null;
   var reminderTimer = null;
   var originalTitle = document.title;
+  var adminId = String(window.BO_AUTH?.user?.()?.id || window.BO_AUTH?.user?.()?.adminId || '');
   var activeBrandId = Number(localStorage.getItem('bo_active_brand_id') || 1) || 1;
   var activeBrandDomains = [];
 
@@ -71,6 +71,7 @@
 
   function hasLivechatPermission(){
     try{
+      if(!window.BO_AUTH?.token?.()||!adminId||String(BO_AUTH.user()?.id||BO_AUTH.user()?.adminId||'')!==adminId||Number(localStorage.getItem('bo_active_brand_id')||1)!==activeBrandId)return false;
       var user = window.BO_AUTH && typeof window.BO_AUTH.user === 'function' ? window.BO_AUTH.user() : {};
       var menus = window.BO_AUTH && typeof window.BO_AUTH.allowedMenus === 'function'
         ? window.BO_AUTH.allowedMenus(user)
@@ -258,13 +259,13 @@
   }
 
   function getAudio(){
-    if (!audio){
-      audio = new Audio(SOUND_URL);
-      audio.preload = 'auto';
-      audio.load();
-    }
+    var source=window.BO_NOTIFICATION_SOUNDS ? BO_NOTIFICATION_SOUNDS.source('livechat') : null;
+    if(audio&&audio.source!==source){stopCurrentSound();audio=null;audioUnlocked=false;}
+    if(!source)return null;
+    if(!audio){audio=new Audio(source);audio.source=source;audio.preload='auto';}
     return audio;
   }
+  document.addEventListener('bo:notification-sounds-changed',function(){stopCurrentSound();audio=null;audioUnlocked=false;});
 
   function installSoundUnlock(){
     var unlock = function(){ unlockSound(); };
@@ -283,23 +284,7 @@
   }
 
   function unlockSound(){
-    if (audioUnlocked) return;
-    try{
-      var player = getAudio();
-      player.muted = true;
-      player.currentTime = 0;
-      var played = player.play();
-      if (played && typeof played.then === 'function'){
-        played.then(function(){
-          player.pause();
-          player.currentTime = 0;
-          player.muted = false;
-          audioUnlocked = true;
-          if (queuedSound && currentUnreadTotal > 0){ queuedSound = false; playSound(); }
-          else if (currentUnreadTotal <= 0) queuedSound = false;
-        }).catch(function(){ player.muted = false; });
-      }
-    }catch(e){}
+    if(!audioUnlocked&&hasLivechatPermission()&&currentUnreadTotal>0)playSound();
   }
 
   function stopCurrentSound(){
@@ -319,6 +304,8 @@
     if (currentUnreadTotal <= 0) return;
     try{
       var player = getAudio();
+      if(!player)return;
+      if(!player.paused&&!player.ended)return;
       player.muted = false;
       player.pause();
       player.currentTime = 0;

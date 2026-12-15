@@ -42,7 +42,6 @@
   let unsubscribeTemplates = null;
   let activeBrandId = Number(localStorage.getItem('bo_active_brand_id') || 1) || 1;
   let activeBrandDomains = [];
-  const LIVECHAT_NOTIFICATION_SOUND_URL = 'assets/audio/livechat_sound.mp3';
   let notificationAudio = null;
   let notificationAudioUnlocked = false;
   let notificationSoundQueued = false;
@@ -935,18 +934,17 @@
   }
 
   function getNotificationAudio(){
-    if(!notificationAudio){
-      notificationAudio = new Audio(LIVECHAT_NOTIFICATION_SOUND_URL);
-      notificationAudio.preload = 'auto';
-      notificationAudio.volume = 1;
-      notificationAudio.load();
-    }
+    const source=window.BO_NOTIFICATION_SOUNDS?.source('livechat');
+    if(notificationAudio&&notificationAudio.source!==source){notificationAudio.pause();notificationAudio=null;}
+    if(!source)return null;
+    if(!notificationAudio){notificationAudio=new Audio(source);notificationAudio.source=source;notificationAudio.preload='auto';}
     return notificationAudio;
   }
 
   function unlockNotificationSound(){
     try{
       const audio = getNotificationAudio();
+      if(!audio)return;
       const previousMuted = audio.muted;
       audio.muted = true;
       const started = audio.play();
@@ -970,6 +968,7 @@
   function playIncomingMessageSound(){
     try{
       const audio = getNotificationAudio();
+      if(!audio)return;
       audio.pause();
       audio.currentTime = 0;
       audio.muted = false;

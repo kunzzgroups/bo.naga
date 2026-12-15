@@ -4,9 +4,10 @@
   if (window.__BO_OPERATION_GLOBAL_NOTIFICATION__) return;
   window.__BO_OPERATION_GLOBAL_NOTIFICATION__ = true;
 
-  // Deposit and withdraw intentionally reuse the existing Live Chat MP3.
-  var WALLET_REQUEST_SOUND_URL = 'assets/audio/livechat_sound.mp3';
+  // Each wallet event uses the current admin/merchant sound preference.
+  var KINDS = ['deposit','withdraw'];
   var POLL_INTERVAL_MS = 1000;
+  var ADMIN_ID = String(window.BO_AUTH?.user?.()?.id || window.BO_AUTH?.user?.()?.adminId || '');
   var BRAND_ID = Number(localStorage.getItem('bo_active_brand_id') || 1) || 1;
   var LEADER_KEY = 'bo_operation_notification_leader_v1_b' + BRAND_ID;
   var LEADER_TTL_MS = 3500;
@@ -14,14 +15,16 @@
   var wakeWorker = null;
   var REPEAT_INTERVAL_MS = 5000;
   var LOGIN_MARKER_KEY = 'bo_operation_login_marker';
-  var STATE_KEY = 'bo_operation_notification_state_v4_b' + BRAND_ID;
-  var PENDING_KEY = 'bo_operation_notification_pending_v4_b' + BRAND_ID;
-  var SESSION_KEY = 'bo_operation_notification_session_v4_b' + BRAND_ID;
-  var PLAY_LOCK_KEY = 'bo_operation_notification_play_lock_v3_b' + BRAND_ID;
+  var STATE_KEY = 'bo_operation_notification_state_v5_b' + BRAND_ID;
+  var PENDING_KEY = 'bo_operation_notification_pending_v5_b' + BRAND_ID;
+  var SESSION_KEY = 'bo_operation_notification_session_v5_b' + BRAND_ID;
+  var PLAY_LOCK_KEY = 'bo_operation_notification_play_lock_v5_b' + BRAND_ID;
 
   var audioMap = {};
-  var unlocked = false;
   var queued = [];
+  var lastPlayed = '';
+  var lastPlayAt = {};
+  var playing = false;
   var pollTimer = null;
   var repeatTimer = null;
   var busy = false;
@@ -31,16 +34,17 @@
 
   // Respect the same database-driven menu assignments used by BO_AUTH.
   // A global header script must never grant notification audio by itself.
-  function mayNotifyWallet(){
-    if (!window.BO_AUTH || !BO_AUTH.token()) return false;
+  function mayNotify(kind){
+    if (!window.BO_AUTH || !BO_AUTH.token() || !ADMIN_ID || String(BO_AUTH.user()?.id||BO_AUTH.user()?.adminId||'')!==ADMIN_ID || Number(localStorage.getItem('bo_active_brand_id') || 1) !== BRAND_ID) return false;
     var user = BO_AUTH.user && BO_AUTH.user();
     var menus = BO_AUTH.allowedMenus && BO_AUTH.allowedMenus(user);
     if (!Array.isArray(menus)) return false;
     return menus.some(function(menu){
       var url = String(menu.url || '').split(/[?#]/)[0].split('/').pop().toLowerCase();
-      return url === 'member-deposit.html' || url === 'member-withdraw.html';
+      return url === (kind === 'deposit' ? 'member-deposit.html' : 'member-withdraw.html');
     });
   }
+  function mayNotifyWallet(){ return KINDS.some(mayNotify); }
   function enforceWalletPermission(){
     if (mayNotifyWallet()) return true;
     stopAudio('wallet');
@@ -68,6 +72,7 @@
       }
     } catch(e){}
     window.addEventListener('beforeunload', function(){
+      stopAudio('wallet');
       if (pollTimer) clearInterval(pollTimer);
       if (wakeWorker) { try { wakeWorker.terminate(); } catch(e){} wakeWorker = null; }
       if (repeatTimer) clearInterval(repeatTimer);
@@ -164,15 +169,15 @@
   }
 
   function getPending(){
-    var p = readJson(PENDING_KEY, {wallet:false});
-    return {wallet:!!p.wallet};
+    var p = readJson(PENDING_KEY, {});
+    return {deposit:!!p.deposit,withdraw:!!p.withdraw};
   }
 
   function setPending(kind, value){
     var p = getPending();
     p[kind] = !!value;
     writeJson(PENDING_KEY, p);
-    if (!value) removeQueued(kind);
+    if (!value){removeQueued(kind);delete lastPlayAt[kind];}
   }
 
   function isNewLoginSession(){
@@ -189,33 +194,15 @@
     busy = true;
     try{
       var next = await getCounts();
+      if(!enforceWalletPermission())return;
       var prev = readJson(STATE_KEY, {});
       var newLogin = isNewLoginSession();
 
-      if (newLogin){
-        // Existing real pending wallet requests may alert after the admin has interacted with the BO.
-        setPending('wallet', next.deposit > 0 || next.withdraw > 0);
-        markSessionInitialized();
-      } else if (!initial) {
-        if (prev.date !== next.date){
-          prev.members = 0;
-          prev.date = next.date;
-        }
-        // Detect a newly-created request by ID as well as by total count. This avoids missing
-        // a new request when another request is approved/rejected between two polling cycles.
-        var newWalletRequest = hasNewRequestIds(next.depositIds, prev.depositIds) ||
-          hasNewRequestIds(next.withdrawIds, prev.withdrawIds) ||
-          next.deposit > Number(prev.deposit || 0) ||
-          next.withdraw > Number(prev.withdraw || 0);
-        if (newWalletRequest) setPending('wallet', true);
-      }
-
-      // Notification state must follow the REAL pending queue. Once every deposit/withdraw
-      // has been approved/rejected, immediately stop the repeating sound and clear stale state.
-      if (next.deposit <= 0 && next.withdraw <= 0){
-        setPending('wallet', false);
-        stopAudio('wallet');
-      }
+      KINDS.forEach(function(kind){
+        if (!mayNotify(kind) || next[kind] <= 0){ setPending(kind,false); stopAudio(kind); return; }
+        if (newLogin || (!initial && (hasNewRequestIds(next[kind+'Ids'],prev[kind+'Ids']) || next[kind]>Number(prev[kind]||0)))) setPending(kind,true);
+      });
+      if(newLogin) markSessionInitialized();
 
       writeJson(STATE_KEY, next);
       broadcastRefresh(next);
@@ -244,9 +231,10 @@
       if (!link) return;
       var kind = link.getAttribute('data-operation-notification-ack');
       if (kind === 'wallet') {
-        setPending('wallet', false);
-        stopAudio('wallet');
+        var href=String(link.getAttribute('href')||'');
+        kind=href.indexOf('member-deposit.html')>=0?'deposit':href.indexOf('member-withdraw.html')>=0?'withdraw':'';
       }
+      if (KINDS.indexOf(kind)>=0){setPending(kind,false);stopAudio(kind);}
     }, true);
   }
 
@@ -256,18 +244,17 @@
     // broadcast to every open tab, but background tabs must never replay the sound.
     if (!isLeader()) { stopAudio('wallet'); return; }
     var pending = getPending();
-    // Deposit/withdraw continues repeating until either wallet header icon is opened.
-    if (pending.wallet) queueSound('wallet');
+    KINDS.slice().sort(function(a,b){return a===lastPlayed?1:b===lastPlayed?-1:0;}).forEach(function(kind){if(pending[kind]&&mayNotify(kind))queueSound(kind);else stopAudio(kind);});
   }
 
   function getAudio(kind){
-    if (!audioMap[kind]){
-      audioMap[kind] = new Audio(WALLET_REQUEST_SOUND_URL);
-      audioMap[kind].preload = 'auto';
-      audioMap[kind].load();
-    }
+    var source=window.BO_NOTIFICATION_SOUNDS ? BO_NOTIFICATION_SOUNDS.source(kind) : null;
+    if(audioMap[kind]&&audioMap[kind].source!==source){stopAudio(kind);delete audioMap[kind];}
+    if(!source)return null;
+    if(!audioMap[kind]){var player=new Audio(source);player.preload='auto';player.source=source;audioMap[kind]=player;}
     return audioMap[kind];
   }
+  document.addEventListener('bo:notification-sounds-changed',function(){stopAudio('wallet');audioMap={};lastPlayAt={};});
 
   function installUnlock(){
     var unlock = function(){ unlockAudio(); };
@@ -292,14 +279,7 @@
 
   function unlockAudio(){
     if (!enforceWalletPermission()) return;
-    if (unlocked) return;
-    var sounds = [getAudio('wallet')];
-    Promise.all(sounds.map(function(player){
-      player.muted = true;
-      player.currentTime = 0;
-      var p = player.play();
-      return p && p.then ? p.then(function(){ player.pause(); player.currentTime = 0; player.muted = false; }).catch(function(){ player.muted = false; }) : Promise.resolve();
-    })).then(function(){ unlocked = true; flushQueue(); });
+    repeatPendingSounds();
   }
 
   function removeQueued(kind){
@@ -307,6 +287,7 @@
   }
 
   function stopAudio(kind){
+    if(kind==='wallet'){KINDS.forEach(stopAudio);return;}
     removeQueued(kind);
     var player = audioMap[kind];
     if (player){
@@ -315,8 +296,9 @@
   }
 
   function queueSound(kind){
+    if (!mayNotify(kind) || Date.now()-Number(lastPlayAt[kind]||0)<REPEAT_INTERVAL_MS || !getAudio(kind)) return;
     if (queued.indexOf(kind) === -1) queued.push(kind);
-    if (unlocked && isLeader()) flushQueue();
+    if (isLeader()) flushQueue();
   }
 
   function claimPlay(kind){
@@ -341,11 +323,14 @@
   }
 
   function flushQueue(){
-    if (!queued.length || !unlocked || !isLeader()) return;
+    if (!queued.length || !isLeader() || playing) return;
+    if(KINDS.some(function(k){var a=audioMap[k];return a&&!a.paused&&!a.ended;}))return;
     var kind = queued.shift();
-    if (!getPending()[kind]) return flushQueue();
+    if (!getPending()[kind]||!mayNotify(kind)||Date.now()-Number(lastPlayAt[kind]||0)<REPEAT_INTERVAL_MS) return flushQueue();
     if (!isLeader() || !claimPlay(kind)) return;
+    playing=true;
     play(kind).then(function(played){
+      playing=false;if(played){lastPlayed=kind;lastPlayAt[kind]=Date.now();}
       // Do not let a background tab that Chrome blocked from autoplay silence all other BO tabs.
       if (!played) releasePlayLock(kind);
       if (queued.length) setTimeout(flushQueue, 350);
@@ -357,13 +342,13 @@
     return new Promise(function(resolve){
       try{
         var player = getAudio(kind);
-        if (!isLeader() || !getPending()[kind]) { resolve(false); return; }
+        if (!player || !isLeader() || !getPending()[kind] || !mayNotify(kind)) { resolve(false); return; }
         // Do not restart an audible notification while its previous playback is active.
         if (!player.paused && !player.ended) { resolve(true); return; }
         player.currentTime = 0;
         player.muted = false;
         var p = player.play();
-        if (p && p.then) p.then(function(){ unlocked = true; resolve(true); }).catch(function(){ resolve(false); });
+        if (p && p.then) p.then(function(){ if(!mayNotify(kind)||!getPending()[kind]||!isLeader()){stopAudio(kind);resolve(false);return;} resolve(true); }).catch(function(){ resolve(false); });
         else resolve(true);
       }catch(e){ resolve(false); }
     });
