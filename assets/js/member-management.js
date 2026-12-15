@@ -10,6 +10,10 @@
   window.__boMmUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
 
   let allMembers = [];
+  /* Turnover column = withdrawal progress (owner's Option C): the member's promotion claims from Promotion Log's
+     endpoint, keyed by member id. Loaded beside the member list, never cached, and an empty map if it fails (the
+     column then reads "No promotion"). */
+  let memberClaims = new Map();
   let selectedWalletMember = null;
   let selectedWalletBalance = 0;
   let walletBankOptions = [];
@@ -606,6 +610,52 @@
      for admins allowed to use it. Active/Inactive is the status pill itself (memberStatusCell); Delete is the
      toolbar's bulk button. Same data-* hooks as before, so the click handlers are unchanged. data-bo-ui-skip keeps
      bo-ui-standard.js from repainting the buttons by their text. */
+  /* Withdrawal progress of one member. Both Turnover and Rollover must be reached, so a claim's progress is the
+     slower of the two, and with several promotions running the slowest claim is shown (+N for the others).
+     Needed = the larger remaining amount of that claim. No running claim but the latest claim COMPLETED reads
+     "Can withdraw"; nothing (or only forfeited claims) reads "No promotion". */
+  function turnoverProgress(m){
+    const id=String(first(m,['id','memberId','userId'],''));
+    const claims=memberClaims.get(id)||[];
+    const pct=(c,r)=>{const req=num(r);return req>0?Math.min(100,num(c)/req*100):100;};
+    const active=claims.filter(c=>String(c.status||'').toUpperCase()==='ACTIVE').map(c=>{
+      const t=pct(c.currentTurnover,c.requiredTurnover), r=pct(c.currentRollover,c.requiredRollover);
+      return {c, p:Math.min(t,r), left:Math.max(0,num(c.requiredTurnover)-num(c.currentTurnover),num(c.requiredRollover)-num(c.currentRollover))};
+    }).sort((a,b)=>a.p-b.p);
+    const name=c=>String(c.promotionName||(c.promotionId?'Promotion #'+c.promotionId:'')||'');
+    if(active.length && active[0].p<100){
+      const w=active[0];
+      return {state:'run', p:w.p, left:w.left, promo:name(w.c), more:active.filter(x=>x.p<100).length-1};
+    }
+    const latest=claims.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
+    if(active.length || (latest && String(latest.status||'').toUpperCase()==='COMPLETED')){
+      return {state:'done', p:100, left:0, promo:name(active.length?active[0].c:latest), more:0};
+    }
+    return {state:'none', p:-1, left:0, promo:'', more:0};
+  }
+  function turnoverProgressCell(m){
+    const g=turnoverProgress(m);
+    if(g.state==='none') return `<div class="um-tp" title="${esc(mmTr('No promotion'))}"><span class="um-tp-ring is-none"><b>—</b></span><div class="um-tp-txt"><small>${esc(mmTr('No promotion'))}</small></div></div>`;
+    if(g.state==='done') return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring is-done"><i class="bi bi-check-lg" aria-hidden="true"></i></span><div class="um-tp-txt"><b class="is-ok">${esc(mmTr('Can withdraw'))}</b><small>${esc(g.promo)}</small></div></div>`;
+    const p=Math.floor(g.p);
+    return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring" style="--p:${g.p.toFixed(1)}" role="img" aria-label="${p}%"><b>${p}%</b></span><div class="um-tp-txt"><b class="is-left"><span>${esc(mmTr('Need'))}</span> ${money(g.left)}</b><small>${esc(g.promo)}${g.more>0?` <span class="um-tp-more">+${g.more}</span>`:''}</small></div></div>`;
+  }
+  function turnoverProgressText(m){
+    const g=turnoverProgress(m);
+    if(g.state==='none') return 'No promotion';
+    if(g.state==='done') return 'Can withdraw'+(g.promo?' · '+g.promo:'');
+    return 'Need '+money(g.left)+' ('+Math.floor(g.p)+'%)'+(g.promo?' · '+g.promo:'');
+  }
+  async function loadMemberClaims(){
+    try{
+      const j=await api(API_CONFIG.BASE_URL+'/admin/promotion/debug/claims?',{headers:{...BO_AUTH.authHeader()}});
+      const rows=Array.isArray(j.data)?j.data:(j.data&&Array.isArray(j.data.content)?j.data.content:[]);
+      const map=new Map();
+      rows.forEach(r=>{const k=String(r.memberId==null?'':r.memberId); if(!k) return; if(!map.has(k)) map.set(k,[]); map.get(k).push(r);});
+      memberClaims=map;
+    }catch(err){ console.warn('Promotion claims for the Turnover column skipped:', err.message||err); }
+  }
+
   function memberActionSeg(id, locked, inactive){
     /* short = the word shown in the pill (owner's Option A: every action labelled); label = tooltip + accessible name. */
     const btn=(cls,attrs,icon,label,short)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(short||label))}</span></button>`;
@@ -777,7 +827,7 @@
     if(key==='name') return memberDisplayName(m).text.toLocaleLowerCase();
     if(key==='mobile') return String(first(m,['mobile','phone','mobileNo'],'')).toLocaleLowerCase();
     if(key==='mainWallet') return num(first(m,['mainWalletBalance','mainBalance','balance'],0));
-    if(key==='turnover') return num(first(m,MONEY_KEYS.turnover,0));
+    if(key==='turnover'){ const g=turnoverProgress(m); return g.state==='none'?-1:g.p; }
     if(key==='status') return memberStatus(m).toLocaleLowerCase();
     if(key==='webStatus') return m && m.online===true ? 1 : 0;
     if(key==='vipLevel') return num(first(m,['vipLevel'],0));
@@ -916,7 +966,7 @@
       if(key==='referrer') return first(m,['referrerName','referrerFullName','referrerUsername','agentName','referrer'], '-');
       if(key==='topReferrer') return first(m,['topReferrer','topAgent','upline'], '-');
       if(key==='mainWallet') return money(first(m,['mainWalletBalance','mainBalance','balance'],0));
-      if(key==='turnover') return money(first(m,MONEY_KEYS.turnover,0));
+      if(key==='turnover') return turnoverProgressText(m);
       if(key==='deposit') return money(first(m,MONEY_KEYS.deposit,0));
       if(key==='withdraw') return money(first(m,MONEY_KEYS.withdraw,0));
       if(key==='winLoss') return money(first(m,MONEY_KEYS.winLoss,0));
@@ -976,7 +1026,7 @@
         ${cell('name', memberNameCell(m), 'member-name-cell')}
         ${cell('mobile', esc(first(m,['mobile','phone','mobileNo'], '-')))}
         ${cell('mainWallet', money(first(m,['mainWalletBalance','mainBalance','balance'],0)), 'money-strong')}
-        ${cell('turnover', (n=>n?money(n):'<span class="um-zero">0.00</span>')(num(first(m,MONEY_KEYS.turnover,0))), 'money-strong um-turnover')}
+        ${cell('turnover', turnoverProgressCell(m), 'um-turnover')}
         ${cell('status', memberStatusCell(m, id))}
         ${cell('webStatus', webStatusCell(m), 'member-web-status-cell')}
         ${cell('vipLevel', esc(first(m,['vipLevelName'], 'VIP '+first(m,['vipLevel'],0))))}
@@ -1013,7 +1063,7 @@
           <div class="member-grid">
             <span>Bank</span><b>${esc(first(m,['bank','bankName'], '-'))}</b>
             <span>Main Wallet</span><b>${money(first(m,['mainWalletBalance','mainBalance','balance'],0))}</b>
-            <span>Turnover</span><b>${money(first(m,MONEY_KEYS.turnover,0))}</b>
+            <span>Turnover</span><b>${esc(turnoverProgressText(m))}</b>
             <span>Deposit</span><b>${money(first(m,MONEY_KEYS.deposit,0))}</b>
             <span>Withdraw</span><b>${money(first(m,MONEY_KEYS.withdraw,0))}</b>
             <span>Win/Loss</span><b>${money(first(m,MONEY_KEYS.winLoss,0))}</b>
@@ -1180,6 +1230,8 @@
     // The wallet summary does not depend on the member list, so ask for both at once instead of one
     // after the other (the member list alone takes ~3 s on live). loadWalletSummaryMap never rejects.
     const walletMapPromise = loadWalletSummaryMap();
+    /* Claims paint the Turnover column when they land; the member list does not wait for them. */
+    loadMemberClaims().then(()=>{ if(allMembers.length) applySearch(false); });
     try{
       const res = await api(BO_AUTH.memberListUrl(),{headers:{...BO_AUTH.authHeader()}});
       const members = Array.isArray(res.data) ? res.data : (res.data && Array.isArray(res.data.content) ? res.data.content : []);

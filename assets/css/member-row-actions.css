@@ -155,20 +155,20 @@ html body.user-management-page .user-main-table:has(.um-act-btn.is-delete){--um-
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="remark"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="remark"]{width:8.016%!important;min-width:0!important;max-width:none!important}
 }
 
-/* Turnover column (total bet, the member list's totalBet) right of Main Wallet, owner: "我要在main wallet 右边添加一个Turnover".
-   The eleven data columns are re-shared: Turnover takes 9%, the others keep their proportions of the remaining 91%. */
+/* Turnover column right of Main Wallet (owner: "我要在main wallet 右边添加一个Turnover"), now the withdrawal-progress ring
+   (Option C). The eleven data columns are re-shared: Turnover takes 13%, the others keep their proportions of the rest. */
 @media (min-width:1470px){
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="registerDate"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="registerDate"]{width:9.118%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="name"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="name"]{width:11.854%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mobile"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mobile"]{width:10.577%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mainWallet"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mainWallet"]{width:9.483%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="turnover"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="turnover"]{width:9.0%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="status"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="status"]{width:8.024%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="webStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="webStatus"]{width:8.753%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="vipLevel"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="vipLevel"]{width:8.024%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="lastLogin"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="lastLogin"]{width:8.753%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="kycStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="kycStatus"]{width:9.118%!important;min-width:0!important;max-width:none!important}
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="remark"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="remark"]{width:7.295%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="registerDate"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="registerDate"]{width:8.717%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="name"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="name"]{width:11.333%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mobile"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mobile"]{width:10.112%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="mainWallet"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="mainWallet"]{width:9.066%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="turnover"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="turnover"]{width:13.0%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="status"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="status"]{width:7.672%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="webStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="webStatus"]{width:8.369%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="vipLevel"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="vipLevel"]{width:7.672%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="lastLogin"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="lastLogin"]{width:8.369%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="kycStatus"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="kycStatus"]{width:8.717%!important;min-width:0!important;max-width:none!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="remark"],html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="remark"]{width:6.974%!important;min-width:0!important;max-width:none!important}
 }
 html body.user-management-page .user-main-table td[data-col="turnover"]{text-align:right}
 html body.user-management-page .user-main-table td[data-col="turnover"] .um-zero{color:#A8A29E;font-weight:600}
@@ -196,3 +196,45 @@ html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-
 html body.user-management-page .user-main-table{--um-act-w:310px}
 html body.user-management-page .user-main-table:has(.is-login-as){--um-act-w:350px}
 html body.user-management-page .user-main-table:has(.um-act-btn.is-delete){--um-act-w:384px}
+
+/* Turnover = withdrawal progress (owner's Option C): a ring with the percentage (the slower of Turnover / Rollover of the
+   slowest running claim) and one line, "Need X" + the promotion; green ring "Can withdraw" when done; an empty grey ring
+   for "No promotion". Markup: member-management.js turnoverProgressCell(). */
+html body.user-management-page .user-main-table td[data-col="turnover"]{text-align:left!important}
+html body.user-management-page .um-tp{display:flex;align-items:center;gap:9px;min-width:0}
+html body.user-management-page .um-tp-ring{--p:0;position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#D97706 calc(var(--p)*1%),#F0E4D0 0)}
+html body.user-management-page .um-tp-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#FFFCF7}
+html body.user-management-page .um-tp-ring>*{position:relative;font-size:10px;font-weight:900;line-height:1;color:#18191C}
+html body.user-management-page .um-tp-ring.is-done{background:#16A34A}
+html body.user-management-page .um-tp-ring.is-done>i{color:#15803D;font-size:15px;-webkit-text-stroke:.6px currentColor}
+html body.user-management-page .um-tp-ring.is-none{background:#F0E4D0}
+html body.user-management-page .um-tp-ring.is-none>b{color:#A8A29E}
+html body.user-management-page .um-tp-txt{min-width:0;line-height:1.25}
+html body.user-management-page .um-tp-txt b{display:block;font-size:12.5px;font-weight:900;white-space:nowrap}
+html body.user-management-page .um-tp-txt b.is-left{color:#B45309}
+html body.user-management-page .um-tp-txt b.is-ok{color:#15803D}
+html body.user-management-page .um-tp-txt small{display:block;color:#78716C;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.user-management-page .um-tp-more{display:inline-block;padding:0 5px;border-radius:5px;background:#E7E5E4;color:#57534E;font-size:10px;font-weight:800}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring{background:conic-gradient(#F59E0B calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring::before{background:#2F313C}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring>*{color:#F5F5F4}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring.is-done{background:#22C55E}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring.is-done>i{color:#4ADE80}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring.is-none{background:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-ring.is-none>b{color:#78716C}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-txt b.is-left{color:#FBBF24}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-txt b.is-ok{color:#4ADE80}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-txt small{color:#A8A29E}
+html[data-bo-theme="dark"] body.user-management-page .um-tp-more{background:rgba(255,255,255,.1);color:#D6D3D1}
+/* Below 1470px the table has no room for the full line (1366 scrolled sideways by 56px at 168px): the Turnover
+   column is 112px, a 28px ring, the amount alone ("Need" and the promotion move to the cell's tooltip). */
+@media (max-width:1469px){
+  html body.user-management-page .um-tp{gap:6px}
+  html body.user-management-page .um-tp-ring{width:28px;height:28px}
+  html body.user-management-page .um-tp-ring::before{inset:4px}
+  html body.user-management-page .um-tp-ring>b{font-size:8.5px}
+  html body.user-management-page .um-tp-ring.is-done>i{font-size:13px}
+  html body.user-management-page .um-tp-txt small,html body.user-management-page .um-tp-txt b.is-left>span{display:none}
+  html body.user-management-page .um-tp-txt b{font-size:11.5px}
+  html body.user-management-page .um-tp-txt b.is-ok{white-space:normal;font-size:11px;line-height:1.15}
+}
