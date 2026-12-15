@@ -111,23 +111,25 @@
     const n = String(name||'').toLowerCase();
     return n.includes('super') ? 'su' : n.includes('master') ? 'ma' : n.includes('design') ? 'de' : (n.includes('main') || n.includes('owner')) ? 'mc' : 'cu';
   }
+  /* Last Login / Created show the day; the time is on hover (dateCell -> boAc.dtCell, the listing pattern).
+     Last Login keeps its recency dot: green today, amber within 7 days, grey older or never. */
   function loginCell(value){
-    if(!value) return '<div class="adl-two"><b><span class="adl-dot is-old"></span><span>Never</span></b></div>';
+    if(!value) return '<span class="adl-day"><span class="adl-dot is-old"></span><span>Never</span></span>';
     const d = new Date(value);
-    if(isNaN(d.getTime())) return '<div class="adl-two"><b>'+esc(dt(value))+'</b></div>';
-    const pad = n => String(n).padStart(2,'0'), stamp = dt(value);
-    const days = Math.floor((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
-    const hm = pad(d.getHours())+':'+pad(d.getMinutes());
-    let dot = 'is-old', main;
-    if(days <= 0){ dot = 'is-today'; main = '<span>Today</span> '+hm; }
-    else if(days === 1){ dot = 'is-week'; main = '<span>Yesterday</span> '+hm; }
-    else if(days < 7){ dot = 'is-week'; main = days+' <span>days ago</span>'; }
-    else main = esc(stamp.slice(0,10));
-    return '<div class="adl-two" title="'+esc(stamp)+'"><b><span class="adl-dot '+dot+'"></span>'+main+'</b><small>'+esc(days < 7 ? stamp.slice(0,10) : stamp.slice(11,16))+'</small></div>';
+    const days = isNaN(d.getTime()) ? 99 : Math.floor((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
+    return '<span class="adl-day"><span class="adl-dot '+(days <= 0 ? 'is-today' : days < 7 ? 'is-week' : 'is-old')+'"></span>'+dayCell(value)+'</span>';
   }
-  function createdCell(row){
-    const v = row.createdAt || row.created_at, by = row.createdByName || row.createdByUsername || row.createdBy || row.creator;
-    return '<div class="adl-two" title="'+esc(dt(v))+'"><b>'+esc(v ? dt(v).slice(0,10) : '-')+'</b>'+(by && String(by).trim() !== '-' ? '<small><span>by</span> '+esc(by)+'</small>' : '')+'</div>';
+  /* Day in the cell, time in the hover tip. Written here rather than through boAc.dtCell: on a page swap this
+     script renders before access-control-listing.js has defined boAc, and the cell fell back to the full stamp.
+     The tip itself (.bo-tx-datetime[data-tip]) is bound at document level by that script. */
+  function dayCell(value){
+    if(!value) return '<span class="adl-muted">-</span>';
+    const full = dt(value), m = String(full).match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)/);
+    return m ? '<span class="bo-tx-datetime" tabindex="0" data-tip="'+esc(m[2])+'">'+esc(m[1])+'</span>' : esc(full);
+  }
+  function createdBy(row){
+    const by = row.createdByName || row.createdByUsername || row.createdBy || row.creator;
+    return by && String(by).trim() !== '-' ? '<span class="adl-by">'+esc(by)+'</span>' : '<span class="adl-muted">-</span>';
   }
   function roleName(row){
     return roleMap[String(row.roleId)] || row.roleName || row.role || (Number(row.roleId) === 1 ? 'Super Admin' : 'Admin');
@@ -189,11 +191,12 @@
      before letters: ascending 0..9 then a..z, descending z..a then 9..0. Empty values go last. */
   let sortState = null; /* { col, dir } */
   const SORT_KEYS = {
-    1: row => row.username,
+    1: row => row.displayName || row.username,
     2: row => roleName(row),
     3: row => rowStatus(row),
     4: row => row.lastLoginAt || row.lastLogin || row.loginAt,
-    5: row => row.createdAt || row.created_at
+    5: row => row.createdAt || row.created_at,
+    6: row => row.createdByName || row.createdByUsername || row.createdBy || row.creator
   };
   function charRank(ch){ return /[0-9]/.test(ch) ? 2 : (/[a-z]/i.test(ch) || ch.toLowerCase() !== ch.toUpperCase() ? 3 : 1); }
   function compareText(a, b){
@@ -250,7 +253,7 @@
     syncSortHead();
     renderAdmins();
   }
-  /* Small screens: the table keeps 1120px (admin-user-list.css) and its frame slides sideways. Touch and
+  /* Small screens: the table keeps 1240px (admin-user-list.css) and its frame slides sideways. Touch and
      trackpads scroll natively; a mouse press on a row (not a button, link, checkbox or the heading) that moves
      more than 4px pans it, and the click that ends a drag is swallowed. Bound once per frame element (a page
      swap brings a new one). Same pattern as User Management (member-management.js bindMemberTableDrag). */
@@ -363,7 +366,7 @@
     if(prevBtn) prevBtn.disabled = currentPage <= 1;
     if(nextBtn) nextBtn.disabled = currentPage >= totalPages;
     if(!rows.length){
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No admin found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">No admin found.</td></tr>';
       if(mobileCards) mobileCards.innerHTML = '';
       return;
     }
@@ -377,11 +380,12 @@
       const role = roleName(row), kind = roleKind(role);
       return '<tr class="'+(current?'adl-me':'')+'">'+
         '<td class="admin-check-col"><input type="checkbox" class="admin-row-check" value="'+esc(row.id)+'"></td>'+
-        '<td><div class="admin-cell-user adl-who"><span class="admin-avatar'+(kind==='su'?' is-su':'')+'">'+esc(initials(row))+'</span><div class="adl-name"><b>'+esc(row.username)+'</b>'+(current?'<span class="adl-you">You</span>':'')+'<small>'+esc(row.displayName || row.username || '-')+'</small></div></div></td>'+
+        '<td><div class="admin-cell-user adl-who"><span class="admin-avatar'+(kind==='su'?' is-su':'')+'">'+esc(initials(row))+'</span><div class="adl-name"><b>'+esc(row.displayName || row.username || '-')+'</b>'+(current?'<span class="adl-you">You</span>':'')+(row.displayName && row.displayName !== row.username ? '<small>'+esc(row.username)+'</small>' : '')+'</div></div></td>'+
         '<td><span class="adl-role is-'+kind+'">'+(kind==='su'?'<i class="bi bi-star-fill" aria-hidden="true"></i>':'')+'<span>'+esc(role)+'</span></span></td>'+
         '<td><span class="admin-status-pill '+(active?'active':'disabled')+'"><i></i>'+(active?'Active':'Disabled')+'</span></td>'+
         '<td>'+loginCell(row.lastLoginAt || row.lastLogin || row.loginAt)+'</td>'+
-        '<td>'+createdCell(row)+'</td>'+
+        '<td>'+dayCell(row.createdAt || row.created_at)+'</td>'+
+        '<td>'+createdBy(row)+'</td>'+
         '<td><div class="user-row-actions admin-actions">'+(protectedRoot?'<span class="adl-protected" title="Account protected or outside your delegated authority"><i class="bi bi-lock-fill" aria-hidden="true"></i><span>Protected</span></span>':'<span class="adl-acts"><a class="adl-act admin-edit-btn" data-bo-ui-skip title="Edit" href="admin-user-create.html?id='+esc(row.id)+'"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></a><button class="adl-act is-del admin-delete-btn" data-bo-ui-skip title="Delete" type="button" data-id="'+esc(row.id)+'"><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete</span></button></span>')+'</div></td>'+
       '</tr>';
     }).join('');
@@ -416,7 +420,7 @@
 
   async function loadAdmins(){
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="7">Loading admin accounts...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8">Loading admin accounts...</td></tr>';
     try{
       const json = await apiJson(BO_AUTH.adminListUrl(), {headers: {...BO_AUTH.authHeader()}});
       allAdmins = Array.isArray(json.data) ? json.data : [];
@@ -424,7 +428,7 @@
       filteredAdmins = sortAdmins(allAdmins.slice());
       renderAdmins();
     }catch(err){
-      tbody.innerHTML = '<tr><td colspan="7" class="text-danger">'+esc(err.message || 'Load admin failed')+'</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-danger">'+esc(err.message || 'Load admin failed')+'</td></tr>';
     }
   }
 

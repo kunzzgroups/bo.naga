@@ -51,21 +51,40 @@ html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-act.is-del,
 html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-act.is-del:hover{color:var(--adl-red)}
 html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-protected{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:9px;background:var(--adl-grn-soft);color:var(--adl-grn);font-size:12px;font-weight:800;white-space:nowrap}
 
-/* Small screens (owner: "在小屏幕table可以左右滑动"): every column stays and the table keeps at least 1120px, so
+/* Small screens (owner: "在小屏幕table可以左右滑动"): every column stays and the table keeps at least 1240px, so
    under that the frame (.table-wrap, already overflow:auto) slides sideways - by finger, trackpad, Shift+wheel or a
-   mouse drag on a row (admin-user.js). 1120 leaves the Admin column ~270px next to the fixed ones below. */
-html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table{min-width:1120px!important}
+   mouse drag on a row (admin-user.js). 1240 leaves the Admin column ~300px next to the fixed ones below. */
+html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table{min-width:1240px!important}
 html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .table-wrap.is-hdrag{cursor:grabbing;user-select:none}
 html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .table-wrap.adl-can-hscroll tbody tr{cursor:grab}
 /* The old nine-column breakpoints in access-control-executive.css hid columns and pinned px widths under 1151px;
-   here every column shows again, at widths that fit the 1120 floor. */
+   here every column shows again, at widths that fit the 1240 floor. */
 @media (max-width:1469.98px){
   html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td){display:table-cell!important}
   html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(1){width:48px!important}
   html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(2){width:auto!important}
-  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(3){width:170px!important}
-  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(4){width:120px!important}
-  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(5){width:170px!important}
-  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(6){width:150px!important}
-  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(7){width:190px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(3){width:160px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(4){width:110px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(5){width:150px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(6){width:130px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(7){width:150px!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(8){width:190px!important}
+}
+
+/* Display Name leads the Admin cell (username under it when different). Last Login / Created are one line:
+   the day, with its time in the hover tip (.bo-tx-datetime). Created By is its own column. */
+html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-day{display:inline-flex;align-items:center;white-space:nowrap;font-weight:700;color:var(--adl-ink);font-variant-numeric:tabular-nums}
+html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-by{font-weight:700;color:var(--adl-ink)}
+html:not(#bo-charcoal-off):not(#adl) body.admin-management-page .adl-muted{color:var(--adl-mute)}
+/* 1470 and up: eight columns share the width by share, so Admin doesn't swallow the rest and Action keeps the
+   ~180px Edit | Delete needs (the auto layout gave it 165 at 1917). */
+@media (min-width:1470px){
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(1){width:3.5%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(2){width:auto!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(3){width:13%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(4){width:9.5%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(5){width:11.5%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(6){width:10.5%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(7){width:11.5%!important}
+  html:not(#bo-charcoal-off):not(#adl) body.bo-access-control.admin-management-page .admin-main-table :is(th,td):nth-child(8){width:14%!important}
 }
