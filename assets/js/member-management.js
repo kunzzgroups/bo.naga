@@ -25,6 +25,7 @@
     bulkBonus: API_CONFIG.BASE_URL + (API_CONFIG.ENDPOINTS.MEMBER_BULK_BONUS_ADJUST || '/admin/operations/bulk-bonus')
   };
   const MONEY_KEYS = {
+    turnover: ['totalBet','turnover','totalTurnover','validBetAmount'],
     deposit: ['deposit','totalDeposit','depositAmount','total_deposit'],
     withdraw: ['withdraw','totalWithdraw','withdrawAmount','total_withdraw'],
     winLoss: ['winLoss','win_loss','totalWinLoss','profitLoss'],
@@ -39,6 +40,7 @@
     {key:'name', label:'Name', always:true},
     {key:'mobile', label:'Mobile'},
     {key:'mainWallet', label:'Main Wallet', always:true},
+    {key:'turnover', label:'Turnover'},
     {key:'status', label:'Status', always:true},
     {key:'webStatus', label:'Web Status'},
     {key:'vipLevel', label:'VIP Level'},
@@ -61,9 +63,9 @@
     {key:'lastDeposit', label:'Last Deposit', extra:true},
     {key:'lastLoginSource', label:'Last Login IP + Domain', extra:true}
   ];
-  const MAX_VISIBLE_MEMBER_COLUMNS = 12;
-  /* Default View: Register Date · Name · Mobile · Main Wallet · Status · Web Status · VIP · Last Login · KYC · Remark · Action */
-  const DEFAULT_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','status','webStatus','vipLevel','lastLogin','kycStatus','remark','action'];
+  const MAX_VISIBLE_MEMBER_COLUMNS = 13;
+  /* Default View: Register Date · Name · Mobile · Main Wallet · Turnover · Status · Web Status · VIP · Last Login · KYC · Remark · Action */
+  const DEFAULT_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','turnover','status','webStatus','vipLevel','lastLogin','kycStatus','remark','action'];
   const UNSORTABLE_COLS = new Set(['select','action']);
   /* Columns by screen, because this table has twelve of them and a tablet does not: measured, it is 1560px wide
      against a 750px frame on an iPad in landscape and 732px in portrait - twice the screen. Below 1440 the two
@@ -71,7 +73,7 @@
      need, which is what an iPad in landscape at 1024 does - only the six a member list is
      actually read for are kept: who, how to reach them, what they hold, whether the account is live, and the row
      action. The Columns menu still offers all twelve and Default View restores this set, not the full one. */
-  const LAPTOP_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','status','vipLevel','lastLogin','kycStatus','action'];
+  const LAPTOP_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','turnover','status','vipLevel','lastLogin','kycStatus','action'];
   const TABLET_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','status','action'];
   function defaultMemberColumns(){
     try{
@@ -768,6 +770,7 @@
     if(key==='name') return memberDisplayName(m).text.toLocaleLowerCase();
     if(key==='mobile') return String(first(m,['mobile','phone','mobileNo'],'')).toLocaleLowerCase();
     if(key==='mainWallet') return num(first(m,['mainWalletBalance','mainBalance','balance'],0));
+    if(key==='turnover') return num(first(m,MONEY_KEYS.turnover,0));
     if(key==='status') return memberStatus(m).toLocaleLowerCase();
     if(key==='webStatus') return m && m.online===true ? 1 : 0;
     if(key==='vipLevel') return num(first(m,['vipLevel'],0));
@@ -906,6 +909,7 @@
       if(key==='referrer') return first(m,['referrerName','referrerFullName','referrerUsername','agentName','referrer'], '-');
       if(key==='topReferrer') return first(m,['topReferrer','topAgent','upline'], '-');
       if(key==='mainWallet') return money(first(m,['mainWalletBalance','mainBalance','balance'],0));
+      if(key==='turnover') return money(first(m,MONEY_KEYS.turnover,0));
       if(key==='deposit') return money(first(m,MONEY_KEYS.deposit,0));
       if(key==='withdraw') return money(first(m,MONEY_KEYS.withdraw,0));
       if(key==='winLoss') return money(first(m,MONEY_KEYS.winLoss,0));
@@ -965,6 +969,7 @@
         ${cell('name', memberNameCell(m), 'member-name-cell')}
         ${cell('mobile', esc(first(m,['mobile','phone','mobileNo'], '-')))}
         ${cell('mainWallet', money(first(m,['mainWalletBalance','mainBalance','balance'],0)), 'money-strong')}
+        ${cell('turnover', (n=>n?money(n):'<span class="um-zero">0.00</span>')(num(first(m,MONEY_KEYS.turnover,0))), 'money-strong um-turnover')}
         ${cell('status', memberStatusCell(m, id))}
         ${cell('webStatus', webStatusCell(m), 'member-web-status-cell')}
         ${cell('vipLevel', esc(first(m,['vipLevelName'], 'VIP '+first(m,['vipLevel'],0))))}
@@ -1001,6 +1006,7 @@
           <div class="member-grid">
             <span>Bank</span><b>${esc(first(m,['bank','bankName'], '-'))}</b>
             <span>Main Wallet</span><b>${money(first(m,['mainWalletBalance','mainBalance','balance'],0))}</b>
+            <span>Turnover</span><b>${money(first(m,MONEY_KEYS.turnover,0))}</b>
             <span>Deposit</span><b>${money(first(m,MONEY_KEYS.deposit,0))}</b>
             <span>Withdraw</span><b>${money(first(m,MONEY_KEYS.withdraw,0))}</b>
             <span>Win/Loss</span><b>${money(first(m,MONEY_KEYS.winLoss,0))}</b>
@@ -1094,6 +1100,7 @@
       if(!w) return m;
       return Object.assign({}, m, {
         mainWalletBalance: first(w, ['mainWalletBalance','mainBalance','balance'], first(m,['mainWalletBalance','mainBalance','balance'], 0)),
+        totalBet: first(w, ['totalBet'], first(m, MONEY_KEYS.turnover, 0)),
         deposit: first(w, ['totalDeposit','deposit'], first(m, MONEY_KEYS.deposit, 0)),
         totalDeposit: first(w, ['totalDeposit','deposit'], first(m, MONEY_KEYS.deposit, 0)),
         withdraw: first(w, ['totalWithdraw','withdraw'], first(m, MONEY_KEYS.withdraw, 0)),

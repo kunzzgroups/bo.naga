@@ -416,6 +416,10 @@ html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):n
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="mainWallet"],
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="mainWallet"],
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="mainWallet"]{width:104px!important;min-width:104px!important;max-width:104px!important}
+  html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="turnover"],
+  html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="turnover"],
+  html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="turnover"],
+  html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="turnover"]{width:104px!important;min-width:104px!important;max-width:104px!important}
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="status"],
   html[data-bo-theme="dark"] body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table th[data-col="status"],
   html body:not(#bo-charcoal-off):not(#bo-charcoal-legacy):not(#bo-filter-standard-off):not(#bo-um-colw).user-management-page.report-body.bo-charcoal .user-main-table td[data-col="status"],
