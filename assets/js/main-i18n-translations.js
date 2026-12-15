@@ -7140,5 +7140,20 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Avg / Claim": "平均每次",
   "Share of Total": "占总额",
   "No bonus paid in this range": "这个日期范围没有发放红利",
-  "Try a wider date range. Bonuses appear here once a promotion or rebate is claimed.": "可以试试更宽的日期范围。有会员领取优惠或返水后，红利会显示在这里。"
+  "Try a wider date range. Bonuses appear here once a promotion or rebate is claimed.": "可以试试更宽的日期范围。有会员领取优惠或返水后，红利会显示在这里。",
+  "Announcements": "公告",
+  "New Announcement": "新建公告",
+  "Publish": "发布",
+  "No announcements yet.": "还没有公告。",
+  "No announcements match this search.": "没有符合搜索的公告。",
+  "Older announcements": "更早的公告",
+  "Send to": "发送对象",
+  "Clear selection": "清除选择",
+  "More members": "更多会员",
+  "Find member by username or ID": "按用户名或 ID 查找会员",
+  "Announcement published.": "公告已发布。",
+  "Member Announcements": "会员公告",
+  "Will be sent to all members of this brand.": "将发送给本品牌的所有会员。",
+  "Sent to every member of this brand.": "已发送给本品牌的所有会员。",
+  "All members of this brand": "本品牌所有会员"
 });
