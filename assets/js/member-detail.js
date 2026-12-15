@@ -76,7 +76,8 @@
 
   function setWalletTab(name){
     const oldTab = document.querySelector('[data-wallet-tab].active')?.dataset?.walletTab || 'main';
-    if(name === 'remark' || name === 'password' || name === 'transactionPassword') name = 'profile';
+    /* Bank Info joined Member Info (owner's Option E): old ?tab=bank links land on the merged page. */
+    if(name === 'remark' || name === 'password' || name === 'transactionPassword' || name === 'bank') name = 'profile';
     if((name === 'bonus' || name === 'vip') && !window.MemberDetailExtras?.allowed(name)) name = 'main';
     if(name === 'points') window.T1MemberPoints?.activate(memberIdOfSelected());
     if(name === 'main' && oldTab !== 'main' && memberIdOfSelected()) void loadMemberWallet(memberIdOfSelected(),true).catch(()=>{});
@@ -106,13 +107,23 @@
   function renderMemberInfo(member){
     const profile = document.getElementById('walletProfileInfo');
     const bank = document.getElementById('walletBankInfo');
-    if(profile) profile.innerHTML = infoGrid([
+    /* Identity card (Option E): status / VIP / online badges, then the profile facts as label - value rows. */
+    const badges=document.getElementById('memberIdBadges');
+    if(badges){
+      const st=String(memberStatus(member)||'').toUpperCase();
+      const vip=first(member,['vipLevelName'],'') || (first(member,['vipLevel'],'')!=='' ? 'VIP '+first(member,['vipLevel'],'') : '');
+      const on=!!first(member,['online','isOnline'],false) && String(first(member,['online','isOnline'],''))!=='0';
+      badges.innerHTML=`<span class="mda-badge ${st==='ACTIVE'?'is-ok':'is-warn'}">${esc(st||'-')}</span>`
+        + (vip?`<span class="mda-badge"><i class="bi bi-gem" aria-hidden="true"></i>${esc(vip)}</span>`:'')
+        + `<span class="mda-badge ${on?'is-ok':''}"><i class="bi bi-circle-fill mda-dot" aria-hidden="true"></i>${on?'Online':'Offline'}</span>`;
+    }
+    if(profile) profile.innerHTML = '<dl class="mda-list">' + [
       ['Username', first(member,['username'], '-')], ['Full Name', first(member,['fullName','name','displayName'], '-')],
-      ['Mobile', first(member,['mobile','phone','mobileNo'], '-')], ['Status', memberStatus(member)],
+      ['Mobile', first(member,['mobile','phone','mobileNo'], '-')],
       ['Referrer', first(member,['referrerName','referrerFullName','referrerUsername','agentName','referrer'], '-')], ['Top Referrer', first(member,['topReferrer','topAgent','upline'], '-')],
       ['Register Date', dt(first(member,['createdAt','registerDate','created_at'], ''))], ['Last Login', dt(first(member,['lastLoginAt','lastLogin','last_login_at'], ''))],
       ['Last Deposit', dt(first(member,['lastDepositAt','lastDeposit','last_deposit_at'], ''))]
-    ]);
+    ].map(([k,v])=>`<div><dt>${esc(k)}</dt><dd class="${(v||'-')==='-'?'is-empty':''}">${esc(v||'-')}</dd></div>`).join('') + '</dl>';
     fillAdminRemark(member);
     renderBankPreview();
   }
@@ -159,6 +170,8 @@
     box.innerHTML=`<div class="mdb-ph-t">My Bank Account</div><div class="mdb-ph-bank"><i class="bi bi-bank2" aria-hidden="true"></i><span>${esc(v('editBankName')||'—')}</span></div>`
       + row('Account Name',v('editBankAccountName')) + row('Account Number',v('editBankAccountNumber'))
       + (on('editShowBankBsb')?row('Bank Code',v('editBankBsb')):'') + (on('editShowPayId')?row('Payment ID',v('editPayId')):'');
+    const sum=document.getElementById('mdaBankSummary');
+    if(sum){ const parts=[v('editBankName'),v('editBankAccountNumber')].filter(Boolean); sum.textContent=parts.length?parts.join(' · '):tr('Not set'); }
   }
   function refreshBankDirty(){
     const dirty=bankFormSnapshot()!==bankSnapshot;

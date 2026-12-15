@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=a5aae738" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=120a99f1" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -60,7 +60,6 @@
 <div class="md-rail-group">
 <span class="md-rail-label">Account</span>
 <button class="wallet-side-tab" data-wallet-tab="profile" type="button"><i class="bi bi-person-lines-fill"></i><span>Member Info</span></button>
-<button class="wallet-side-tab" data-wallet-tab="bank" type="button"><i class="bi bi-bank"></i><span>Bank Info</span></button>
 <button class="wallet-side-tab" data-wallet-tab="vip" type="button"><i class="bi bi-gem"></i><span>VIP</span></button>
 </div>
 </aside>
@@ -256,60 +255,23 @@
 </div>
 
 <div class="wallet-tab-pane" data-wallet-pane="profile">
-<div class="md-account-stack">
-<div class="md-section-block md-section-block--profile">
-<h4>Profile</h4>
-<div class="md-profile-host" id="walletProfileInfo">-</div>
-</div>
-
-<div class="md-account-ops">
-<div class="md-section-block">
-<h4>Admin Remark</h4>
-<p class="md-section-note">Internal BO note only. Players never see this remark.</p>
-<div class="md-action-panel md-action-panel--inset">
+<!-- Member Info + Bank Info on one page, owner's Option E (_member-account-options.html): an identity card on the left
+     (status, VIP, online, the profile facts and the admin remark) and collapsible sections on the right - Bank Info
+     open, the two password resets closed. ?tab=bank still lands here (member-detail.js setWalletTab). -->
+<div class="md-account-stack mda-layout">
+<aside class="mda-id">
+<div class="mda-id-badges" id="memberIdBadges"></div>
+<div class="mda-facts" id="walletProfileInfo">-</div>
+<div class="mda-remark">
+<div class="mda-sub"><span>Admin Remark</span><small>Internal BO note only. Players never see this remark.</small></div>
 <div class="admin-remark-editor"><label for="memberAdminRemark">Remark</label><textarea id="memberAdminRemark" maxlength="500" rows="6" placeholder="Example: Partner / shareholder / special player / follow up today..."></textarea><div class="admin-remark-meta" id="memberAdminRemarkMeta">No remark yet.</div></div>
+<div class="mda-remark-foot"><span class="upload-status" id="memberAdminRemarkStatus"></span><button class="md-btn md-btn-primary" id="saveMemberAdminRemarkBtn" type="button"><i class="bi bi-save"></i> Save</button></div>
 </div>
-</div>
-
-<div class="md-section-block">
-<h4>Login Password</h4>
-<p class="md-section-note">Reset the member’s login password.</p>
-<div class="md-action-panel md-action-panel--inset">
-<div class="wallet-adjust-grid md-security-fields">
-<div class="field"><label for="memberNewPassword">New Password</label><input autocomplete="new-password" id="memberNewPassword" maxlength="20" minlength="8" placeholder="8 - 20 characters" type="password"/></div>
-<div class="field"><label for="memberConfirmPassword">Confirm New Password</label><input autocomplete="new-password" id="memberConfirmPassword" maxlength="20" minlength="8" placeholder="Enter again" type="password"/></div>
-</div>
-<div class="md-action-footer">
-<div class="upload-status" id="memberPasswordStatus"></div>
-<div class="md-action-btns"><button class="md-btn md-btn-primary" id="resetMemberPasswordBtn" type="button"><i class="bi bi-key"></i> Reset Login Password</button></div>
-</div>
-</div>
-</div>
-
-<div class="md-section-block">
-<h4>Transaction Password</h4>
-<p class="md-section-note">Used for withdrawals and secured wallet actions.</p>
-<div class="md-action-panel md-action-panel--inset">
-<div class="wallet-adjust-grid md-security-fields">
-<div class="field"><label for="memberNewTransactionPassword">New Transaction Password</label><input autocomplete="new-password" id="memberNewTransactionPassword" maxlength="20" minlength="6" placeholder="6 - 20 characters" type="password"/></div>
-<div class="field"><label for="memberConfirmTransactionPassword">Confirm Transaction Password</label><input autocomplete="new-password" id="memberConfirmTransactionPassword" maxlength="20" minlength="6" placeholder="Enter again" type="password"/></div>
-</div>
-<div class="md-action-footer">
-<div class="upload-status" id="memberTransactionPasswordStatus"></div>
-<div class="md-action-btns"><button class="md-btn md-btn-primary" id="resetMemberTransactionPasswordBtn" type="button"><i class="bi bi-shield-lock"></i> Reset Transaction Password</button></div>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
-
-<div class="wallet-tab-pane" data-wallet-pane="bank">
-<div class="md-pane-frame md-pane-frame--simple">
-<div class="md-pane-intro"><div><h3>Bank Info</h3><p>Member payout account, used by ops for withdrawals.</p></div></div>
-<!-- Owner's Option B: one form (the old read-only grid above it repeated the same seven values), "Show to player"
-     switches beside the field they govern (the two selects stay, hidden, so the save payload is unchanged), copy
-     buttons, and a preview of what the player is shown. Script: member-detail.js renderBankPreview / bindBankInfo. -->
+</aside>
+<div class="mda-main">
+<details class="mda-acc" id="mdaBankAcc" open>
+<summary><span class="mda-ic"><i class="bi bi-bank" aria-hidden="true"></i></span><span class="mda-t">Bank Info</span><span class="mda-d" id="mdaBankSummary"></span><i class="bi bi-chevron-down mda-chev" aria-hidden="true"></i></summary>
+<div class="mda-in">
 <div class="mdb-split">
 <div class="md-action-panel mdb-form" id="memberBankForm">
 <div class="mdb-grid">
@@ -336,19 +298,47 @@
 </aside>
 </div>
 </div>
+</details>
+<details class="mda-acc">
+<summary><span class="mda-ic"><i class="bi bi-key" aria-hidden="true"></i></span><span class="mda-t">Login Password</span><span class="mda-d">Reset the member’s login password.</span><i class="bi bi-chevron-down mda-chev" aria-hidden="true"></i></summary>
+<div class="mda-in">
+<div class="md-action-panel md-action-panel--inset">
+<div class="wallet-adjust-grid md-security-fields">
+<div class="field"><label for="memberNewPassword">New Password</label><input autocomplete="new-password" id="memberNewPassword" maxlength="20" minlength="8" placeholder="8 - 20 characters" type="password"/></div>
+<div class="field"><label for="memberConfirmPassword">Confirm New Password</label><input autocomplete="new-password" id="memberConfirmPassword" maxlength="20" minlength="8" placeholder="Enter again" type="password"/></div>
 </div>
+<div class="md-action-footer">
+<div class="upload-status" id="memberPasswordStatus"></div>
+<div class="md-action-btns"><button class="md-btn md-btn-primary" id="resetMemberPasswordBtn" type="button"><i class="bi bi-key"></i> Reset Login Password</button></div>
+</div>
+</div>
+</div>
+</details>
+<details class="mda-acc">
+<summary><span class="mda-ic"><i class="bi bi-shield-lock" aria-hidden="true"></i></span><span class="mda-t">Transaction Password</span><span class="mda-d">Used for withdrawals and secured wallet actions.</span><i class="bi bi-chevron-down mda-chev" aria-hidden="true"></i></summary>
+<div class="mda-in">
+<div class="md-action-panel md-action-panel--inset">
+<div class="wallet-adjust-grid md-security-fields">
+<div class="field"><label for="memberNewTransactionPassword">New Transaction Password</label><input autocomplete="new-password" id="memberNewTransactionPassword" maxlength="20" minlength="6" placeholder="6 - 20 characters" type="password"/></div>
+<div class="field"><label for="memberConfirmTransactionPassword">Confirm Transaction Password</label><input autocomplete="new-password" id="memberConfirmTransactionPassword" maxlength="20" minlength="6" placeholder="Enter again" type="password"/></div>
+</div>
+<div class="md-action-footer">
+<div class="upload-status" id="memberTransactionPasswordStatus"></div>
+<div class="md-action-btns"><button class="md-btn md-btn-primary" id="resetMemberTransactionPasswordBtn" type="button"><i class="bi bi-shield-lock"></i> Reset Transaction Password</button></div>
+</div>
+</div>
+</div>
+</details>
+</div>
+</div>
+</div>
+
+
 </div>
 </div>
 </section>
 
-<footer class="md-stage-footer" id="mdStageFooter" hidden>
-<div class="md-stage-footer-meta">
-<span class="upload-status" id="memberAdminRemarkStatus"></span>
-</div>
-<div class="md-stage-footer-actions">
-<button class="md-btn md-btn-primary" id="saveMemberAdminRemarkBtn" type="button"><i class="bi bi-save"></i> Save</button>
-</div>
-</footer>
+
 </div>
 </div>
 </section>
@@ -363,7 +353,7 @@
 <script src="assets/js/auth.js?v=43be3df0"></script>
 <script src="assets/js/t1-member-points.js?v=8cd299ae"></script>
 <script src="assets/js/member-detail-extras.js?v=b7384860"></script>
-<script src="assets/js/member-detail.js?v=e510294a"></script>
+<script src="assets/js/member-detail.js?v=fa6656b9"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -372,7 +362,7 @@
 <script src="assets/js/bo-ui-standard.js?v=192b85d4"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=b95f1d22"></script>
+<script src="assets/js/main-i18n-translations.js?v=0bf2e897"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=77201a56"></script><script src="assets/js/bo-spa.js?v=4a23483e"></script>
 </body>

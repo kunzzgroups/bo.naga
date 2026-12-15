@@ -1640,3 +1640,71 @@ html[data-bo-theme="dark"] body .mdb-ph-bank,html[data-bo-theme="dark"] body .md
 html[data-bo-theme="dark"] body .mdb-ph-bank i{color:#F59E0B}
 html[data-bo-theme="dark"] body .mdb-row{border-top-color:rgba(255,255,255,.1)}
 html[data-bo-theme="dark"] body .mdb-row b em{color:#78716C}
+
+/* ── Member Info + Bank Info on one page, owner's Option E (_member-account-options.html): identity card left,
+   collapsible sections right (Bank Info open; Login / Transaction Password closed). Markup: member-detail.html
+   [data-wallet-pane="profile"]; script: member-detail.js renderMemberInfo / renderBankPreview. */
+html body .md-account-stack.mda-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
+html body .mda-id{position:sticky;top:12px;border:1px solid #EADCC8;border-radius:16px;background:#FFFCF7;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+html body .mda-id-badges{display:flex;flex-wrap:wrap;gap:6px}
+html body .mda-badge{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;border:1px solid #EADCC8;background:#F5EBDC;color:#57534E;font-size:11px;font-weight:800;letter-spacing:.02em}
+html body .mda-badge .mda-dot{font-size:7px;color:#A8A29E}
+html body .mda-badge.is-ok{background:#DCFCE7;border-color:#BBF7D0;color:#15803D}
+html body .mda-badge.is-ok .mda-dot{color:#16A34A}
+html body .mda-badge.is-warn{background:#FEE2E2;border-color:#FECACA;color:#B91C1C}
+html body .mda-list{margin:0;border:1px solid #EADCC8;border-radius:12px;overflow:hidden}
+html body .mda-list>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid #EADCC8;min-width:0}
+html body .mda-list>div:first-child{border-top:0}
+html body .mda-list dt{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#78716C;white-space:nowrap}
+html body .mda-list dd{margin:0;font-size:13px;font-weight:800;color:#18191C;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body .mda-list dd.is-empty{color:#A8A29E;font-weight:600}
+html body .mda-sub{display:flex;flex-direction:column;gap:1px;margin-bottom:8px}
+html body .mda-sub span{font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#57534E}
+html body .mda-sub small{font-size:11.5px;font-weight:600;color:#78716C}
+html body .mda-remark .admin-remark-editor>label{display:none}
+html body .md-account-stack.mda-layout .admin-remark-editor textarea{min-height:96px}
+html body .mda-remark-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
+html body .mda-remark-foot .upload-status{margin-right:auto;min-width:0}
+html body .mda-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+html body .mda-acc{border:1px solid #EADCC8;border-radius:14px;background:#FFFCF7}
+html body .mda-acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:900;user-select:none}
+html body .mda-acc>summary::-webkit-details-marker{display:none}
+html body .mda-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#FFE8CC;color:#D97706;flex:none}
+html body .mda-t{font-size:14.5px;color:#18191C;white-space:nowrap}
+html body .mda-d{font-size:12px;font-weight:600;color:#78716C;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .mda-d::before{content:"· "}
+html body .mda-chev{margin-left:auto;color:#78716C;transition:transform .15s}
+html body .mda-acc[open]>summary .mda-chev{transform:rotate(180deg)}
+html body .mda-acc[open]>summary{border-bottom:1px solid #EADCC8}
+html body .mda-in{padding:14px 16px 16px}
+html body .mda-in>.md-action-panel{border:0;background:transparent;padding:0;box-shadow:none}
+/* Bank form + preview inside the accordion: side by side only when the right column is wide enough. */
+@media (max-width:1749.98px){ html body .mda-layout .mdb-split{grid-template-columns:minmax(0,1fr)} html body .mda-layout .mdb-preview{max-width:520px} }
+@media (min-width:1750px){ html body .mda-layout .mdb-split{grid-template-columns:minmax(0,1fr) 300px} }
+/* Under 1440px the card spans the width on top (at 1366 it ran 600px tall and pushed Bank Info off screen): badges
+   across, facts in two columns, the remark beside them. */
+@media (max-width:1439.98px){
+  html body .md-account-stack.mda-layout{grid-template-columns:minmax(0,1fr)}
+  html body .mda-id{position:static;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px 16px}
+  html body .mda-id-badges{grid-column:1/-1}
+  html body .mda-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body .mda-list>div{border-top:1px solid #EADCC8}
+  html body .mda-list>div:nth-child(-n+2){border-top:0}
+  html body .mda-list>div:nth-child(odd){border-right:1px solid #EADCC8}
+  html body .mda-list>div{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 12px}
+  html body .mda-list dd{text-align:left;max-width:100%}
+  html body .md-account-stack.mda-layout .admin-remark-editor textarea{min-height:120px}
+  html[data-bo-theme="dark"] body .mda-list>div{border-color:rgba(255,255,255,.1)}
+}
+@media (max-width:899.98px){ html body .mda-id{grid-template-columns:minmax(0,1fr)} html body .mda-list{grid-template-columns:minmax(0,1fr)} html body .mda-list>div:nth-child(odd){border-right:0} html body .mda-list>div:nth-child(2){border-top:1px solid #EADCC8} }
+html[data-bo-theme="dark"] body .mda-id,html[data-bo-theme="dark"] body .mda-acc{background:#383A46;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] body .mda-badge{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#D6D3D1}
+html[data-bo-theme="dark"] body .mda-badge.is-ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.3);color:#4ADE80}
+html[data-bo-theme="dark"] body .mda-badge.is-warn{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.3);color:#FCA5A5}
+html[data-bo-theme="dark"] body .mda-list,html[data-bo-theme="dark"] body .mda-list>div{border-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] body .mda-list dt,html[data-bo-theme="dark"] body .mda-sub small,html[data-bo-theme="dark"] body .mda-d,html[data-bo-theme="dark"] body .mda-chev{color:#A8A29E}
+html[data-bo-theme="dark"] body .mda-list dd,html[data-bo-theme="dark"] body .mda-t{color:#F5F5F4}
+html[data-bo-theme="dark"] body .mda-list dd.is-empty{color:#78716C}
+html[data-bo-theme="dark"] body .mda-sub span{color:#D6D3D1}
+html[data-bo-theme="dark"] body .mda-ic{background:rgba(245,158,11,.14);color:#F59E0B}
+html[data-bo-theme="dark"] body .mda-acc[open]>summary{border-bottom-color:rgba(255,255,255,.1)}

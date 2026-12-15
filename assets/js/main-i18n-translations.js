@@ -7090,6 +7090,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
   "Mark Paid": "标记已付",
+  "Not set": "未设置",
   "Member payout account, used by ops for withdrawals.": "会员的收款账户，客服处理提现时使用。",
   "Show to player": "前台显示",
   "What the player sees": "玩家看到的",
