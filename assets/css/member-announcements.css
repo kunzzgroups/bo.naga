@@ -5,7 +5,7 @@
 html[data-bo-theme="dark"] .t1-manager.mwa{--mwa-card:#2A2C36;--mwa-card2:#383A46;--mwa-line:#44475a;--mwa-line2:#55586b;--mwa-ink:#F5F5F4;--mwa-mute:#a8a29e;--mwa-amb:#F59E0B;--mwa-amb-soft:rgba(245,158,11,.16);--mwa-grn:#4ade80;--mwa-grn-soft:rgba(74,222,128,.14);--mwa-pur:#c4b5fd;--mwa-pur-soft:rgba(196,181,253,.16);--mwa-input:#22232c;--mwa-th:#383A46;--mwa-th-ink:#FCD34D}
 
 .t1-manager.mwa [hidden]{display:none!important}
-.t1-manager.mwa .mwa-inbox:not([hidden]){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);min-height:calc(100vh - 210px);background:var(--mwa-card);border:1px solid var(--mwa-line);border-radius:14px;overflow:hidden;color:var(--mwa-ink)}
+.t1-manager.mwa .mwa-inbox:not([hidden]){display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);min-height:420px;background:var(--mwa-card);border:1px solid var(--mwa-line);border-radius:14px;overflow:hidden;color:var(--mwa-ink)}
 .t1-manager.mwa .mwa-list:not([hidden]){display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--mwa-line);background:var(--mwa-card)}
 .t1-manager.mwa .mwa-pane{min-width:0;display:flex;flex-direction:column;background:var(--mwa-card)}
 .t1-manager.mwa .mwa-view:not([hidden]),.t1-manager.mwa .mwa-compose:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;margin:0}
@@ -90,3 +90,10 @@ html[data-bo-theme="dark"] .t1-manager.mwa{--mwa-card:#2A2C36;--mwa-card2:#383A4
 /* The page's rounded-select script wraps every <select> in its own dropdown; the audience select is driven by
    the All / Selected toggle above, so its generated dropdown stays hidden. */
 .t1-manager.mwa .rounded-select-wrap:has(> #mwAudience){display:none!important}
+
+/* Fill the screen like the other listing pages (owner: "框的底下还有空间，底部和框的间距要统一要和其他页面一致"):
+   main and the content section are flex columns, the inbox takes the rest of the height and ends 16px above
+   the bottom of the screen - the same gap as Member Wallet / User Management. */
+.report-main:has(> .report-content.t1-manager.mwa){display:flex!important;flex-direction:column!important;min-height:100vh}
+.report-main > .report-content.t1-manager.mwa{flex:1 1 auto!important;min-height:0;padding-bottom:16px!important}
+.report-content.t1-manager.mwa > .mwa-inbox:not([hidden]){flex:1 1 auto}
