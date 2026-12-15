@@ -35,7 +35,8 @@
     if (account) account.placeholder = cash ? 'e.g. Main Cash Float' : 'e.g. Main Account';
     if (no) no.placeholder = cash ? 'e.g. CASH-01 (optional)' : 'e.g. 001234567';
     if (bsb) { bsb.disabled = cash; if (cash) bsb.value = ''; }
-    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'PayID / DuitNow / UPI / email / mobile';
+    if (payId) payId.placeholder = cash ? 'e.g. CASH001 (optional)' : 'Payment ID';
+    window.BO_PAYMENT_METHOD_CURRENCY?.apply($('pmForm'));
   }
   function showVal(r){
     const raw=r&& (r.visible??r.showOnDeposit??r.isShow??r.clientVisible??r.display??r.showStatus);
@@ -71,6 +72,7 @@
     setVal('pmDailyLimit', r.dailyLimit);
     setVal('pmAutoRotate', r.autoRotateOnLimit);
     setVal('pmInstructions', r.instructions);
+    window.BO_PAYMENT_METHOD_CURRENCY?.apply($('pmForm'));
   }
   function setMode(edit) {
     const title = $('pmPageTitle');
@@ -92,6 +94,7 @@
   async function save(e) {
     e.preventDefault();
     const fd = new FormData();
+    try{window.BO_PAYMENT_METHOD_CURRENCY.append($('pmForm'),fd);}catch(err){alert(err.message);return;}
     const pairs = {
       id: 'pmId', methodType: 'pmType', displayName: 'pmName', subtitle: 'pmSubtitle',
       bankName: 'pmBankName', accountName: 'pmAccountName', accountNumber: 'pmAccountNo',
@@ -134,6 +137,7 @@
   }
   document.addEventListener('DOMContentLoaded', async () => {
     BO_AUTH.requireLogin();
+    await window.BO_PAYMENT_METHOD_CURRENCY.init($('pmForm'));
     BO_AUTH.renderProfile && BO_AUTH.renderProfile();
     BO_AUTH.renderSidebar && BO_AUTH.renderSidebar();
     const back = backHref();

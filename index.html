@@ -146,10 +146,18 @@ html[data-bo-theme="dark"] .bulk-warning{background:rgba(245,158,11,.16);color:#
 <button class="clean-btn" id="memberColumnsBtn" type="button"><i class="bi bi-columns-gap"></i> Columns</button>
 <div class="column-menu" hidden="" id="memberColumnsMenu"></div>
 </div>
+<button class="clean-btn" id="memberWorkspaceBtn" type="button" hidden data-bo-ui-skip><i class="bi bi-bell"></i> Member Settings / Announcements</button>
+<button class="clean-btn" id="memberTurnoverSelectBtn" type="button" data-bo-ui-skip> Select Turnover Reset </button><button class="clean-btn" id="memberTurnoverResetBtn" type="button" hidden disabled data-bo-ui-skip>Reset Selected <b id="memberTurnoverCount">0</b></button>
 <button class="clean-btn desktop-only" id="memberExportBtn" type="button"><i class="bi bi-download"></i> Export</button>
 <button class="clean-btn um-delete-btn" disabled="" hidden="" id="memberDeleteBtn" type="button" data-bo-ui-skip><i class="bi bi-trash"></i> <span>Delete</span> <b id="memberDeleteCount">0</b></button>
 <button class="clean-btn success" id="memberCreateBtn" type="button"><i class="bi bi-person-plus"></i> Create User</button>
 </div>
+</div>
+<div id="memberWorkspacePanel" hidden class="p-3 border-top" data-bo-ui-skip>
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2"><b>Member Settings &amp; Announcements</b><button type="button" id="memberWorkspaceClose" class="clean-btn">Close</button></div>
+<div class="mb-3"><label class="form-check-label"><input type="checkbox" id="memberBankRequired" disabled/> Require bank details before registration completes</label><button type="button" class="clean-btn ms-2" id="memberBankSave" disabled>Save</button><p class="small mb-0 mt-1">Only enable after all registration clients for this brand support the two-step flow.</p></div>
+<form id="memberAnnouncementForm" class="mb-3"><label class="form-label" for="memberAnnouncementTitle">Announcement title</label><input class="form-control mb-2" id="memberAnnouncementTitle" required maxlength="160"/><label class="form-label" for="memberAnnouncementText">Message to all members of this brand</label><textarea class="form-control mb-2" id="memberAnnouncementText" required maxlength="4000" rows="3"></textarea><button class="clean-btn success" type="submit" id="memberAnnouncementSend">Publish announcement</button></form>
+<div id="memberWorkspaceStatus" role="status" class="upload-status"></div><div id="memberAnnouncementHistory"></div><button type="button" class="clean-btn" id="memberAnnouncementMore" hidden>Older announcements</button>
 </div>
 <div class="table-wrap">
 <table class="report-table user-main-table">
@@ -246,7 +254,8 @@ html[data-bo-theme="dark"] .bulk-warning{background:rgba(245,158,11,.16);color:#
 <script src="assets/js/auth.js?v=43be3df0"></script>
 <script src="assets/js/bo-date-range.js?v=e0eca802"></script>
 <script src="assets/js/login-as-actions.js?v=c52bb854"></script>
-<script src="assets/js/member-management.js?v=72ced320"></script>
+<script src="assets/js/member-management.js?v=20261215-turnover-review"></script>
+<script src="assets/js/member-workspace.js?v=20261215a" data-bo-spa-rerun></script>
 <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>

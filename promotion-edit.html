@@ -161,7 +161,7 @@
                                             Fixed/Random: T x
                                             Bonus.</div>
 </div>
-<div class="field"><label>Withdraw Amount</label><input id="promoWithdrawAmount" min="0" placeholder="optional" step="0.0001" type="number"/></div>
+<div class="field"><label>Withdraw Amount</label><input id="promoWithdrawAmount" min="0" placeholder="optional fixed amount" step="0.0001" type="number"/><small>Exact one-time withdrawal; not a multiplier. No excess balance clearing. Manual bank approval only.</small></div>
 <div class="field"><label>Display
                                             Order</label><input id="promoDisplayOrder" type="number" value="0"/></div>
 <div class="field full promo-policy-section"><div class="promo-policy-heading"><i class="bi bi-calendar-range"></i><div><b>Promotion
@@ -277,7 +277,7 @@
                                                     will not check a promotion
                                                     cap.</small></div></div></div>
 <div class="field"><label>Withdrawal
-                                            Restriction</label><select id="promoWithdrawalRestriction"><option value="NONE">None</option><option value="FIXED_MAX_WITHDRAW">Fixed
+                                            Restriction</label><select id="promoWithdrawalRestriction"><option value="NONE">None</option><option value="FIXED_AMOUNT">Fixed Amount (no balance clearing)</option><option value="FIXED_MAX_WITHDRAW">Fixed
                                                 Max Withdraw</option><option value="MULTIPLE_OF_BONUS">Multiple
                                                 of Bonus</option><option value="MULTIPLE_OF_DEPOSIT">Multiple
                                                 of Deposit</option><option value="MANUAL_REVIEW">Manual
@@ -385,7 +385,7 @@
 <script src="assets/js/currency-runtime.js?v=b63c89fb"></script>
 <script src="assets/js/auth.js?v=43be3df0"></script>
 <script src="assets/js/reports.js?v=9c7c847b"></script>
-<script src="assets/js/promotion.js?v=eabecaff"></script>
+<script src="assets/js/promotion.js?v=20261215-fixed-review"></script>
 <script src="assets/js/promotion-form-sections.js?v=50704be1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>

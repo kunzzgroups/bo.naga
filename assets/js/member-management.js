@@ -14,10 +14,12 @@
      endpoint, keyed by member id. Loaded beside the member list, never cached, and an empty map if it fails (the
      column then reads "No promotion"). */
   let memberClaims = new Map();
+  let memberClaimsState = "loading";
   let selectedWalletMember = null;
   let selectedWalletBalance = 0;
   let walletBankOptions = [];
   const bulkSelectedMemberIds = new Set();
+  let memberTurnoverSelectMode=false;
   const MEMBER_WALLET_API = {
     balance: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.MEMBER_WALLET_BALANCE,
     adjust: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.MEMBER_WALLET_ADJUST,
@@ -618,45 +620,50 @@
      Every running claim past the requirement, or no running claim and the latest COMPLETED, reads "Reached";
      nothing (or only forfeited claims) reads "No promotion". */
   function claimProgress(m, kind){
+    if(memberClaimsState!=='ready')return {state:memberClaimsState,p:-1,left:0,promo:'',more:0};
     const id=String(first(m,['id','memberId','userId'],''));
     const claims=memberClaims.get(id)||[];
     const cur=kind==='rollover'?'currentRollover':'currentTurnover', req=kind==='rollover'?'requiredRollover':'requiredTurnover';
     const pct=(c,r)=>{const q=num(r);return q>0?Math.min(100,num(c)/q*100):100;};
     const name=c=>String(c.promotionName||(c.promotionId?'Promotion #'+c.promotionId:'')||'');
-    const active=claims.filter(c=>String(c.status||'').toUpperCase()==='ACTIVE')
+    const active=claims.filter(c=>['ACTIVE','PENDING_COMPLETION','READY_TO_COMPLETE'].includes(String(c.status||'').toUpperCase()))
       .map(c=>({c, p:pct(c[cur],c[req]), left:Math.max(0,num(c[req])-num(c[cur]))})).sort((a,b)=>a.p-b.p);
     if(active.length && active[0].p<100){
       const w=active[0];
-      return {state:'run', p:w.p, left:w.left, promo:name(w.c), more:active.filter(x=>x.p<100).length-1};
+      return {state:'run',p:w.p,left:w.left,promo:name(w.c),current:num(w.c[cur]),required:num(w.c[req]),more:active.filter(x=>x.p<100).length-1};
     }
     const latest=claims.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
     if(active.length || (latest && String(latest.status||'').toUpperCase()==='COMPLETED')){
-      return {state:'done', p:100, left:0, promo:name(active.length?active[0].c:latest), more:0};
+      const c=active.length?active[0].c:latest;
+      return {state:'done',p:100,left:0,promo:name(c),current:num(c[cur]),required:num(c[req]),more:0,claimStatus:String(c.status||'')};
     }
     return {state:'none', p:-1, left:0, promo:'', more:0};
   }
   function claimProgressCell(m, kind){
     const g=claimProgress(m, kind);
     const rc=kind==='rollover'?' is-roll':'';
+    if(g.state==='loading'||g.state==='error')return `<span class="small">${esc(mmTr(g.state==='loading'?'Loading…':'Unavailable'))}</span>`;
     if(g.state==='none') return `<div class="um-tp" title="${esc(mmTr('No promotion'))}"><span class="um-tp-ring is-none"><b>—</b></span><div class="um-tp-txt"><small>${esc(mmTr('No promotion'))}</small></div></div>`;
-    if(g.state==='done') return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring is-done"><i class="bi bi-check-lg" aria-hidden="true"></i></span><div class="um-tp-txt"><b class="is-ok">${esc(mmTr('Reached'))}</b><small>${esc(g.promo)}</small></div></div>`;
+    if(g.state==='done') return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring is-done"><i class="bi bi-check-lg" aria-hidden="true"></i></span><div class="um-tp-txt"><b class="is-ok">${esc(mmTr('Reached'))}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.claimStatus||'')} · ${esc(g.promo)}</small></div></div>`;
     const p=Math.floor(g.p);
-    return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring${rc}" style="--p:${g.p.toFixed(1)}" role="img" aria-label="${p}%"><b>${p}%</b></span><div class="um-tp-txt"><b class="is-left${rc}"><span>${esc(mmTr('Need'))}</span> ${money(g.left)}</b><small>${esc(g.promo)}${g.more>0?` <span class="um-tp-more">+${g.more}</span>`:''}</small></div></div>`;
+    return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring${rc}" style="--p:${g.p.toFixed(1)}" role="img" aria-label="${p}%"><b>${p}%</b></span><div class="um-tp-txt"><b class="is-left${rc}"><span>${esc(mmTr('Need'))}</span> ${money(g.left)}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.promo)}${g.more>0?` <span class="um-tp-more">+${g.more}</span>`:''}</small></div></div>`;
   }
   function claimProgressText(m, kind){
     const g=claimProgress(m, kind);
+    if(g.state==='loading'||g.state==='error')return g.state==='loading'?'Loading…':'Unavailable';
     if(g.state==='none') return 'No promotion';
-    if(g.state==='done') return 'Reached'+(g.promo?' · '+g.promo:'');
-    return 'Need '+money(g.left)+' ('+Math.floor(g.p)+'%)'+(g.promo?' · '+g.promo:'');
+    if(g.state==='done') return 'Reached · '+money(g.current)+' / '+money(g.required)+(g.promo?' · '+g.promo:'');
+    return money(g.current)+' / '+money(g.required)+' · Need '+money(g.left)+' ('+Math.floor(g.p)+'%)'+(g.promo?' · '+g.promo:'');
   }
   async function loadMemberClaims(){
     try{
-      const j=await api(API_CONFIG.BASE_URL+'/admin/promotion/debug/claims?',{headers:{...BO_AUTH.authHeader()}});
+      memberClaimsState='loading';
+      const j=await api(API_CONFIG.BASE_URL+'/admin/member/turnover-summary',{headers:{...BO_AUTH.authHeader()}});
       const rows=Array.isArray(j.data)?j.data:(j.data&&Array.isArray(j.data.content)?j.data.content:[]);
       const map=new Map();
       rows.forEach(r=>{const k=String(r.memberId==null?'':r.memberId); if(!k) return; if(!map.has(k)) map.set(k,[]); map.get(k).push(r);});
-      memberClaims=map;
-    }catch(err){ console.warn('Promotion claims for the Turnover column skipped:', err.message||err); }
+      memberClaims=map;memberClaimsState='ready';
+    }catch(err){memberClaims=new Map();memberClaimsState='error';console.warn('Promotion claims unavailable:',err.message||err);}
   }
 
   function memberActionSeg(id, locked, inactive){
@@ -803,8 +810,9 @@
 
   /* Tick boxes + Delete only where deleting makes sense (owner): status filter All or Inactive. */
   /* Delete (and the tick column) only under the Inactive filter: only inactive members can be deleted. */
-  function memberDeleteMode(){ return val('memberSearchStatus')==='inactive'; }
-  function isColVisible(key){ return key==='select' ? (visibleMemberColumns.has(key) && memberDeleteMode()) : visibleMemberColumns.has(key); }
+  function memberDeleteMode(){ return !memberTurnoverSelectMode && val('memberSearchStatus')==='inactive'; }
+  function memberSelectable(m){return memberTurnoverSelectMode || memberIsInactive(m);}
+  function isColVisible(key){ return key==='select' ? (visibleMemberColumns.has(key) && (memberDeleteMode()||memberTurnoverSelectMode)) : visibleMemberColumns.has(key); }
   function cell(key, html, cls=''){ return isColVisible(key) ? `<td data-col="${esc(key)}"${cls ? ' class="'+cls+'"' : ''}>${html}</td>` : ''; }
   function renderTableHead(){
     const head = document.querySelector('.user-main-table thead tr');
@@ -1021,8 +1029,8 @@
       const locked = status === 'LOCKED';
       const id = first(m,['id','memberId','userId'], '');
       return `<tr>
-        ${cell('select', memberIsInactive(m)
-          ? `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''} aria-label="${esc(mmTr('Select for delete'))}">`
+        ${cell('select', memberSelectable(m)
+          ? `<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''} aria-label="${esc(mmTr(memberTurnoverSelectMode?'Select for turnover reset':'Select for delete'))}">`
           : '', 'member-select-col')}
         ${cell('no', ((memberCurrentPage-1)*memberPageSize)+idx+1, 'col-no')}
         ${cell('registerDate', dtCell(first(m,['createdAt','registerDate','created_at'], '')))}
@@ -1060,7 +1068,7 @@
         const locked = status === 'LOCKED';
         const id = first(m,['id','memberId','userId'], '');
         return `<div class="member-card">
-          <div class="member-card-head"><label>${memberDeleteMode()&&memberIsInactive(m)?`<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}> `:''}<h3 style="display:inline">${esc(first(m,['fullName','name','displayName'], '-'))}</h3></label><span class="status-pill ${locked?'off':''}">${esc(status)}</span></div>
+          <div class="member-card-head"><label>${(memberDeleteMode()||memberTurnoverSelectMode)&&memberSelectable(m)?`<input class="member-row-select" type="checkbox" data-member-select="${esc(id)}" ${bulkSelectedMemberIds.has(String(id))?'checked':''}> `:''}<h3 style="display:inline">${esc(first(m,['fullName','name','displayName'], '-'))}</h3></label><span class="status-pill ${locked?'off':''}">${esc(status)}</span></div>
           <div class="meta">${esc(mmTr('Username'))}: ${esc(first(m,['username'], '-'))} • ${esc(mmTr('Mobile'))}: ${esc(first(m,['mobile','phone','mobileNo'], '-'))}</div>
           ${first(m,['adminRemark'],'') ? `<div class="member-card-remark"><i class="bi bi-chat-left-text-fill me-1"></i>${esc(first(m,['adminRemark'],''))}</div>` : ''}
           <div class="meta">${esc(mmTr('Registered'))}: ${esc(dtParts(first(m,['createdAt','registerDate','created_at'], '')).day)}</div>
@@ -1354,13 +1362,14 @@
   /* Toolbar Delete (left of Create User): shown under the Inactive filter, counts the ticked members, disabled at 0. */
   function syncMemberDeleteUi(){
     const btn=document.getElementById('memberDeleteBtn');
-    if(!memberDeleteMode() && bulkSelectedMemberIds.size) bulkSelectedMemberIds.clear();
+    if(!memberDeleteMode() && !memberTurnoverSelectMode && bulkSelectedMemberIds.size) bulkSelectedMemberIds.clear();
     if(!btn) return;
     btn.hidden=!memberDeleteMode();
-    btn.disabled=bulkSelectedMemberIds.size===0;
+    btn.disabled=!memberDeleteMode()||bulkSelectedMemberIds.size===0;
     const n=document.getElementById('memberDeleteCount'); if(n) n.textContent=String(bulkSelectedMemberIds.size);
   }
   async function deleteSelectedMembers(){
+    if(!memberDeleteMode())return;
     const targets=allMembers.filter(m=>bulkSelectedMemberIds.has(String(first(m,['id','memberId','userId'],''))) && memberIsInactive(m));
     if(!targets.length) return;
     const names=targets.slice(0,5).map(m=>first(m,['username'],'')).filter(Boolean).join(', ')+(targets.length>5?' …':'');
@@ -1382,12 +1391,15 @@
   function updateBulkSelectionUi(){
     syncMemberDeleteUi();
     const count=bulkSelectedMemberIds.size;
-    const btn=document.getElementById('bulkWalletAdjustBtn'); if(btn) btn.disabled=count===0;
-    const bonusBtn=document.getElementById('bulkBonusAdjustBtn'); if(bonusBtn) bonusBtn.disabled=count===0;
+    const reset=document.getElementById('memberTurnoverResetBtn');if(reset){reset.hidden=!memberTurnoverSelectMode;reset.disabled=count===0||count>100;}
+    const select=document.getElementById('memberTurnoverSelectBtn');if(select)select.textContent=memberTurnoverSelectMode?'Cancel Turnover Selection':'Select Turnover Reset';
+    const resetCount=document.getElementById('memberTurnoverCount');if(resetCount)resetCount.textContent=String(count);
+    const btn=document.getElementById('bulkWalletAdjustBtn'); if(btn) btn.disabled=memberTurnoverSelectMode||count===0;
+    const bonusBtn=document.getElementById('bulkBonusAdjustBtn'); if(bonusBtn) bonusBtn.disabled=memberTurnoverSelectMode||count===0;
     const badge=document.getElementById('bulkSelectedBadge'); if(badge) badge.textContent=String(count);
     document.querySelectorAll('[data-member-select]').forEach(el=>{el.checked=bulkSelectedMemberIds.has(String(el.dataset.memberSelect));});
     const pageBox=document.getElementById('memberSelectPage');
-    const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
+    const visibleIds=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize, memberCurrentPage*memberPageSize).filter(memberSelectable).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
     /* No tickable (inactive) row on this page: drop the whole select column so the other columns spread evenly. */
     const umTable=document.querySelector('.user-main-table');
     if(umTable) umTable.classList.toggle('um-no-select', !umTable.querySelector('tbody [data-member-select]'));
@@ -1467,7 +1479,29 @@
     }
   }
 
+  let turnoverResetBusy=false;
+  async function resetTurnover(ids){
+    if(turnoverResetBusy||!ids.length||ids.length>100)return;
+    turnoverResetBusy=true;
+    try{
+      // Obtain scoped brand before confirmation. The server rejects a changed brand at submission.
+      const h=await api(API_CONFIG.BASE_URL+'/admin/member/bank-registration-policy',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
+      const brandId=h.data?.brandId;if(!brandId)throw new Error('Brand unavailable');
+      const reason=window.prompt('Waive remaining promotion turnover for '+ids.length+' member(s). Actual bet history and rollover will be kept. Enter reason (required):','');
+      if(reason===null)return;
+      if(!reason.trim()||reason.length>500)throw new Error('Reason (1-500 characters) is required');
+      const confirmed=window.BO_DIALOG?.confirm?await BO_DIALOG.confirm('Confirm waiver for '+ids.length+' member(s) in brand #'+brandId+'?',{title:'Confirm Turnover Reset',confirmText:'Reset Turnover'}):window.confirm('Confirm turnover reset?');
+      if(!confirmed)return;
+      const j=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover',{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({brandId,memberIds:ids,reason:reason.trim()})});
+      const message='Turnover requirements waived for '+Number(j.data?.changedClaims||0)+' claim(s).';
+      if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(message,{title:'Turnover Reset'});else alert(message);
+      bulkSelectedMemberIds.clear();memberTurnoverSelectMode=false;await loadMembers();
+    }catch(e){if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(e.message,{title:'Turnover Reset Failed',type:'error'});else alert(e.message);}
+    finally{turnoverResetBusy=false;updateBulkSelectionUi();}
+  }
   function bindBulkWalletTools(){
+    document.getElementById('memberTurnoverSelectBtn')?.addEventListener('click',()=>{memberTurnoverSelectMode=!memberTurnoverSelectMode;bulkSelectedMemberIds.clear();applySearch(false);});
+    document.getElementById('memberTurnoverResetBtn')?.addEventListener('click',()=>{if(memberTurnoverSelectMode)resetTurnover(Array.from(bulkSelectedMemberIds));});
     document.getElementById('bulkWalletAdjustBtn')?.addEventListener('click',openBulkWalletModal);
     document.getElementById('bulkBonusAdjustBtn')?.addEventListener('click',submitBulkBonusAdjustment);
     document.getElementById('bulkWalletClose')?.addEventListener('click',closeBulkWalletModal);document.getElementById('bulkWalletCancel')?.addEventListener('click',closeBulkWalletModal);
@@ -1477,7 +1511,7 @@
     listen(document,'change',e=>{
       if(e.target.id==='memberSelectPage'){
         const shouldSelect=Boolean(e.target.checked);
-        const ids=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize,memberCurrentPage*memberPageSize).filter(memberIsInactive).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
+        const ids=memberFilteredRows.slice((memberCurrentPage-1)*memberPageSize,memberCurrentPage*memberPageSize).filter(memberSelectable).map(m=>String(first(m,['id','memberId','userId'],''))).filter(Boolean);
         ids.forEach(id=>shouldSelect?bulkSelectedMemberIds.add(id):bulkSelectedMemberIds.delete(id));
         document.querySelectorAll('[data-member-select]').forEach(el=>{if(ids.includes(String(el.dataset.memberSelect)))el.checked=shouldSelect;});
         updateBulkSelectionUi();
@@ -1591,7 +1625,7 @@
   }
   listen(document,'click',e=>{
     const rt=e.target.closest('[data-member-reset-turnover]');
-    if(rt){ e.preventDefault(); e.stopPropagation(); memberRowAction(rt.dataset.memberResetTurnover, '/admin/member/reset-turnover/', {title:'Reset Turnover', confirmText:'Reset Turnover', question:"Reset {member}'s turnover to 0?", done:'Turnover reset.', reload:true}); return; }
+    if(rt){ e.preventDefault(); e.stopPropagation(); resetTurnover([rt.dataset.memberResetTurnover]); return; }
     const kg=e.target.closest('[data-member-kick-game]');
     if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Member kicked from the game.'}); }
   });

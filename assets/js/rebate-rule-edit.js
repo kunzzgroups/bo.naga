@@ -465,6 +465,67 @@ function wireDatetimeFields(){
   document.addEventListener('keydown',window.__rreDtKey);
   syncDatetimeFields();
 }
+// Exact-game rule selection. A failed game lookup must never become an all-game save.
+const eventGames={selected:new Set(),options:[],provider:'',ready:false,generation:0,existing:false,existingScoped:false};
+function renderEventGames(){
+  const root=$('rrGameOptions'),status=$('rrGameScopeStatus');
+  if(!root||!status)return;
+  root.replaceChildren();
+  if(eventGames.existingScoped){
+    for(const code of eventGames.selected){const row=document.createElement('div');row.textContent=code;root.append(row);}
+    status.textContent='Saved event scope. Create a new rule to change games. Started rules are read-only.';return;
+  }
+  const q=String($('rrGameSearch')?.value||'').toLowerCase();
+  for(const g of eventGames.options.filter(x=>(x.name+' '+x.gameCode).toLowerCase().includes(q))){
+    const label=document.createElement('label'),cb=document.createElement('input');
+    label.style.display='flex';label.style.alignItems='center';label.style.gap='8px';cb.type='checkbox';cb.checked=eventGames.selected.has(g.gameCode);cb.style.width='auto';
+    cb.addEventListener('change',()=>{if(cb.checked)eventGames.selected.add(g.gameCode);else eventGames.selected.delete(g.gameCode);status.textContent=eventGames.selected.size+' selected';});
+    label.append(cb,document.createTextNode(g.name+' ('+g.gameCode+')'));root.append(label);
+  }
+  status.textContent=eventGames.ready?eventGames.selected.size+' selected — '+eventGames.options.length+' games available':'Enter a provider code and load its games.';
+}
+async function loadEventGames(){
+  const panel=$('rrGameScopePanel'),scope=$('rrGameScope');
+  if(!scope||!panel)return;
+  panel.hidden=scope.value!=='SELECTED';
+  if(panel.hidden||eventGames.existingScoped)return;
+  const provider=$('rrProviderCode').value.trim().toUpperCase();
+  const generation=++eventGames.generation;
+  if(eventGames.provider!==provider){eventGames.selected.clear();eventGames.provider=provider;}
+  eventGames.ready=false;eventGames.options=[];renderEventGames();
+  if(!provider)return;
+  $('rrGameScopeStatus').textContent='Loading games…';
+  try{
+    const rows=await request(base+'/api/admin/rebate/game-options?providerCode='+encodeURIComponent(provider));
+    if(generation!==eventGames.generation||scope.value!=='SELECTED')return;
+    const cat=$('rrGameCategory').value.toUpperCase();
+    eventGames.options=asList(rows).filter(x=>x.gameCode&&(!cat||String(x.category||'').toUpperCase()===cat));
+    const available=new Set(eventGames.options.map(x=>x.gameCode));for(const code of eventGames.selected)if(!available.has(code))eventGames.selected.delete(code);
+    eventGames.ready=true;renderEventGames();
+  }catch(err){if(generation===eventGames.generation){$('rrGameScopeStatus').textContent=err.message||'Unable to load games';}}
+}
+async function initEventGames(id,rule){
+  const scope=$('rrGameScope');eventGames.existing=!!id;
+  if(id){
+    const codes=await request(base+'/api/admin/rebate/rules/'+encodeURIComponent(id)+'/game-scope');
+    if(!Array.isArray(codes))throw Error('Unable to verify existing game scope');
+    eventGames.selected=new Set(codes);eventGames.existingScoped=codes.length>0;
+    scope.value=codes.length?'SELECTED':'ALL';scope.disabled=true;
+    if(codes.length){
+      $('rrGameScopePanel').hidden=false;renderEventGames();
+      $('rrProviderCode').readOnly=true;$('rrGameCategory').disabled=true;
+      // Never silently truncate an existing 23:59:59 rule to 23:59:00.
+      eventGames.startAt=rule.startAt;eventGames.endAt=rule.endAt;
+      $('rrStartAt').readOnly=true;$('rrEndAt').readOnly=true;
+    }
+    syncSelectUi(scope);return;
+  }
+  scope.onchange=()=>{if(scope.value==='ALL'){eventGames.generation++;eventGames.ready=false;eventGames.selected.clear();}loadEventGames();};
+  $('rrProviderCode').addEventListener('input',()=>{if(scope.value==='SELECTED'){eventGames.generation++;eventGames.ready=false;eventGames.selected.clear();$('rrGameScopeStatus').textContent='Provider changed. Finish editing to load games.';}});
+  $('rrProviderCode').addEventListener('change',loadEventGames);
+  $('rrGameCategory').addEventListener('change',loadEventGames);
+  $('rrGameSearch').addEventListener('input',renderEventGames);
+}
 function ruleBody(){const get=id=>$(id).value.trim(),num=id=>get(id)===''?null:Number(get(id));const vipLevel=get('rrVipScope')==='ALL'?null:num('rrVipLevel');return{id:num('rrId'),name:get('rrName'),providerCode:get('rrProviderCode')||null,gameCategory:get('rrGameCategory')||null,vipLevel:vipLevel,minValidBet:num('rrMinValidBet'),maxValidBet:num('rrMaxValidBet'),rebateRate:num('rrRebateRate'),maxRebate:num('rrMaxRebate'),priority:num('rrPriority')||0,combinationMode:get('rrCombinationMode'),claimMode:get('rrClaimMode'),settlementCycle:get('rrSettlementCycle'),status:num('rrStatus'),startAt:get('rrStartAt')||null,endAt:get('rrEndAt')||null};}
 
 async function submit(e){
@@ -476,8 +537,15 @@ async function submit(e){
     if($('rrVipScope').value==='SPECIFIC'&&body.vipLevel==null)throw Error('Please select a VIP level');
     if(body.rebateRate==null||body.rebateRate<0)throw Error('Rebate rate is required');
     if(body.maxValidBet!=null&&body.minValidBet!=null&&body.maxValidBet<body.minValidBet)throw Error('Maximum valid bet must be greater than minimum');
+    let url=base+'/api/admin/rebate/rules/save',payload=body;
+    if(eventGames.existingScoped){body.startAt=eventGames.startAt;body.endAt=eventGames.endAt;}
+    else if($('rrGameScope').value==='SELECTED'){
+      if(!eventGames.ready||eventGames.provider!==body.providerCode?.toUpperCase()||!eventGames.selected.size)throw Error('Load the current provider and select at least one game');
+      if(!body.startAt||!body.startAt.endsWith('T00:00')||!body.endAt||!body.endAt.endsWith('T23:59'))throw Error('Set a future start date at 00:00 and an end date at 23:59');
+      body.endAt=body.endAt+':59';url=base+'/api/admin/rebate/rules/save-scoped';payload={rule:body,gameCodes:[...eventGames.selected]};
+    }
     if(btn)btn.disabled=true;
-    await request(base+'/api/admin/rebate/rules/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    await request(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(window.BO_DIALOG&&BO_DIALOG.alert)await BO_DIALOG.alert('Rebate rule saved successfully.',{title:'Saved'});
     location.href=backHref();
   }catch(err){
@@ -490,6 +558,7 @@ async function boot(){
   ['rreBackLink','rreCancelLink'].forEach(id=>{const a=$(id);if(a)a.href=back;});
   if(!$('rreForm'))return;                       /* not this page - the script is shared-safe */
   const id=qs().get('id');
+  if($('rreSaveBtn'))$('rreSaveBtn').disabled=true;
   setMode(!!id);
   await loadRuleMetadata();
   if(id){
@@ -497,14 +566,14 @@ async function boot(){
       const rows=await request(base+'/api/admin/rebate/rules')||[];
       const rule=(rows||[]).find(x=>String(x.id)===String(id));
       if(!rule)throw Error('Rebate rule not found');
-      fillForm(rule);
-    }catch(err){showError(err);}
+      fillForm(rule);await initEventGames(id,rule);
+    }catch(err){showError(err);return;}
   }else{
-    fillForm({});
+    fillForm({});await initEventGames(null,{});
   }
   wireDatetimeFields();
   const scope=$('rrVipScope'); if(scope)scope.onchange=syncVipScope;
-  const form=$('rreForm'); if(form)form.onsubmit=submit;
+  const form=$('rreForm'); if(form)form.onsubmit=submit; if($('rreSaveBtn'))$('rreSaveBtn').disabled=false;
 }
 document.addEventListener('DOMContentLoaded',boot);
 
