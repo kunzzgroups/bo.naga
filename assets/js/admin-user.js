@@ -250,6 +250,42 @@
     syncSortHead();
     renderAdmins();
   }
+  /* Small screens: the table keeps 1120px (admin-user-list.css) and its frame slides sideways. Touch and
+     trackpads scroll natively; a mouse press on a row (not a button, link, checkbox or the heading) that moves
+     more than 4px pans it, and the click that ends a drag is swallowed. Bound once per frame element (a page
+     swap brings a new one). Same pattern as User Management (member-management.js bindMemberTableDrag). */
+  (function bindAdminTableDrag(){
+    const wrap = tbody && tbody.closest('.table-wrap');
+    if(!wrap || wrap.dataset.adlDrag === '1') return;
+    wrap.dataset.adlDrag = '1';
+    const interactive = 'a,button,input,select,textarea,label,[role="button"]';
+    let down=false, moved=false, startX=0, startLeft=0, pid=null, suppressUntil=0;
+    const can = () => wrap.scrollWidth > wrap.clientWidth + 1;
+    const sync = () => wrap.classList.toggle('adl-can-hscroll', can());
+    wrap.addEventListener('pointerdown', e => {
+      if(e.pointerType === 'touch' || (e.button != null && e.button !== 0) || !can()) return;
+      if(e.target.closest(interactive) || e.target.closest('thead')) return;
+      down=true; moved=false; startX=e.clientX; startLeft=wrap.scrollLeft; pid=e.pointerId;
+    });
+    wrap.addEventListener('pointermove', e => {
+      if(!down) return;
+      const dx = e.clientX - startX;
+      if(!moved){
+        if(Math.abs(dx) <= 4) return;
+        moved = true;
+        try{ wrap.setPointerCapture(pid); }catch(_){}
+        try{ window.getSelection()?.removeAllRanges(); }catch(_){}
+        wrap.classList.add('is-hdrag');
+      }
+      wrap.scrollLeft = startLeft - dx;
+      e.preventDefault();
+    });
+    const up = () => { if(!down) return; down=false; if(moved) suppressUntil = performance.now() + 300; moved=false; wrap.classList.remove('is-hdrag'); };
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t => wrap.addEventListener(t, up));
+    wrap.addEventListener('click', e => { if(performance.now() > suppressUntil) return; suppressUntil=0; e.preventDefault(); e.stopPropagation(); }, true);
+    if(typeof ResizeObserver === 'function'){ const ro = new ResizeObserver(sync); ro.observe(wrap); const t = wrap.querySelector('table'); if(t) ro.observe(t); }
+    sync();
+  })();
   const adminHead = tbody && tbody.closest('table') && tbody.closest('table').querySelector('thead');
   if(adminHead){ adminHead.addEventListener('click', onSortHead); adminHead.addEventListener('keydown', onSortHead); }
 
