@@ -1739,3 +1739,7 @@ html[data-bo-theme="dark"] body .mda-id-head,html[data-bo-theme="dark"] body .md
   html body .mda-remark{padding:14px 16px 16px}
 }
 @media (max-width:899.98px){ html body .mda-id{grid-template-columns:minmax(0,1fr)} html body .mda-id>.mda-facts{padding:14px 16px 0} }
+/* Profile card wider (owner: "我觉得这里可以调宽一点"): 320 -> 400px, and its title as bold as the section titles on
+   the right ("Profile" read lighter than "Bank Info"). */
+@media (min-width:1440px){ html body .md-account-stack.mda-layout{grid-template-columns:400px minmax(0,1fr)} }
+html body .mda-id-head .mda-t{font-weight:900}
