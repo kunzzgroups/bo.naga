@@ -41,11 +41,121 @@
     });
     page=1; render();
   }
-  function render(){const ps=(window.boAc?boAc.resolve(size.value,document.querySelector('.table-card')):(Number(size.value)>0?Number(size.value):10)), pages=Math.max(1,Math.ceil(filtered.length/ps)); page=Math.min(Math.max(1,page),pages); const rows=filtered.slice((page-1)*ps,page*ps); body.innerHTML=rows.length?rows.map((x,i)=>'<tr><td>'+((page-1)*ps+i+1)+'</td><td>'+dateCell(x.loginAt)+'</td><td><b>'+esc(x.username||'-')+'</b><br><small>'+esc(x.displayName||'')+'</small></td><td><span class="admin-status-pill '+(x.status==='SUCCESS'?'active':'disabled')+'"><i></i>'+(x.status==='SUCCESS'?'Success':'Failed')+'</span></td><td>'+esc(x.ipAddress||'-')+'</td><td class="detail-cell" title="'+esc(x.userAgent||'')+'"><div class="detail-clamp">'+esc(x.userAgent||'-')+'</div></td><td>'+esc(x.failureReason||'-')+'</td></tr>').join(''):'<tr><td colspan="7">No login records found.</td></tr>'; document.getElementById('loginLogCount').textContent=filtered.length+' Records'; document.getElementById('loginLogInfo').textContent=filtered.length?'Showing '+((page-1)*ps+1)+' to '+Math.min(page*ps,filtered.length)+' of '+filtered.length+' entries':'Showing 0 to 0 of 0 entries'; document.getElementById('loginLogPager').innerHTML=pageButtons(page,pages);
+  /* Option A (owner picked it from _login-log-options.html): Login Time | Admin | Result | IP | Device. */
+  function llTime(v){
+    if(!v)return '<span class="ll-muted">-</span>';
+    const d=new Date(v);
+    if(isNaN(d.getTime()))return esc(dt(v));
+    return '<span class="ll-day">'+d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'</span><span class="ll-sub">'+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds())+'</span>';
+  }
+  function llInitials(n){const t=String(n||'').replace(/[^A-Za-z0-9]/g,'');return (t.slice(0,2)||'?').toUpperCase();}
+  /* Browser + OS out of the user agent; the full string stays on hover. */
+  function llDevice(ua){
+    ua=String(ua||'');
+    if(!ua)return {icon:'bi-question-circle',name:'Unknown',os:'-'};
+    let name='Browser',m;
+    if((m=ua.match(/Edg(?:e|A|iOS)?\/(\d+)/)))name='Edge '+m[1];
+    else if((m=ua.match(/OPR\/(\d+)/)))name='Opera '+m[1];
+    else if((m=ua.match(/Firefox\/(\d+)/)))name='Firefox '+m[1];
+    else if((m=ua.match(/(?:Chrome|CriOS)\/(\d+)/)))name='Chrome '+m[1];
+    else if((m=ua.match(/Version\/(\d+)[\d.]* .*Safari/)))name='Safari '+m[1];
+    else if(/Safari/.test(ua))name='Safari';
+    else if(/curl|Postman|okhttp|python|axios|Java\//i.test(ua))name=(ua.split(/[\/ ]/)[0]||'Client');
+    let os='Other',icon='bi-display';
+    if((m=ua.match(/iPhone OS (\d+)/))||/iPhone/.test(ua)){os='iPhone'+(m?' iOS '+m[1]:'');icon='bi-phone';}
+    else if((m=ua.match(/CPU OS (\d+)/))||/iPad/.test(ua)){os='iPad'+(m?' iPadOS '+m[1]:'');icon='bi-tablet';}
+    else if((m=ua.match(/Android (\d+)/))||/Android/.test(ua)){os='Android'+(m?' '+m[1]:'');icon='bi-android2';}
+    else if((m=ua.match(/Windows NT ([\d.]+)/))){os='Windows'+(m[1]==='10.0'?' 10/11':' '+m[1]);icon='bi-windows';}
+    else if(/Mac OS X|Macintosh/.test(ua)){os='macOS';icon='bi-apple';}
+    else if(/Linux/.test(ua)){os='Linux';icon='bi-ubuntu';}
+    return {icon:icon,name:name,os:os};
+  }
+  /* "New" IP: the first time this admin signs in from an address after having used a different one
+     (within the records loaded here). Built once per load, keyed by the record object. */
+  let newIp=new WeakSet();
+  function markNewIps(){
+    newIp=new WeakSet();
+    const seen=new Map();
+    all.slice().sort((a,b)=>String(a.loginAt||'').localeCompare(String(b.loginAt||''))).forEach(x=>{
+      const u=String(x.username||''), ip=String(x.ipAddress||'');
+      if(!u||!ip)return;
+      let set=seen.get(u);
+      if(!set){seen.set(u,new Set([ip]));return;}
+      if(!set.has(ip)){set.add(ip);newIp.add(x);}
+    });
+  }
+  function llRow(x){
+    const ok=x.status==='SUCCESS', name=x.displayName||x.username||'-', d=llDevice(x.userAgent);
+    return '<tr class="ll-row'+(ok?'':' is-fail')+'">'
+      +'<td>'+llTime(x.loginAt)+'</td>'
+      +'<td><div class="ll-who"><span class="ll-av">'+esc(llInitials(name))+'</span><b title="'+esc(x.username||'')+'">'+esc(name)+'</b></div></td>'
+      +'<td>'+(ok?'<span class="ll-pill is-ok">Success</span>':'<span class="ll-pill is-bad">Failed</span>'+(x.failureReason?'<span class="ll-why">'+esc(x.failureReason)+'</span>':''))+'</td>'
+      +'<td><span class="ll-ip">'+esc(x.ipAddress||'-')+'</span>'+(newIp.has(x)?'<span class="ll-new" title="First sign-in from this IP">New</span>':'')+'</td>'
+      +'<td title="'+esc(x.userAgent||'')+'"><div class="ll-dev"><i class="bi '+d.icon+'"></i><div><b>'+esc(d.name)+'</b><small>'+esc(d.os)+'</small></div></div></td>'
+      +'</tr>';
+  }
+  function render(){llClearFill();const ps=(window.boAc?boAc.resolve(size.value,document.querySelector('.table-card')):(Number(size.value)>0?Number(size.value):10)), pages=Math.max(1,Math.ceil(filtered.length/ps)); page=Math.min(Math.max(1,page),pages); const rows=filtered.slice((page-1)*ps,page*ps); body.innerHTML=rows.length?rows.map(llRow).join(''):'<tr><td colspan="5">No login records found.</td></tr>'; document.getElementById('loginLogCount').textContent=filtered.length+' Records'; document.getElementById('loginLogInfo').textContent=filtered.length?'Showing '+((page-1)*ps+1)+' to '+Math.min(page*ps,filtered.length)+' of '+filtered.length+' entries':'Showing 0 to 0 of 0 entries'; document.getElementById('loginLogPager').innerHTML=pageButtons(page,pages); llScheduleFill(); llCheckOverflow();
   // settled after the paint: `-` is verified on real rows, not the placeholder
   // one post-paint verification pass so `-` is exact (see access-control-listing.js)
   if (window.boAc && boAc.settle) boAc.settle(document.querySelector('.table-card'), render);if(window.boAc&&String(size.value)===boAc.FIT&&!render._refit&&filtered.length){const fit=boAc.resolve(size.value,document.querySelector('.table-card'));if(fit!==ps){render._refit=true;render();render._refit=false;return;}}}
-  async function load(){body.innerHTML='<tr><td colspan="7">Loading...</td></tr>'; try{const j=await apiJson(BO_AUTH.adminLoginLogsUrl()); all=Array.isArray(j.data)?j.data:[]; stats(); apply();}catch(e){body.innerHTML='<tr><td colspan="7" class="text-danger">'+esc(e.message)+'</td></tr>';}}
+  /* `-` re-fit + even fill. The first fit runs while the page is still laying out (stat cards, filters), so the frame can end
+     up shorter than it was measured at - 10 rows in a 6-row frame at 1366x768. Re-count whenever the frame's height changes,
+     then share the seam under the last row across the rows (as Staff Permission / access-control-listing.js does). */
+  function llClearFill(){body.querySelectorAll('tr[data-ll-fill]').forEach(tr=>{tr.removeAttribute('data-ll-fill');tr.style.height='';Array.from(tr.cells).forEach(c=>c.style.height='');});}
+  function llEvenFill(){
+    llClearFill();
+    if(!window.boAc||String(size.value)!==boAc.FIT)return;
+    const wrap=body.closest('.table-wrap'); if(!wrap)return;
+    const rows=Array.from(body.rows).filter(tr=>tr.cells.length>1&&tr.getClientRects().length);
+    if(!rows.length)return;
+    const head=wrap.querySelector('thead');
+    const avail=Math.floor(wrap.clientHeight)-(head?Math.ceil(head.getBoundingClientRect().height):0);
+    const hs=rows.map(tr=>tr.getBoundingClientRect().height), natural=hs.reduce((a,b)=>a+b,0), gap=Math.floor(avail-natural);
+    if(gap<2||gap>=natural/rows.length)return;
+    rows.forEach((tr,i)=>{const h=hs[i]+Math.floor(gap/rows.length)+(i<gap%rows.length?1:0);tr.setAttribute('data-ll-fill','1');tr.style.height=h+'px';Array.from(tr.cells).forEach(c=>c.style.height=h+'px');});
+    if(wrap.scrollHeight>wrap.clientHeight+1)llClearFill();
+  }
+  /* A fit taken while the page was still laying out can leave the frame overflowing at the same height; re-fit once
+     the paint has settled (bounded: the cap only ever lowers, and settle() stops after its own passes). */
+  let llOverRaf=0, llOverPasses=0;
+  function llCheckOverflow(){
+    if(llOverRaf)cancelAnimationFrame(llOverRaf);
+    llOverRaf=requestAnimationFrame(()=>{llOverRaf=setTimeout(()=>{llOverRaf=0;
+      const wrap=body.closest('.table-wrap');
+      if(!wrap||!window.boAc||String(size.value)!==boAc.FIT||!filtered.length)return;
+      const shown=Array.from(body.rows).filter(tr=>tr.cells.length>1&&tr.getClientRects().length);
+      const last=shown[shown.length-1], head=wrap.querySelector('thead');
+      const natural=shown.reduce((t,tr)=>t+tr.getBoundingClientRect().height,0);
+      const spare=wrap.clientHeight-(head?head.getBoundingClientRect().height:0)-natural;
+      const short=last&&shown.length&&spare>=natural/shown.length&&filtered.length>page*shown.length;
+      if((wrap.scrollHeight>wrap.clientHeight+1||short)&&llOverPasses<4){
+        llOverPasses++; llClearFill();
+        const card=document.querySelector('.table-card'); if(card){card.__boAcCap=0;card.__boAcSettle=0;}
+        render();
+      }else llOverPasses=0;
+    },120);});
+  }
+  let llFillRaf=0;
+  function llScheduleFill(){if(llFillRaf)cancelAnimationFrame(llFillRaf);llFillRaf=requestAnimationFrame(()=>{llFillRaf=requestAnimationFrame(()=>{llFillRaf=0;llEvenFill();});});}
+  (function bindLlRefit(){
+    const wrap=body&&body.closest('.table-wrap');
+    if(!wrap||typeof ResizeObserver!=='function')return;
+    if(window.__llRefitRo){try{window.__llRefitRo.disconnect();}catch(e){}}
+    let lastH=-1;
+    window.__llRefitRo=new ResizeObserver(()=>{
+      if(!document.body.contains(wrap))return;
+      const h=Math.round(wrap.clientHeight); if(h===lastH)return;
+      const first=lastH<0; lastH=h;
+      if((!first||wrap.scrollHeight>wrap.clientHeight+1)&&window.boAc&&String(size.value)===boAc.FIT&&filtered.length){
+        llClearFill();
+        const card=document.querySelector('.table-card'); if(card){card.__boAcCap=0;card.__boAcSettle=0;}
+        render(); return;
+      }
+      llScheduleFill();
+    });
+    window.__llRefitRo.observe(wrap);
+  })();
+  async function load(){body.innerHTML='<tr><td colspan="5">Loading...</td></tr>'; try{const j=await apiJson(BO_AUTH.adminLoginLogsUrl()); all=Array.isArray(j.data)?j.data:[]; markNewIps(); stats(); apply();}catch(e){body.innerHTML='<tr><td colspan="5" class="text-danger">'+esc(e.message)+'</td></tr>';}}
 
   const refDatePicker={view:new Date(),selectingStart:true,mode:'days',yearPageStart:new Date().getFullYear()-5};
   function pad2(n){return String(n).padStart(2,'0');}

@@ -1,0 +1,41 @@
+/* Admin Login Log - table option A (owner picked it from _login-log-options.html). Rows from admin-login-log.js llRow:
+   Login Time | Admin | Result | IP Address | Device. The second :not(#id) outranks the access-control sheets. */
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody){
+  --ll-ink:#18191C;--ll-mute:#7a6a55;--ll-line:#EADCC8;--ll-card:#FFFCF7;--ll-av:#F0E4D0;--ll-avink:#57534e;
+  --ll-grn:#15803d;--ll-grns:#DCFCE7;--ll-red:#b91c1c;--ll-reds:#FEE2E2;--ll-amb:#B45309;--ll-ambs:#FEF3C7;
+  table-layout:fixed!important;min-width:1000px!important}
+html:not(#bo-charcoal-off):not(#ll)[data-bo-theme="dark"] table:has(#loginLogBody){
+  --ll-ink:#F5F5F4;--ll-mute:#a8a29e;--ll-line:#44475a;--ll-card:#383A46;--ll-av:#44475a;--ll-avink:#e7e5e4;
+  --ll-grn:#4ade80;--ll-grns:rgba(74,222,128,.14);--ll-red:#f87171;--ll-reds:rgba(248,113,113,.15);--ll-amb:#FBBF24;--ll-ambs:rgba(245,158,11,.16)}
+html:not(#bo-charcoal-off):not(#ll) .table-wrap:has(#loginLogBody){overflow-x:auto!important}
+
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody) :is(th,td):nth-child(1){width:15%!important}
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody) :is(th,td):nth-child(2){width:22%!important}
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody) :is(th,td):nth-child(3){width:22%!important}
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody) :is(th,td):nth-child(4){width:18%!important}
+html:not(#bo-charcoal-off):not(#ll) table:has(#loginLogBody) :is(th,td):nth-child(5){width:23%!important}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody td{vertical-align:middle!important;text-align:left!important}
+
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-day{display:block;font-weight:800;color:var(--ll-ink);white-space:nowrap}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-sub{display:block;font-size:11.5px;color:var(--ll-mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-muted{color:var(--ll-mute)}
+
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-who{display:flex;align-items:center;gap:10px;min-width:0}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--ll-av);color:var(--ll-avink)}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-who b{font-weight:800;color:var(--ll-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-pill.is-ok{background:var(--ll-grns);color:var(--ll-grn)}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-pill.is-bad{background:var(--ll-reds);color:var(--ll-red)}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-why{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--ll-red);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody tr.is-fail > td:first-child{box-shadow:inset 3px 0 0 var(--ll-red)}
+
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-ip{font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ll-ink)}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:5px;font-size:10px;font-weight:800;line-height:16px;background:var(--ll-ambs);color:var(--ll-amb);vertical-align:1px}
+
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-dev{display:flex;align-items:center;gap:10px;min-width:0}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-dev > i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--ll-card);border:1px solid var(--ll-line);color:var(--ll-mute);font-size:14px}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-dev > div{min-width:0}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-dev b{display:block;font-size:12.5px;font-weight:800;color:var(--ll-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#bo-charcoal-off):not(#ll) #loginLogBody .ll-dev small{display:block;font-size:11.5px;color:var(--ll-mute);white-space:nowrap}
