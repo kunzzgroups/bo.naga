@@ -606,6 +606,13 @@ return exports;})();
     // when no custom section has been saved yet. CSS and JS intentionally stay empty,
     // so the frontend continues using assets/css/style.css and its existing shell logic.
     const DEFAULT_SECTION_HTML = {
+        'frontend-announcements': `<div class="naga-announcement-head">
+  <div><h2 id="naga-announcement-title">Announcements</h2><small>Latest updates &amp; notifications</small></div>
+  <button type="button" class="naga-announcement-close" aria-label="Close announcements">×</button>
+</div>
+<div data-announcement-slot="status"></div>
+<div data-announcement-slot="list"></div>
+<div data-announcement-slot="more"></div>`,
         'home-referral-panel': `<section class="tx-referral-card" aria-label="Referrer Bonus">
         <div class="tx-referral-heading"><img class="promo-img" src="assets/custom/images/referral.png" alt="Referrer Bonus" decoding="async" loading="eager"></div>
         <div class="action-grid">
@@ -688,6 +695,27 @@ return exports;})();
     };
 
     const DEFAULT_SECTION_CSS = {
+        'frontend-announcements': `dialog.naga-announcement-dialog {
+  width: min(92vw, 520px); max-height: 85vh; max-height: 85dvh;
+  box-sizing: border-box; overflow: auto; margin: auto; padding: 20px;
+  border: 1px solid #28648a; border-radius: 16px;
+  background: #0b2039; color: #e4f4ff; color-scheme: dark;
+  box-shadow: 0 18px 60px #0009; font: 14px/1.5 system-ui, sans-serif;
+}
+dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
+.naga-announcement-dialog .naga-announcement-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid #28445e; }
+.naga-announcement-dialog .naga-announcement-head h2 { margin:0; font-size:20px; color:#e4f4ff; }
+.naga-announcement-dialog small { color:#91b0ca; }
+.naga-announcement-dialog .naga-announcement-close { width:36px; height:36px; border:1px solid #34516d; border-radius:8px; background:#102c48; color:#e4f4ff; cursor:pointer; font-size:24px; }
+.naga-announcement-dialog .naga-announcement-status { color:#b5cde2; text-align:center; margin:16px 0; }
+.naga-announcement-dialog .naga-announcement-status:empty { display:none; }
+.naga-announcement-dialog .naga-announcement-item { background:#102c48; border:1px solid #285579; border-radius:10px; padding:12px; margin:10px 0; overflow-wrap:anywhere; }
+.naga-announcement-dialog .naga-announcement-item h3 { color:#8edfff; margin:0; }
+.naga-announcement-dialog .naga-announcement-item p { color:#d3e4f3; white-space:pre-wrap; }
+.naga-announcement-dialog .naga-announcement-item[data-unread] h3::before { color:#70d8ff; }
+.naga-announcement-dialog .naga-announcement-more { color:#bdeaff; border:1px solid #39739a; border-radius:7px; background:#123d61; padding:7px 12px; }
+@media(max-width:480px) { dialog.naga-announcement-dialog { padding:14px; } }
+`,
         'home-referral-panel': `/* Referral card: BO-managed image assets and API-managed social links. */
 .left-sidebar .tx-referral-card,.mobile-bottom-area .tx-referral-card{box-sizing:border-box;width:100%;padding:14px;border-radius:18px;background:linear-gradient(135deg,#edfaff,#c7e9fa);box-shadow:0 5px 18px #265c8420;display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .tx-referral-card .tx-referral-heading{width:100%;border-radius:13px;overflow:hidden;background:linear-gradient(110deg,#fff,#b9e5fc)}
