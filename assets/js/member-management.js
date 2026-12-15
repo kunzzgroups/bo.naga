@@ -1664,7 +1664,8 @@
   }
   listen(document,'click',e=>{
     const rt=e.target.closest('[data-member-reset-turnover]');
-    if(rt){ e.preventDefault(); e.stopPropagation(); if(canOpenTurnoverReset()) location.assign('member-turnover-reset.html?memberId='+encodeURIComponent(rt.dataset.memberResetTurnover)); return; }
+    /* Row Reset (owner: "按这个reset，turnover … 的数据会重置"): waive this member's turnover right here through the Turnover Reset API (reason + confirm), instead of opening that page. */
+    if(rt){ e.preventDefault(); e.stopPropagation(); if(canOpenTurnoverReset()) resetTurnover([String(rt.dataset.memberResetTurnover)]); return; }
     const kg=e.target.closest('[data-member-kick-game]');
     if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Game session closed.',reload:true}); }
   });
