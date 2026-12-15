@@ -380,7 +380,7 @@
       const role = roleName(row), kind = roleKind(role);
       return '<tr class="'+(current?'adl-me':'')+'">'+
         '<td class="admin-check-col"><input type="checkbox" class="admin-row-check" value="'+esc(row.id)+'"></td>'+
-        '<td><div class="admin-cell-user adl-who"><span class="admin-avatar'+(kind==='su'?' is-su':'')+'">'+esc(initials(row))+'</span><div class="adl-name"><b>'+esc(row.displayName || row.username || '-')+'</b>'+(current?'<span class="adl-you">You</span>':'')+(row.displayName && row.displayName !== row.username ? '<small>'+esc(row.username)+'</small>' : '')+'</div></div></td>'+
+        '<td><div class="admin-cell-user adl-who"><span class="admin-avatar'+(kind==='su'?' is-su':'')+'">'+esc(initials(row))+'</span><div class="adl-name"><b>'+esc(row.displayName || row.username || '-')+'</b>'+(current?'<span class="adl-you">You</span>':'')+'</div></div></td>'+
         '<td><span class="adl-role is-'+kind+'">'+(kind==='su'?'<i class="bi bi-star-fill" aria-hidden="true"></i>':'')+'<span>'+esc(role)+'</span></span></td>'+
         '<td><span class="admin-status-pill '+(active?'active':'disabled')+'"><i></i>'+(active?'Active':'Disabled')+'</span></td>'+
         '<td>'+loginCell(row.lastLoginAt || row.lastLogin || row.loginAt)+'</td>'+
