@@ -603,12 +603,13 @@
      toolbar's bulk button. Same data-* hooks as before, so the click handlers are unchanged. data-bo-ui-skip keeps
      bo-ui-standard.js from repainting the buttons by their text. */
   function memberActionSeg(id, locked, inactive){
-    const btn=(cls,attrs,icon,label)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(label))}</span></button>`;
+    /* short = the word shown in the pill (owner's Option A: every action labelled); label = tooltip + accessible name. */
+    const btn=(cls,attrs,icon,label,short)=>`<button type="button" class="um-act-btn ${cls}" ${attrs} data-bo-ui-skip title="${esc(mmTr(label))}" aria-label="${esc(mmTr(label))}"><i class="bi ${icon}" aria-hidden="true"></i><span>${esc(mmTr(short||label))}</span></button>`;
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
-      + btn('is-reset-to icon-only', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover')
-      + btn('is-kick icon-only', `data-member-kick-game="${esc(id)}"`, 'bi-controller', 'Kick Game')
+      + btn('is-reset-to', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover', 'Reset')
+      + btn('is-kick', `data-member-kick-game="${esc(id)}"`, 'bi-controller', 'Kick Game', 'Kick')
       + (inactive ? btn('is-delete', `data-member-status="${esc(id)}" data-status="2"`, 'bi-trash', 'Delete') : '')
       + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
       + `</div>`;

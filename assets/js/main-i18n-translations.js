@@ -7090,6 +7090,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Settle Period": "结算期间",
   "Total Bet": "总投注",
   "Mark Paid": "标记已付",
+  "Kick": "踢出",
   "Reset Turnover": "重置流水",
   "Kick Game": "踢出游戏",
   "Reset {member}'s turnover to 0?": "将 {member} 的流水重置为 0？",
