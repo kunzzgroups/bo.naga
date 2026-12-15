@@ -104,6 +104,31 @@
     return (name.substring(0,2) || 'AD').toUpperCase();
   }
 
+  /* Owner picked list option A: role pills coloured by kind, last login as "Today 14:22" / "6 days ago" with a
+     recency dot, created date with its creator underneath, labelled Edit | Delete. Words sit in their own spans
+     so main-i18n can translate them. */
+  function roleKind(name){
+    const n = String(name||'').toLowerCase();
+    return n.includes('super') ? 'su' : n.includes('master') ? 'ma' : n.includes('design') ? 'de' : (n.includes('main') || n.includes('owner')) ? 'mc' : 'cu';
+  }
+  function loginCell(value){
+    if(!value) return '<div class="adl-two"><b><span class="adl-dot is-old"></span><span>Never</span></b></div>';
+    const d = new Date(value);
+    if(isNaN(d.getTime())) return '<div class="adl-two"><b>'+esc(dt(value))+'</b></div>';
+    const pad = n => String(n).padStart(2,'0'), stamp = dt(value);
+    const days = Math.floor((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
+    const hm = pad(d.getHours())+':'+pad(d.getMinutes());
+    let dot = 'is-old', main;
+    if(days <= 0){ dot = 'is-today'; main = '<span>Today</span> '+hm; }
+    else if(days === 1){ dot = 'is-week'; main = '<span>Yesterday</span> '+hm; }
+    else if(days < 7){ dot = 'is-week'; main = days+' <span>days ago</span>'; }
+    else main = esc(stamp.slice(0,10));
+    return '<div class="adl-two" title="'+esc(stamp)+'"><b><span class="adl-dot '+dot+'"></span>'+main+'</b><small>'+esc(days < 7 ? stamp.slice(0,10) : stamp.slice(11,16))+'</small></div>';
+  }
+  function createdCell(row){
+    const v = row.createdAt || row.created_at, by = row.createdByName || row.createdByUsername || row.createdBy || row.creator;
+    return '<div class="adl-two" title="'+esc(dt(v))+'"><b>'+esc(v ? dt(v).slice(0,10) : '-')+'</b>'+(by && String(by).trim() !== '-' ? '<small><span>by</span> '+esc(by)+'</small>' : '')+'</div>';
+  }
   function roleName(row){
     return roleMap[String(row.roleId)] || row.roleName || row.role || (Number(row.roleId) === 1 ? 'Super Admin' : 'Admin');
   }
@@ -165,12 +190,10 @@
   let sortState = null; /* { col, dir } */
   const SORT_KEYS = {
     1: row => row.username,
-    2: row => row.displayName || row.username,
-    3: row => roleName(row),
-    4: row => rowStatus(row),
-    5: row => row.lastLoginAt || row.lastLogin || row.loginAt,
-    6: row => row.createdAt || row.created_at,
-    7: row => row.createdByName || row.createdByUsername || row.createdBy || row.creator
+    2: row => roleName(row),
+    3: row => rowStatus(row),
+    4: row => row.lastLoginAt || row.lastLogin || row.loginAt,
+    5: row => row.createdAt || row.created_at
   };
   function charRank(ch){ return /[0-9]/.test(ch) ? 2 : (/[a-z]/i.test(ch) || ch.toLowerCase() !== ch.toUpperCase() ? 3 : 1); }
   function compareText(a, b){
@@ -304,7 +327,7 @@
     if(prevBtn) prevBtn.disabled = currentPage <= 1;
     if(nextBtn) nextBtn.disabled = currentPage >= totalPages;
     if(!rows.length){
-      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">No admin found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No admin found.</td></tr>';
       if(mobileCards) mobileCards.innerHTML = '';
       return;
     }
@@ -315,16 +338,15 @@
       const viewer = BO_AUTH.user() || {};
       const viewerRoot = viewer.rootAdmin === true || Number(viewer.rootAdmin) === 1 || String(viewer.roleType||'').toUpperCase() === 'ROOT' || (Number(viewer.id)===1 && viewer.brandId==null);
       const protectedRoot = (Number(row.id) === 1 && !viewerRoot)||row.canEditAdmin===false;
-      return '<tr>'+
+      const role = roleName(row), kind = roleKind(role);
+      return '<tr class="'+(current?'adl-me':'')+'">'+
         '<td class="admin-check-col"><input type="checkbox" class="admin-row-check" value="'+esc(row.id)+'"></td>'+
-        '<td><div class="admin-cell-user"><span class="admin-avatar">'+esc(initials(row))+'</span><div><b>'+esc(row.username)+'</b> '+(current?'<span class="current-login-pill">Current Login</span>':'')+'</div></div></td>'+
-        '<td>'+esc(row.displayName || row.username || '-')+'</td>'+
-        '<td><span class="role-pill '+(roleName(row).toLowerCase().includes('super')?'super':'')+'">'+esc(roleName(row))+'</span></td>'+
+        '<td><div class="admin-cell-user adl-who"><span class="admin-avatar'+(kind==='su'?' is-su':'')+'">'+esc(initials(row))+'</span><div class="adl-name"><b>'+esc(row.username)+'</b>'+(current?'<span class="adl-you">You</span>':'')+'<small>'+esc(row.displayName || row.username || '-')+'</small></div></div></td>'+
+        '<td><span class="adl-role is-'+kind+'">'+(kind==='su'?'<i class="bi bi-star-fill" aria-hidden="true"></i>':'')+'<span>'+esc(role)+'</span></span></td>'+
         '<td><span class="admin-status-pill '+(active?'active':'disabled')+'"><i></i>'+(active?'Active':'Disabled')+'</span></td>'+
-        '<td>'+dateCell(row.lastLoginAt || row.lastLogin || row.loginAt)+'</td>'+
-        '<td>'+dateCell(row.createdAt || row.created_at)+'</td>'+
-        '<td><b>'+esc(row.createdByName || row.createdByUsername || row.createdBy || row.creator || '-')+'</b></td>'+
-        '<td><div class="user-row-actions admin-actions">'+(protectedRoot?'<span class="status-pill active" title="Account protected or outside your delegated authority">Protected</span>':'<a class="icon-action admin-edit-btn" title="Edit" href="admin-user-create.html?id='+esc(row.id)+'"><i class="bi bi-pencil"></i></a>' + '<button class="icon-action danger admin-delete-btn" title="Delete" type="button" data-id="'+esc(row.id)+'"><i class="bi bi-trash"></i></button>')+'</div></td>'+
+        '<td>'+loginCell(row.lastLoginAt || row.lastLogin || row.loginAt)+'</td>'+
+        '<td>'+createdCell(row)+'</td>'+
+        '<td><div class="user-row-actions admin-actions">'+(protectedRoot?'<span class="adl-protected" title="Account protected or outside your delegated authority"><i class="bi bi-lock-fill" aria-hidden="true"></i><span>Protected</span></span>':'<span class="adl-acts"><a class="adl-act admin-edit-btn" data-bo-ui-skip title="Edit" href="admin-user-create.html?id='+esc(row.id)+'"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></a><button class="adl-act is-del admin-delete-btn" data-bo-ui-skip title="Delete" type="button" data-id="'+esc(row.id)+'"><i class="bi bi-trash3" aria-hidden="true"></i><span>Delete</span></button></span>')+'</div></td>'+
       '</tr>';
     }).join('');
     if(mobileCards){
@@ -358,7 +380,7 @@
 
   async function loadAdmins(){
     if(!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="9">Loading admin accounts...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7">Loading admin accounts...</td></tr>';
     try{
       const json = await apiJson(BO_AUTH.adminListUrl(), {headers: {...BO_AUTH.authHeader()}});
       allAdmins = Array.isArray(json.data) ? json.data : [];
@@ -366,7 +388,7 @@
       filteredAdmins = sortAdmins(allAdmins.slice());
       renderAdmins();
     }catch(err){
-      tbody.innerHTML = '<tr><td colspan="9" class="text-danger">'+esc(err.message || 'Load admin failed')+'</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-danger">'+esc(err.message || 'Load admin failed')+'</td></tr>';
     }
   }
 
