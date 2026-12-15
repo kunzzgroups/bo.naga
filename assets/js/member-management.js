@@ -221,7 +221,11 @@
     add(1); for(let n=current-2;n<=current+2;n++) add(n); add(total); pages.sort((a,b)=>a-b);
     let html='<div class="smart-pagination" role="navigation" aria-label="Member table pagination">';
     html+='<button type="button" class="smart-page first" data-member-page="1" '+(current<=1?'disabled':'')+' title="First page"><i class="bi bi-chevron-bar-left"></i></button>';
+    /* Previous / Next were missing (owner: "只有跳转去第一页和最后一页的按钮没有下一页和上一页的按钮"): the locked footer
+       anatomy is First · Previous · numbers · Next · Last, as on the other listing pages. */
+    html+='<button type="button" class="smart-page prev" data-member-page="'+(current-1)+'" '+(current<=1?'disabled':'')+' title="Previous page" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>';
     let prev=0; pages.forEach(n=>{if(prev&&n-prev>1)html+='<span class="smart-page-ellipsis">…</span>'; html+='<button type="button" class="smart-page '+(n===current?'active':'')+'" data-member-page="'+n+'" '+(n===current?'aria-current="page"':'')+'>'+n+'</button>'; prev=n;});
+    html+='<button type="button" class="smart-page next" data-member-page="'+(current+1)+'" '+(current>=total?'disabled':'')+' title="Next page" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>';
     html+='<button type="button" class="smart-page last" data-member-page="'+total+'" '+(current>=total?'disabled':'')+' title="Last page"><i class="bi bi-chevron-bar-right"></i></button></div>';
     return html;
   }
