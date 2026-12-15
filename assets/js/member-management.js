@@ -75,36 +75,11 @@
      KYC Status left the default set (owner: "这个可以不要，然后再Turnover 右边添加一个Rollover"); the Columns menu still offers it. */
   const DEFAULT_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','turnover','rollover','status','webStatus','vipLevel','lastLogin','remark','action'];
   const UNSORTABLE_COLS = new Set(['select','action']);
-  /* Columns by screen, because this table has twelve of them and a tablet does not: measured, it is 1560px wide
-     against a 750px frame on an iPad in landscape and 732px in portrait - twice the screen. Below 1440 the two
-     reference-heavy columns go; on a tablet - and on any window narrow enough that the sidebar is open and the frame is under the ten-column
-     need, which is what an iPad in landscape at 1024 does - only the six a member list is
-     actually read for are kept: who, how to reach them, what they hold, whether the account is live, and the row
-     action. The Columns menu still offers all twelve and Default View restores this set, not the full one. */
-  const LAPTOP_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','turnover','rollover','status','vipLevel','lastLogin','action'];
-  /* Desktop + tablet pass (owner: "这个我要做responsive，做电脑版和tablet版就好了"). Measured: at 1280 the laptop
-     set needs 1098px against a 1012px frame, so Rollover was squeezed to 14px; a 1226-1365 window drops the two
-     date columns instead. The tablet set (iPad landscape 1024 with the sidebar, portrait 768 without) keeps
-     Turnover too - it is the withdrawal-progress column - and still fits the ~740px frame. */
-  const COMPACT_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','turnover','rollover','status','vipLevel','action'];
-  const TABLET_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','turnover','status','action'];
-  function memberColumnTier(){
-    try{
-      if(window.matchMedia('(max-width:1225.98px)').matches) return 'tablet';
-      if(window.matchMedia('(max-width:1365.98px)').matches) return 'compact';
-      if(window.matchMedia('(max-width:1439.98px)').matches) return 'laptop';
-    }catch(e){}
-    return 'desktop';
-  }
-  function defaultMemberColumns(){
-    const t=memberColumnTier();
-    return (t==='tablet'?TABLET_MEMBER_COLUMNS:t==='compact'?COMPACT_MEMBER_COLUMNS:t==='laptop'?LAPTOP_MEMBER_COLUMNS:DEFAULT_MEMBER_COLUMNS).slice();
-  }
-  /* The set used to be picked once, when the page opened: a window opened wide and then narrowed (or an iPad
-     turned to portrait) kept the wide set and the table ran ~250px off screen. It now follows the width until
-     the operator picks columns in the Columns menu; Default View hands it back to the width. */
-  let memberColumnsCustom = false;
-  let memberColumnTierNow = memberColumnTier();
+  /* Every width shows the full default set (owner: "我要做如果小屏幕展示不完可以变成左右拖动的"): a narrow
+     window no longer drops columns - the table keeps its column widths and the frame scrolls sideways (swipe,
+     trackpad, shift+wheel or a mouse drag on the rows, bindMemberTableDrag), with Name pinned on the left and
+     Action on the right. Columns can still be hidden from the Columns menu. */
+  function defaultMemberColumns(){ return DEFAULT_MEMBER_COLUMNS.slice(); }
   let visibleMemberColumns = new Set(defaultMemberColumns());
   let memberCurrentPage = 1;
   let memberPageSize = 12;
@@ -939,7 +914,7 @@
       const disabled = !checked && limitReached;
       return `<label class="${disabled?'is-disabled':''}"><input type="checkbox" data-member-col="${c.key}" ${checked?'checked':''} ${disabled?'disabled':''}> <span>${esc(c.label)}</span></label>`;
     }).join('') + '<button type="button" class="column-default-btn" id="memberColumnsDefaultBtn">Default View</button>';
-    document.getElementById('memberColumnsDefaultBtn')?.addEventListener('click', function(){ visibleMemberColumns = new Set(defaultMemberColumns()); memberColumnsCustom = false; memberColumnTierNow = memberColumnTier(); buildColumnsMenu(); applySearch(); });
+    document.getElementById('memberColumnsDefaultBtn')?.addEventListener('click', function(){ visibleMemberColumns = new Set(defaultMemberColumns()); buildColumnsMenu(); applySearch(); });
   }
   function bindColumnTools(){
     buildColumnsMenu();
@@ -961,7 +936,6 @@
       } else {
         visibleMemberColumns.delete(key);
       }
-      memberColumnsCustom = true;
       buildColumnsMenu();
       applySearch();
     });
@@ -1300,18 +1274,8 @@
     document.getElementById('memberPager')?.addEventListener('click',e=>{const b=e.target.closest('[data-member-page]'); if(!b||b.disabled)return; memberCurrentPage=Number(b.dataset.memberPage)||1; applySearch(false);});
     const evenFillObs=bindEvenFillObserver();
     if(evenFillObs) unbinds.push(()=>evenFillObs.disconnect());
-    let resizeTimer=0, tierTimer=0;
-    listen(window,'resize',()=>{
-      clearTimeout(tierTimer);
-      tierTimer=setTimeout(()=>{
-        const tier=memberColumnTier();
-        if(tier===memberColumnTierNow) return;
-        memberColumnTierNow=tier;
-        if(memberColumnsCustom) return;
-        visibleMemberColumns=new Set(defaultMemberColumns());
-        buildColumnsMenu(); applySearch(false);
-      },160);
-    });
+    let resizeTimer=0;
+    bindMemberTableDrag();
     listen(window,'resize',()=>{
       if(!isAutoPageSize(document.getElementById('memberPageSize')?.value)) return;
       clearTimeout(resizeTimer);
@@ -1323,6 +1287,49 @@
         else scheduleEvenFill();
       },180);
     });
+  }
+
+  /* Mouse drag-to-scroll on the member table: a press on a row (not a button, link, input or the sort heading)
+     that moves more than 4px pans the frame; the click that ends a drag is swallowed so it does not open
+     anything. Touch and trackpads scroll natively. Same pattern as wallet-ledger.js. */
+  function bindMemberTableDrag(){
+    const wrap=document.querySelector('.user-main-table')?.closest('.table-wrap');
+    if(!wrap) return;
+    const interactive='a,button,input,select,textarea,label,[role="button"],.um-sort-btn';
+    let down=false, moved=false, startX=0, startLeft=0, pid=null, raf=0, nextLeft=0, suppressUntil=0;
+    const canScroll=()=>wrap.scrollWidth>wrap.clientWidth+1;
+    const syncState=()=>{
+      wrap.classList.toggle('um-can-hscroll', canScroll());
+      wrap.classList.toggle('um-at-start', wrap.scrollLeft<=1);
+      wrap.classList.toggle('um-at-end', wrap.scrollLeft+wrap.clientWidth>=wrap.scrollWidth-1);
+    };
+    listen(wrap,'pointerdown',e=>{
+      if(e.pointerType==='touch' || (e.button!=null && e.button!==0) || !canScroll()) return;
+      if(e.target.closest(interactive) || e.target.closest('thead')) return;
+      down=true; moved=false; startX=e.clientX; startLeft=wrap.scrollLeft; pid=e.pointerId;
+    });
+    listen(wrap,'pointermove',e=>{
+      if(!down) return;
+      const dx=e.clientX-startX;
+      if(!moved){
+        if(Math.abs(dx)<=4) return;
+        moved=true;
+        try{ wrap.setPointerCapture(pid); }catch(_){}
+        try{ window.getSelection()?.removeAllRanges(); }catch(_){}
+        wrap.classList.add('is-hdrag');
+      }
+      nextLeft=startLeft-dx;
+      if(!raf) raf=requestAnimationFrame(()=>{ raf=0; wrap.scrollLeft=nextLeft; });
+      e.preventDefault();
+    });
+    const up=()=>{ if(!down) return; down=false; if(moved) suppressUntil=performance.now()+300; moved=false; wrap.classList.remove('is-hdrag'); };
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>listen(wrap,t,up));
+    listen(wrap,'click',e=>{ if(performance.now()>suppressUntil) return; suppressUntil=0; e.preventDefault(); e.stopPropagation(); },true);
+    listen(wrap,'scroll',syncState,{passive:true});
+    listen(window,'resize',syncState);
+    const ro=typeof ResizeObserver==='function' ? new ResizeObserver(syncState) : null;
+    if(ro){ ro.observe(wrap); const t=wrap.querySelector('table'); if(t) ro.observe(t); unbinds.push(()=>ro.disconnect()); }
+    syncState();
   }
 
   function initRoundedMemberSelects(){
