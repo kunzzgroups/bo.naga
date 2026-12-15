@@ -174,8 +174,22 @@ html body.user-management-page .user-main-table td[data-col="turnover"]{text-ali
 html body.user-management-page .user-main-table td[data-col="turnover"] .um-zero{color:#A8A29E;font-weight:600}
 html[data-bo-theme="dark"] body.user-management-page .user-main-table td[data-col="turnover"] .um-zero{color:#78716C}
 /* Below 1470px the extra Turnover column squeezed the icon-only ACTION pill (two 36px icons need 87px) into 79px and
-   clipped it: the column gets the pill's own width, five ids so it beats the 72px base rule. */
+   clipped it: the column gets the pill's own width (four icons with Reset Turnover / Kick Game, ~143px), five ids so it beats the 72px base rule. */
 @media (max-width:1469px){
   html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table th[data-col="action"],
-  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="action"]{width:96px!important;min-width:96px!important;max-width:96px!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table td[data-col="action"]{width:156px!important;min-width:156px!important;max-width:156px!important}
 }
+
+/* Reset Turnover + Kick Game: two icon-only segments after View | Lock (label = tooltip and accessible name, the
+   Login As recipe), so the pill grows by ~74px instead of ~190px. Reset violet, Kick Game orange-red. */
+html body.user-management-page .um-act-seg .um-act-btn.icon-only{padding:0 9px}
+html body.user-management-page .um-act-seg .um-act-btn.icon-only span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+html body.user-management-page .um-act-seg .um-act-btn.is-reset-to{color:#6D28D9}
+html body.user-management-page .um-act-seg .um-act-btn.is-reset-to:hover{background:#7C3AED;color:#fff}
+html body.user-management-page .um-act-seg .um-act-btn.is-kick{color:#C2410C}
+html body.user-management-page .um-act-seg .um-act-btn.is-kick:hover{background:#EA580C;color:#fff}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-reset-to{color:#C4B5FD}
+html[data-bo-theme="dark"] body.user-management-page .um-act-seg .um-act-btn.is-kick{color:#FDBA74}
+html body.user-management-page .user-main-table{--um-act-w:278px}
+html body.user-management-page .user-main-table:has(.is-login-as){--um-act-w:318px}
+html body.user-management-page .user-main-table:has(.um-act-btn.is-delete){--um-act-w:346px}

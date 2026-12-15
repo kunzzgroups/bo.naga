@@ -607,6 +607,8 @@
     return `<div class="um-act-seg" role="group">`
       + btn('is-view', `data-member-wallet="${esc(id)}"`, 'bi-eye', 'View')
       + btn(locked?'is-unlock':'is-lock', `data-member-lock="${esc(id)}" data-lock="${locked?0:1}"`, locked?'bi-unlock':'bi-lock', locked?'Unlock':'Lock')
+      + btn('is-reset-to icon-only', `data-member-reset-turnover="${esc(id)}"`, 'bi-arrow-counterclockwise', 'Reset Turnover')
+      + btn('is-kick icon-only', `data-member-kick-game="${esc(id)}"`, 'bi-controller', 'Kick Game')
       + (inactive ? btn('is-delete', `data-member-status="${esc(id)}" data-status="2"`, 'bi-trash', 'Delete') : '')
       + (!locked&&!inactive&&window.BO_LOGIN_AS?.allowed("member_login_as") ? btn('is-login-as', `data-login-as-member="${esc(id)}"`, 'bi-box-arrow-in-right', 'Login As Member') : '')
       + `</div>`;
@@ -830,7 +832,7 @@
     if(!table || table._umSortBound) return;
     table._umSortBound=true;
     table.addEventListener('click',e=>{
-      if(e.target.closest('input,button.icon-action,.um-act-seg,[data-member-wallet],[data-member-lock]')) return;
+      if(e.target.closest('input,button.icon-action,.um-act-seg,[data-member-wallet],[data-member-lock],[data-member-reset-turnover],[data-member-kick-game]')) return;
       const th=e.target.closest('th.um-sortable[data-sort]');
       if(!th||!table.contains(th)) return;
       e.preventDefault();
@@ -1016,6 +1018,8 @@
           <div class="d-grid gap-2 mt-3">
             <button class="clean-btn primary w-100" data-member-wallet="${esc(id)}">View Details</button>
             <button class="clean-btn w-100" data-member-lock="${esc(id)}" data-lock="${locked?0:1}">${locked?'Unlock':'Lock'} Member</button>
+            <button class="clean-btn w-100" data-member-reset-turnover="${esc(id)}">Reset Turnover</button>
+            <button class="clean-btn w-100" data-member-kick-game="${esc(id)}">Kick Game</button>
             <button class="clean-btn w-100" data-member-status="${esc(id)}" data-status="${memberIsInactive(m)?1:0}">${memberIsInactive(m)?'Set Active':'Set Inactive'}</button>
             ${memberIsInactive(m)?`<button class="clean-btn danger w-100" data-member-status="${esc(id)}" data-status="2">Delete</button>`:''}
             ${!locked&&window.BO_LOGIN_AS?.allowed("member_login_as")?`<button class="icon-action" type="button" title="Login As Member" aria-label="Login As Member" data-login-as-member="${esc(id)}"><i class="bi bi-box-arrow-in-right"></i></button>`:""}
@@ -1500,6 +1504,35 @@
     if(st){ e.preventDefault(); e.stopPropagation(); setMemberStatus(st.dataset.memberStatus, st.dataset.status); }
   });
   document.getElementById('memberDeleteBtn')?.addEventListener('click', deleteSelectedMembers);
+
+  /* Reset Turnover / Kick Game (owner: "Action 要添加两个按钮 1. Reset 2. Kick Game"). Frontend only for now: the
+     backend is still to add POST /admin/member/reset-turnover/{id} and POST /admin/member/kick-game/{id}. Each asks
+     first; a 404/405 says the action is not available yet instead of a bare "Request failed". */
+  async function memberRowAction(id, path, opts){
+    const member = allMembers.find(m => String(first(m,['id','memberId','userId'],'')) === String(id));
+    const username = first(member,['username'], 'this member');
+    const ok = window.BO_DIALOG && BO_DIALOG.confirm
+      ? await BO_DIALOG.confirm(mmTr(opts.question).replace('{member}', username), {title:opts.title, confirmText:opts.confirmText})
+      : window.confirm(mmTr(opts.question).replace('{member}', username));
+    if(!ok) return;
+    try{
+      const r = await fetch(API_CONFIG.BASE_URL+path+encodeURIComponent(id), {method:'POST', headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()}, body:'{}'});
+      const j = await r.json().catch(()=>({}));
+      if(r.status===404 || r.status===405) throw new Error(mmTr('This action is not available yet. The backend has not added it.'));
+      if(!r.ok || j.status==='error' || j.success===false) throw new Error(j.message || mmTr('Request failed'));
+      if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(j.message || mmTr(opts.done), {title:opts.title, type:'success'});
+      if(opts.reload) loadMembers();
+    }catch(err){
+      if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(err.message || 'Request failed', {title:opts.title, type:'error'});
+      else alert(err.message || 'Request failed');
+    }
+  }
+  listen(document,'click',e=>{
+    const rt=e.target.closest('[data-member-reset-turnover]');
+    if(rt){ e.preventDefault(); e.stopPropagation(); memberRowAction(rt.dataset.memberResetTurnover, '/admin/member/reset-turnover/', {title:'Reset Turnover', confirmText:'Reset Turnover', question:"Reset {member}'s turnover to 0?", done:'Turnover reset.', reload:true}); return; }
+    const kg=e.target.closest('[data-member-kick-game]');
+    if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Member kicked from the game.'}); }
+  });
 
   listen(document,'click',async e=>{
     const loginAs=e.target.closest('[data-login-as-member]');
