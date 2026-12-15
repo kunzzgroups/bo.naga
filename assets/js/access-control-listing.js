@@ -381,7 +381,73 @@ window.boAc = {
     this.footer = footer;
   };
 
+  /* `-` rounds down to whole rows, which leaves a seam under the last row (up to one row tall). Share it across the
+     shown rows, the way Admin Management (admin-user.js fillAdminRows) and User Management do. Cleared at the start of
+     every apply() so the fit always measures natural rows; re-run when the frame changes size. */
+  Listing.prototype.clearFill = function () {
+    var trs = this.root.querySelectorAll('tbody tr[data-ac-fill]');
+    for (var i = 0; i < trs.length; i++) {
+      trs[i].removeAttribute('data-ac-fill');
+      trs[i].style.height = '';
+      for (var j = 0; j < trs[i].cells.length; j++) trs[i].cells[j].style.height = '';
+    }
+  };
+  Listing.prototype.evenFill = function () {
+    this.clearFill();
+    if (!window.boAc || String(this.declaredSize()) !== boAc.FIT) return;
+    var wrap = this.root.querySelector('.table-wrap');
+    if (!wrap) return;
+    var rows = Array.prototype.filter.call(wrap.querySelectorAll('tbody tr'), function (tr) {
+      return tr.cells && tr.cells.length > 1 && tr.style.display !== 'none' && tr.getClientRects().length;
+    });
+    if (!rows.length) return;
+    var head = wrap.querySelector('thead');
+    var avail = Math.floor(wrap.clientHeight) - (head ? Math.ceil(head.getBoundingClientRect().height) : 0);
+    var heights = rows.map(function (tr) { return tr.getBoundingClientRect().height; });
+    var natural = heights.reduce(function (a, b) { return a + b; }, 0);
+    var gap = Math.floor(avail - natural);
+    /* Only a seam: a whole row's worth of space means the page is short of rows (the last page), not of height. */
+    if (gap < 2 || gap >= natural / rows.length) return;
+    rows.forEach(function (tr, i) {
+      var h = heights[i] + Math.floor(gap / rows.length) + (i < gap % rows.length ? 1 : 0);
+      tr.setAttribute('data-ac-fill', '1');
+      tr.style.height = h + 'px';
+      for (var j = 0; j < tr.cells.length; j++) tr.cells[j].style.height = h + 'px';
+    });
+    if (wrap.scrollHeight > wrap.clientHeight + 1) this.clearFill(); /* never trade the seam for a scrollbar */
+  };
+  Listing.prototype.scheduleFill = function () {
+    var self = this;
+    if (this._fillRaf) cancelAnimationFrame(this._fillRaf);
+    /* Two frames: settle() measures in the first and may re-render the page. */
+    this._fillRaf = requestAnimationFrame(function () {
+      self._fillRaf = requestAnimationFrame(function () { self._fillRaf = 0; self.evenFill(); });
+    });
+    if (!this._fillRo && typeof ResizeObserver === 'function') {
+      var wrap = this.root.querySelector('.table-wrap'), lastH = -1;
+      if (wrap) {
+        this._fillRo = new ResizeObserver(function () {
+          var h = Math.round(wrap.clientHeight);
+          if (h === lastH) return;
+          var first = lastH < 0;
+          lastH = h;
+          /* A new frame height is a new fit (the window or the panel changed size): re-count the rows on `-`
+             before sharing out the seam, or the page keeps the old count and scrolls. */
+          if (!first && window.boAc && String(self.declaredSize()) === boAc.FIT) {
+            self.clearFill();
+            self.root.__boAcCap = 0; self.root.__boAcSettle = 0;
+            var n = boAc.resolve(boAc.FIT, self.root);
+            if (n !== self.size) { self.size = n; self.page = 1; self.apply(); return; }
+          }
+          self.scheduleFill();
+        });
+        this._fillRo.observe(wrap);
+      }
+    }
+  };
+
   Listing.prototype.apply = function () {
+    this.clearFill();
     var all = this.rows();
     var rows = this.matched();
     this.syncStatusPills();
@@ -440,6 +506,8 @@ window.boAc = {
         self2.apply();
       });
     }
+
+    this.scheduleFill();
 
     var pager = this.footer.querySelector('.pagination-clean');
     var html = pageButtons(this.page, totalPages);

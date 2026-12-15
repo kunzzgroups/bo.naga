@@ -51,7 +51,7 @@ html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] table:has(#acc
 html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] table:has(#accessTableBody) :is(th,td):nth-child(4){width:11%!important}
 html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] table:has(#accessTableBody) :is(th,td):nth-child(5){width:15%!important}
 
-/* Small screens: the table keeps 1100px and its frame slides sideways (as Admin Management) - at 1024 the shares
+/* Small screens: the table keeps 1040px and its frame slides sideways (as Admin Management; 1100 put a 2px scroll and its bar under the rows at 1366) - at 1024 the shares
    cut "Edit Access" and ran brand_owner_global into the menu count. */
-html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] table:has(#accessTableBody){min-width:1100px!important}
+html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] table:has(#accessTableBody){min-width:1040px!important}
 html:not(#bo-charcoal-off):not(#rl) body[data-access-page="role"] .table-wrap:has(#accessTableBody){overflow-x:auto!important}
