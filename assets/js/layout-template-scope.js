@@ -44,10 +44,29 @@
   return ['unverified'];
  }
  function normalizeBrands(rows){const seen=new Set();return (Array.isArray(rows)?rows:[]).filter(b=>{const id=Number(b?.id);if(!Number.isSafeInteger(id)||id<=0||seen.has(id))return false;seen.add(id);return true;}).map(b=>({...b,id:String(b.id),templateIds:templateIds(b)}));}
+ // The server context supplies the authorized brands and assigned merchant. MASTER is
+ // not a selector role: the merchant screen must not inherit a prior root selection.
+ function editorScope(context,user,mainPage){
+  const role=String(user?.roleType||'').toUpperCase();
+  const root=role==='ROOT'||user?.rootAdmin===true||user?.rootAdmin===1;
+  const selectable=context?.master===true&&(root||role==='MAIN');
+  if(mainPage&&!selectable)throw new Error('MAIN / ROOT layout permission required.');
+  const brands=normalizeBrands(context?.brands);
+  if(selectable){
+   if(!brands.length)throw new Error('No authorized merchant.');
+   const brand=mainPage?null:brands.find(b=>b.id===String(context.activeBrandId||''))||null;
+   return {selectable,brands,brand,template:brand?.templateIds[0]||''};
+  }
+  // Do not use local storage or a platform active brand to guess a merchant assignment.
+  const assigned=String(context?.adminBrandId||'');
+  const brand=brands.find(b=>b.id===assigned);
+  if(!brand)throw new Error('No assigned merchant. Contact MAIN / ROOT to verify your brand assignment.');
+  return {selectable:false,brands:[brand],brand,template:brand.templateIds[0]||''};
+ }
  function matchingBrands(rows,id){return rows.filter(b=>b.templateIds.includes(id));}
  function keys(id){const kind=byId(id)?.kind;return kind==='legacy'?Object.keys(legacy):kind==='react'?['t1-react-global','react-ranking-content']:kind==='t31'?['t31-react-settings','react-ranking-content']:[];}
  function placement(id,key){return keys(id).includes(key)?(legacy[key]||react[key]):null;}
  function canEdit(b,id,key){return !!b&&Number(b.status)===1&&b.templateIds.includes(id)&&keys(id).includes(key)&&(key!=='t31-react-settings'||b.id==='28');}
  function publicPage(b,id,key){const p=placement(id,key),h=host(b?.primaryDomain);if(!p||!h)return '';return 'https://'+h+(p[0].startsWith('/')&&!p[0].startsWith('/api/')?p[0]:(byId(id)?.kind==='legacy'?'/index.html':'/'));}
- return Object.freeze({templates,byId,normalizeBrands,matchingBrands,keys,placement,canEdit,publicPage});
+ return Object.freeze({templates,byId,normalizeBrands,editorScope,matchingBrands,keys,placement,canEdit,publicPage});
 });

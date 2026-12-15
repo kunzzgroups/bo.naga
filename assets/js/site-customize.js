@@ -385,6 +385,7 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
     const API_CUSTOMIZE_SECTION_URL = (NAGA_API_CONFIG.BASE_URL || 'https://bo.corepayx.com/api') + ((NAGA_API_CONFIG.ENDPOINTS && NAGA_API_CONFIG.ENDPOINTS.CUSTOMIZE_SECTION) || '/customize/section');
 
     const scopePanel = document.getElementById('layoutScopePanel');
+    const scopeSelectors = document.getElementById('layoutScopeSelectors');
     const templateSelect = document.getElementById('layoutTemplateSelect');
     const merchantSelect = document.getElementById('layoutMerchantSelect');
     const scopeSummary = document.getElementById('layoutScopeSummary');
@@ -1243,7 +1244,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         scopeLocation.textContent=p&&b?`Frontend: ${p[0]} — ${p[1]} | Merchant: ${catalog.publicPage(b,scopeTemplate,activeSection)}${t?.kind==='react'||activeSection==='react-ranking-content'?' | API contract only; verify this deployed React consumer.':''}`:'';
         if(scopeStorage)scopeStorage.textContent=b&&p?`Storage: customBasePath/${b.id==='1'?'':'brands/'+b.id+'/'}sections/${activeSection}.{html,css,js}`:'';
     }
-    function refreshScopeControls(){if(!scopePanel)return;templateSelect.disabled=!scopeReady||sectionSaving||mediaBusy;merchantSelect.disabled=!scopeReady||!scopePlatform||sectionSaving||mediaBusy;reloadBtn.disabled=!scopeAllows(activeSection)||sectionSaving||mediaBusy;}
+    function refreshScopeControls(){if(!scopePanel)return;templateSelect.disabled=!scopeReady||!scopePlatform||sectionSaving||mediaBusy;merchantSelect.disabled=!scopeReady||!scopePlatform||sectionSaving||mediaBusy;reloadBtn.disabled=!scopeAllows(activeSection)||sectionSaving||mediaBusy;}
     function invalidateScope(){++sectionRequestSequence;sectionLoading=false;loadedSectionKey=null;loadedBrandId=null;cleanDraft=null;setEditors({});}
     function renderScopeSections(){
         invalidateScope();
@@ -1252,7 +1253,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         const next=Array.from(sectionBtns).find(b=>keys.includes(b.dataset.section));
         activeSection=next?.dataset.section||'';if(next)next.classList.add('active');updateHeader(next);scopeDescribe();refreshSectionSaveState();refreshMediaManager();
         if(scopeAllows(activeSection))return loadSection(activeSection);
-        setStatus(scopeBrand?'This template/merchant has no verified editable sections or is disabled.':'Select an assigned merchant first.','error');
+        setStatus(scopeBrand?'This template/merchant has no verified editable sections or is disabled.':(scopePlatform?'Select an assigned merchant first.':'No assigned merchant.'),'error');
     }
     function fillMerchants(preferred){
         merchantSelect.replaceChildren();option(merchantSelect,'','Select merchant');
@@ -1268,23 +1269,24 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             if(!catalog||!window.BO_BRAND?.context)throw new Error('Layout scope module unavailable. Reload the page.');
             const response=await BO_BRAND.context(true),d=response?.data;
             if(!d||response.status==='error')throw new Error('Authorized brand context unavailable.');
-            const u=window.BO_AUTH?.user?.()||{},role=String(u.roleType||'').toUpperCase();
-            scopePlatform=!!d.master&&['ROOT','MASTER','MAIN'].includes(role);
-            if(mainScope&&!scopePlatform)throw new Error('MAIN / platform layout permission required.');
-            scopeBrands=catalog.normalizeBrands(d.brands);
-            if(!scopePlatform){const pinned=String(d.adminBrandId||d.activeBrandId||'');scopeBrands=scopeBrands.filter(b=>b.id===pinned);}
-            if(!scopeBrands.length)throw new Error('No authorized merchant.');
-            templateSelect.replaceChildren();option(templateSelect,'','Select website template');
-            catalog.templates.filter(t=>scopePlatform||catalog.matchingBrands(scopeBrands,t.id).length).forEach(t=>option(templateSelect,t.id,`${t.label} · ${catalog.matchingBrands(scopeBrands,t.id).length} merchant(s)`));
-            const preferred=scopeBrands.find(b=>b.id===String(d.activeBrandId||''))||(!scopePlatform?scopeBrands[0]:null);
-            // MAIN requires deliberate selection; merchant BO is pinned to its own brand.
-            scopeTemplate=mainScope?'':preferred?.templateIds[0]||'';
-            templateSelect.value=scopeTemplate;fillMerchants(mainScope?'':preferred?.id);
+            const resolved=catalog.editorScope(d,window.BO_AUTH?.user?.()||{},mainScope);
+            scopePlatform=resolved.selectable;
+            scopeBrands=resolved.brands;
+            scopeBrand=resolved.brand;
+            scopeTemplate=resolved.template;
+            if(scopeSelectors)scopeSelectors.style.display=scopePlatform?'':'none';
+            // Merchant editors are fixed to the assigned brand and its primary template.
+            // Only MAIN/ROOT can choose another template or merchant (including T1 React).
+            if(scopePlatform){
+                templateSelect.replaceChildren();option(templateSelect,'','Select website template');
+                catalog.templates.forEach(t=>option(templateSelect,t.id,`${t.label} · ${catalog.matchingBrands(scopeBrands,t.id).length} merchant(s)`));
+                templateSelect.value=scopeTemplate;fillMerchants(scopeBrand?.id);
+                templateSelect.addEventListener('change',()=>{if(!scopePlatform||!scopeReady||!allowSwitch()){templateSelect.value=scopeTemplate;return;}const old=scopeBrand?.id;scopeTemplate=templateSelect.value;fillMerchants(old);void renderScopeSections();});
+                merchantSelect.addEventListener('change',()=>{if(!scopePlatform||!scopeReady||!allowSwitch()){merchantSelect.value=scopeBrand?.id||'';return;}scopeBrand=catalog.matchingBrands(scopeBrands,scopeTemplate).find(b=>b.id===merchantSelect.value)||null;void renderScopeSections();});
+            }
             scopeReady=true;
-            templateSelect.addEventListener('change',()=>{if(!allowSwitch()){templateSelect.value=scopeTemplate;return;}const old=scopeBrand?.id;scopeTemplate=templateSelect.value;fillMerchants(old);void renderScopeSections();});
-            merchantSelect.addEventListener('change',()=>{if(!allowSwitch()){merchantSelect.value=scopeBrand?.id||'';return;}scopeBrand=catalog.matchingBrands(scopeBrands,scopeTemplate).find(b=>b.id===merchantSelect.value)||null;void renderScopeSections();});
             await renderScopeSections();return false;
-        }catch(err){scopeReady=false;scopeBrand=null;invalidateScope();refreshSectionSaveState();scopeSummary.textContent=err.message;setStatus(err.message,'error');return false;}
+        }catch(err){scopeReady=false;scopePlatform=false;scopeBrand=null;if(scopeSelectors)scopeSelectors.style.display='none';invalidateScope();refreshSectionSaveState();scopeSummary.textContent=err.message;setStatus(err.message,'error');return false;}
     }
     function refreshSectionSaveState() {
         refreshScopeControls();
