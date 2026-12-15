@@ -260,3 +260,33 @@ html body.user-management-page .um-tp-ring.is-roll{background:conic-gradient(#7C
 html body.user-management-page .um-tp-txt b.is-left.is-roll{color:#6D28D9}
 html[data-bo-theme="dark"] body.user-management-page .um-tp-ring.is-roll{background:conic-gradient(#A78BFA calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
 html[data-bo-theme="dark"] body.user-management-page .um-tp-txt b.is-left.is-roll{color:#C4B5FD}
+
+/* ── Desktop + tablet pass (owner: "这个我要做responsive，做电脑版和tablet版就好了") ──────────────────────────
+   member-management.js now swaps the column set with the width (desktop / laptop / compact / tablet). Here:
+   the mobile number on one line (11-12 digits wrapped in the 116px column from 1469 down), and below 1226 a
+   toolbar that fills its first row (search takes the slack) with the buttons on a right-aligned second row, and
+   a footer whose middle "Showing x to y" gets the room left between Show N and the page ladder - it was boxed
+   into a 165px third and ran under the pager at 1024. */
+@media (max-width:1469px){
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-main-table th[data-col="mobile"],
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-main-table td[data-col="mobile"]{width:128px!important;min-width:128px!important;max-width:128px!important;white-space:nowrap!important}
+}
+@media (max-width:1225.98px){
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-toolbar .um-search-item{flex:1 1 200px!important;width:auto!important;max-width:none!important;min-width:180px!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-toolbar .um-search-item .bo-search-control{width:100%!important;max-width:none!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-toolbar .bo-filter-select-item{flex:0 0 130px!important;width:130px!important;min-width:130px!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-toolbar .bo-range-field{flex:0 0 220px!important;width:220px!important;min-width:220px!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-toolbar > .user-toolbar-actions{flex:1 1 100%!important;justify-content:flex-end!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page #memberPaginationWrap{grid-template-columns:auto minmax(0,1fr) auto!important;column-gap:14px!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page #memberPageInfo{min-width:0!important;text-align:center!important;white-space:normal!important}
+  /* KPI tiles: one row of four instead of a 2x2 block (208px of height that pushed the table to three rows on an
+     iPad in landscape); the tile keeps its icon and two text lines at ~178px. */
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+  /* Tile at ~178px: 40px icon, 12px gap, label and value on one line each; the caption under the value ("All
+     registered users") is left out here - it wrapped to three lines and doubled the tile height. */
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats > .user-metric{padding:12px 14px!important;column-gap:12px!important;min-height:0!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats > .user-metric .metric-icon{width:40px!important;height:40px!important;min-width:40px!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats > .user-metric > div:not(.metric-icon){min-width:0!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats > .user-metric small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important}
+  html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .quick-stats.user-stats > .user-metric > div:not(.metric-icon) > span{display:none!important}
+}

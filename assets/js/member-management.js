@@ -82,14 +82,29 @@
      actually read for are kept: who, how to reach them, what they hold, whether the account is live, and the row
      action. The Columns menu still offers all twelve and Default View restores this set, not the full one. */
   const LAPTOP_MEMBER_COLUMNS = ['select','registerDate','name','mobile','mainWallet','turnover','rollover','status','vipLevel','lastLogin','action'];
-  const TABLET_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','status','action'];
-  function defaultMemberColumns(){
+  /* Desktop + tablet pass (owner: "这个我要做responsive，做电脑版和tablet版就好了"). Measured: at 1280 the laptop
+     set needs 1098px against a 1012px frame, so Rollover was squeezed to 14px; a 1226-1365 window drops the two
+     date columns instead. The tablet set (iPad landscape 1024 with the sidebar, portrait 768 without) keeps
+     Turnover too - it is the withdrawal-progress column - and still fits the ~740px frame. */
+  const COMPACT_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','turnover','rollover','status','vipLevel','action'];
+  const TABLET_MEMBER_COLUMNS = ['select','name','mobile','mainWallet','turnover','status','action'];
+  function memberColumnTier(){
     try{
-      if(window.matchMedia('(max-width:1225.98px)').matches) return TABLET_MEMBER_COLUMNS.slice();
-      if(window.matchMedia('(max-width:1439.98px)').matches) return LAPTOP_MEMBER_COLUMNS.slice();
+      if(window.matchMedia('(max-width:1225.98px)').matches) return 'tablet';
+      if(window.matchMedia('(max-width:1365.98px)').matches) return 'compact';
+      if(window.matchMedia('(max-width:1439.98px)').matches) return 'laptop';
     }catch(e){}
-    return DEFAULT_MEMBER_COLUMNS.slice();
+    return 'desktop';
   }
+  function defaultMemberColumns(){
+    const t=memberColumnTier();
+    return (t==='tablet'?TABLET_MEMBER_COLUMNS:t==='compact'?COMPACT_MEMBER_COLUMNS:t==='laptop'?LAPTOP_MEMBER_COLUMNS:DEFAULT_MEMBER_COLUMNS).slice();
+  }
+  /* The set used to be picked once, when the page opened: a window opened wide and then narrowed (or an iPad
+     turned to portrait) kept the wide set and the table ran ~250px off screen. It now follows the width until
+     the operator picks columns in the Columns menu; Default View hands it back to the width. */
+  let memberColumnsCustom = false;
+  let memberColumnTierNow = memberColumnTier();
   let visibleMemberColumns = new Set(defaultMemberColumns());
   let memberCurrentPage = 1;
   let memberPageSize = 12;
@@ -924,7 +939,7 @@
       const disabled = !checked && limitReached;
       return `<label class="${disabled?'is-disabled':''}"><input type="checkbox" data-member-col="${c.key}" ${checked?'checked':''} ${disabled?'disabled':''}> <span>${esc(c.label)}</span></label>`;
     }).join('') + '<button type="button" class="column-default-btn" id="memberColumnsDefaultBtn">Default View</button>';
-    document.getElementById('memberColumnsDefaultBtn')?.addEventListener('click', function(){ visibleMemberColumns = new Set(defaultMemberColumns()); buildColumnsMenu(); applySearch(); });
+    document.getElementById('memberColumnsDefaultBtn')?.addEventListener('click', function(){ visibleMemberColumns = new Set(defaultMemberColumns()); memberColumnsCustom = false; memberColumnTierNow = memberColumnTier(); buildColumnsMenu(); applySearch(); });
   }
   function bindColumnTools(){
     buildColumnsMenu();
@@ -946,6 +961,7 @@
       } else {
         visibleMemberColumns.delete(key);
       }
+      memberColumnsCustom = true;
       buildColumnsMenu();
       applySearch();
     });
@@ -1284,7 +1300,18 @@
     document.getElementById('memberPager')?.addEventListener('click',e=>{const b=e.target.closest('[data-member-page]'); if(!b||b.disabled)return; memberCurrentPage=Number(b.dataset.memberPage)||1; applySearch(false);});
     const evenFillObs=bindEvenFillObserver();
     if(evenFillObs) unbinds.push(()=>evenFillObs.disconnect());
-    let resizeTimer=0;
+    let resizeTimer=0, tierTimer=0;
+    listen(window,'resize',()=>{
+      clearTimeout(tierTimer);
+      tierTimer=setTimeout(()=>{
+        const tier=memberColumnTier();
+        if(tier===memberColumnTierNow) return;
+        memberColumnTierNow=tier;
+        if(memberColumnsCustom) return;
+        visibleMemberColumns=new Set(defaultMemberColumns());
+        buildColumnsMenu(); applySearch(false);
+      },160);
+    });
     listen(window,'resize',()=>{
       if(!isAutoPageSize(document.getElementById('memberPageSize')?.value)) return;
       clearTimeout(resizeTimer);
