@@ -1621,6 +1621,7 @@
     ['memberSearchStatus','memberSearchLock','memberFrom','memberTo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', applySearch); });
     const resetSearch=function(){
       ['memberSearchQ','memberSearchStatus','memberSearchLock','memberFrom','memberTo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+      const statusSel=document.getElementById('memberSearchStatus'); if(statusSel) statusSel.value='active'; /* owner: the list opens on Active, and Reset goes back to it */
       const rangeText=document.querySelector('.user-search-grid .bo-range-text');
       if(rangeText) rangeText.textContent='Select date range';
       document.querySelector('.user-search-grid .bo-range-field')?.classList.remove('bo-range-all-time');
