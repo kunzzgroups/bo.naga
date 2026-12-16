@@ -82,3 +82,21 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-grid > .fd-panel{borde
   body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits > .fd-panel-head{border-top-right-radius:0}
   body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install{border-bottom:1px solid #EADCC8}
 }
+
+/* Tab 2 layout (owner picked option A from _fd-tab2-options.html): the logo sits left of the display name and
+   the upload buttons, so Add to Home Screen is one short block and Wallet Limits beside it has no empty
+   columns; Header Marquee takes the rest of the height and its editor grows with it. */
+body.frontend-display-page #fd-sec-install .fd-panel-body{padding:14px}
+body.frontend-display-page .fd-install-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+body.frontend-display-page .fd-install-grid .install-app-logo-preview{width:96px;height:96px;border-radius:16px}
+body.frontend-display-page .fd-install-fields{display:flex;flex-direction:column;gap:8px;min-width:0}
+body.frontend-display-page .fd-install-fields .display-setting-copy h2{margin:0}
+body.frontend-display-page .fd-install-fields > input{width:100%}
+body.frontend-display-page .fd-install-logo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body.frontend-display-page .fd-install-logo-row .install-app-help{color:#78716C}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-install-logo-row .install-app-help{color:#A8A29E}
+
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee > .fd-panel-body,
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .fd-marquee-row,
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .marquee-editor-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .marquee-editor{flex:1 1 auto;min-height:96px;max-height:none}

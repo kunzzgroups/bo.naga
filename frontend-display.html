@@ -1926,7 +1926,7 @@
   <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1" />
 <link href="assets/css/frontend-display-fit.css?v=4e295818" rel="stylesheet">
 <link href="assets/css/bo-seg-bounce.css?v=adb8ca0e" rel="stylesheet">
-<link href="assets/css/frontend-display-tabs.css?v=32d691aa" rel="stylesheet"></head>
+<link href="assets/css/frontend-display-tabs.css?v=48d1786e" rel="stylesheet"></head>
 
 <body class="report-body standardized-listing-page bo-charcoal bo-account-chip frontend-display-page">
   <div class="report-shell">
@@ -2287,24 +2287,16 @@
                   </div>
                 </div>
                 <div class="fd-panel-body">
-                  <div class="display-setting-row is-stack">
-                    <div class="display-setting-copy">
-                      <h2>Display Name</h2>
-                      <p>Shown under the icon on Android/iOS. Keep it short.</p>
-                    </div>
-                    <div class="install-app-setting-control">
+                  <div class="fd-install-grid">
+                    <div class="install-app-logo-preview" id="installAppLogoPreview"><span>No logo</span></div>
+                    <div class="fd-install-fields">
+                      <div class="display-setting-copy">
+                        <h2>Display Name</h2>
+                        <p>Shown under the icon on Android/iOS. Keep it short.</p>
+                      </div>
                       <input id="installAppDisplayName" class="display-setting-select" type="text" maxlength="100"
                         value="TitanX Gaming" aria-label="Install app display name">
-                    </div>
-                  </div>
-                  <div class="display-setting-row is-stack">
-                    <div class="display-setting-copy">
-                      <h2>Logo</h2>
-                      <p>Square 512×512 PNG for the most consistent result.</p>
-                    </div>
-                    <div class="install-app-setting-control">
-                      <div class="install-app-logo-line">
-                        <div class="install-app-logo-preview" id="installAppLogoPreview"><span>No logo</span></div>
+                      <div class="fd-install-logo-row">
                         <div class="install-app-logo-actions">
                           <input id="installAppLogoFile" class="install-app-file" type="file" accept="image/png">
                           <button type="button" class="clean-btn" id="chooseInstallAppLogo"><i class="bi bi-upload"></i>
@@ -2312,9 +2304,9 @@
                           <button type="button" class="clean-btn danger" id="removeInstallAppLogo"><i
                               class="bi bi-trash"></i> Remove</button>
                         </div>
+                        <div class="install-app-help" id="installAppLogoHelp">PNG only, exactly 512×512. Uploaded when you
+                          save.</div>
                       </div>
-                      <div class="install-app-help" id="installAppLogoHelp">PNG only, exactly 512×512. Uploaded when you
-                        save.</div>
                     </div>
                   </div>
                 </div>
