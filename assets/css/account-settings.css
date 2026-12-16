@@ -27,7 +27,10 @@ html body .acs-page:not(#acs-off) .admin-field label{font-size:12px!important;fo
 
 /* Footer: status on the left, the save button on the right, at the bottom of every card. */
 html body .acs-page:not(#acs-off) .acs-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:auto;padding-top:14px}
-html body .acs-page:not(#acs-off) .acs-card .acs-foot{border-top:1px solid var(--acs-line);margin-top:16px}
+html body .acs-page:not(#acs-off) .acs-card .acs-foot{margin-top:12px;padding-top:0;justify-content:flex-start;min-height:0}
+html body .acs-page:not(#acs-off) .acs-card .acs-foot:not(:has(.upload-status:not(:empty))):not(:has(.acs-hint)){display:none}
+html body .acs-page:not(#acs-off) .acs-hint{font-size:12px;color:var(--acs-mute)}
+html body .acs-page:not(#acs-off) .acs-foot:has(.upload-status:not(:empty)) .acs-hint{display:none}
 html body .acs-page:not(#acs-off) .acs-card>form>.acs-foot{margin-top:auto}
 html body .acs-page:not(#acs-off) .acs-card>form>.admin-create-form-grid{margin-bottom:16px!important}
 html body .acs-page:not(#acs-off) .acs-foot .upload-status{margin:0 auto 0 0!important;font-size:12px;color:var(--acs-mute)}
@@ -71,3 +74,14 @@ html body .acs-page:not(#acs-off) .acs-lib-list>div>button{height:26px!important
   html body .acs-page:not(#acs-off) .acs-library input[type=file],html body .acs-page:not(#acs-off) .acs-library [data-sound-upload]{grid-column:1/-1}
   html body .acs-page:not(#acs-off) .acs-pw-grid,html body .acs-page:not(#acs-off) .admin-create-form-grid.two{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Page save bar (owner: one Save + Cancel at the bottom instead of a Save in every card), right-aligned like
+   Frontend Display's save bar: status on the left, Cancel (cream) then Save (amber). */
+html body .acs-page:not(#acs-off) .acs-savebar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 22px;border:1px solid var(--acs-line);border-radius:14px;background:var(--acs-card)}
+html body .acs-page:not(#acs-off) .acs-savebar .upload-status{margin:0 auto 0 0!important;font-size:12.5px;font-weight:600;color:var(--acs-mute)}
+html body .acs-page:not(#acs-off) .acs-savebar .upload-status.success{color:#16A34A}
+html body .acs-page:not(#acs-off) .acs-savebar .upload-status.error{color:#DC2626}
+html[data-bo-theme="dark"] body .acs-page:not(#acs-off) .acs-savebar .upload-status.success{color:#4ADE80}
+html[data-bo-theme="dark"] body .acs-page:not(#acs-off) .acs-savebar .upload-status.error{color:#FCA5A5}
+html body .acs-page:not(#acs-off) .acs-savebar .clean-btn{margin:0!important;min-width:110px;justify-content:center}
+html body .acs-page:not(#acs-off) [data-sound-save][hidden]{display:none!important}
