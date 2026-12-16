@@ -99,3 +99,11 @@ html body .acs-page:not(#acs-off) .acs-savebar .clean-btn{margin:0!important;dis
   html body .acs-page:not(#acs-off) .acs-savebar{padding:0 14px env(safe-area-inset-bottom, 0px)}
 }
 html body .acs-page:not(#acs-off) [data-sound-save][hidden]{display:none!important}
+
+/* Card surface (owner: the cards' background was wrong): the three cards picked up the shared admin-form-card cream
+   (#FFF8EB, the page/list tone) instead of the card tone every other page uses (#FFFCF7, dark #2A2C36), so they did
+   not stand off the page (bo-charcoal-legacy.css paints admin-form-card at ID strength in light mode, hence the
+   body:not(#bo-charcoal-off) selector). Fields and the sound rows sit one step down (#FFF8EB / dark #383A46). */
+html body .acs-page:not(#acs-off) .acs-card,html body:not(#bo-charcoal-off) .acs-page:not(#acs-off) .acs-card.admin-form-card{background:var(--acs-card)!important;border:1px solid var(--acs-line)!important;box-shadow:none!important}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field{background:var(--acs-soft)!important}
+html body .acs-page:not(#acs-off) .acs-library{background:var(--acs-soft)!important}
