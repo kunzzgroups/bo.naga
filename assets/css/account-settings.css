@@ -39,7 +39,13 @@ html body .acs-page:not(#acs-off) .acs-foot .clean-btn{flex:none;margin:0!import
 
 /* Sounds: one row per notification - name with a coloured icon, the select, a Preview button.
    notification-sounds.js builds each row as .admin-field > label + select + button[data-preview]. */
-html body .acs-page:not(#acs-off) .acs-sound-list{border:1px solid var(--acs-line);border-radius:12px;overflow:hidden}
+/* No overflow:hidden here (it cut off the open dropdown menu); the rows round their own outer corners instead. */
+html body .acs-page:not(#acs-off) .acs-sound-list{border:1px solid var(--acs-line);border-radius:12px;overflow:visible!important}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:first-child{border-radius:11px 11px 0 0}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:last-child{border-radius:0 0 11px 11px}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:only-child{border-radius:11px}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:focus-within{position:relative;z-index:5}
+html body .acs-page:not(#acs-off) #boNotificationSoundSettings{overflow:visible!important}
 html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:14px;align-items:center;margin:0!important;padding:10px 14px;border-top:1px solid var(--acs-line);background:var(--acs-card)}
 html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:first-child{border-top:0}
 html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label{display:flex!important;align-items:center;gap:10px;margin:0!important;font-size:13px!important;font-weight:800!important}
