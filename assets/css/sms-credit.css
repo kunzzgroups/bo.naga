@@ -38,8 +38,6 @@ html body .smc-page:not(#smc-off) .smc-tabs{display:flex;gap:4px;margin:-6px 0 1
 html body .smc-page:not(#smc-off) .smc-tabs button{display:inline-flex;align-items:center;gap:7px;height:auto;min-height:0;margin:0 0 -1px;padding:10px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--smc-mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 html body .smc-page:not(#smc-off) .smc-tabs button:hover{color:var(--smc-ink)}
 html body .smc-page:not(#smc-off) .smc-tabs button.is-on{color:var(--smc-ink);border-bottom-color:var(--smc-amb)}
-html body .smc-page:not(#smc-off) .smc-count{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(245,158,11,.15);color:#B45309}
-html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-count{color:#FBBF24}
 html body .smc-page:not(#smc-off) .smc-pane[hidden]{display:none!important}
 
 /* Tables */
@@ -50,7 +48,6 @@ html body .smc-page:not(#smc-off) .smc-table td.is-plus{color:#16A34A;font-weigh
 html body .smc-page:not(#smc-off) .smc-table td.is-minus{color:#DC2626;font-weight:800}
 html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table td.is-plus{color:#4ADE80}
 html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table td.is-minus{color:#FCA5A5}
-html body .smc-page:not(#smc-off) .smc-table td.smc-empty{padding:28px 12px;text-align:center;color:var(--smc-mute);font-weight:600}
 html body .smc-page:not(#smc-off) .smc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
 .smc-page .smc-pill.is-pen{background:rgba(245,158,11,.15);color:#B45309}
 .smc-page .smc-pill.is-ok{background:rgba(22,163,74,.13);color:#15803D}
@@ -76,3 +73,20 @@ html[data-bo-theme="dark"] .smc-page .smc-pill.is-no{color:#FCA5A5}
 html body .smc-page:not(#smc-off) > .smc-records{flex:1 1 auto;display:flex;flex-direction:column;min-height:260px}
 html body .smc-page:not(#smc-off) > .smc-records > .smc-pane:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 html body .smc-page:not(#smc-off) > .smc-records > .smc-pane > .mad-table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
+
+/* Tables - option A from _sms-table-options.html: the house amber header (11px / 700 / uppercase), zebra rows, a row
+   hover, and an empty state (icon + title + one line) centred in the card's free space. */
+html body .smc-page:not(#smc-off) .smc-table{border-collapse:separate!important;border-spacing:0!important}
+html body .smc-page:not(#smc-off) .smc-table thead th{background:var(--smc-th)!important;color:var(--smc-thc)!important;font-size:11px!important;font-weight:700!important;text-transform:uppercase!important;letter-spacing:.05em!important;padding:11px 14px!important;border:0!important;white-space:nowrap}
+html body .smc-page:not(#smc-off) .smc-table thead th:first-child{border-radius:8px 0 0 8px}
+html body .smc-page:not(#smc-off) .smc-table thead th:last-child{border-radius:0 8px 8px 0}
+html body .smc-page:not(#smc-off) .smc-table tbody td{padding:12px 14px!important;border-bottom:1px solid var(--smc-line)!important;background:transparent;color:var(--smc-ink);font-weight:600;white-space:nowrap}
+html body .smc-page:not(#smc-off) .smc-table tbody tr:nth-child(even):not(.smc-empty-row) td{background:rgba(245,158,11,.05)!important}
+html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table tbody tr:nth-child(even):not(.smc-empty-row) td{background:rgba(255,255,255,.025)!important}
+html body .smc-page:not(#smc-off) .smc-table tbody tr:not(.smc-empty-row):hover td{background:#FFF1D6!important}
+html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table tbody tr:not(.smc-empty-row):hover td{background:rgba(245,158,11,.10)!important}
+html body .smc-page:not(#smc-off) .smc-table:has(.smc-empty-row){height:100%}
+html body .smc-page:not(#smc-off) .smc-table tbody tr.smc-empty-row td{border-bottom:0!important;padding:40px 16px!important;text-align:center;vertical-align:middle;white-space:normal;color:var(--smc-mute);font-weight:500}
+html body .smc-page:not(#smc-off) .smc-empty-ic{width:52px;height:52px;margin:0 auto 10px;border-radius:16px;display:grid;place-items:center;font-size:22px;background:rgba(245,158,11,.13);color:var(--smc-amb)}
+html body .smc-page:not(#smc-off) .smc-empty b{display:block;margin-bottom:2px;font-size:14px;font-weight:800;color:var(--smc-ink)}
+html body .smc-page:not(#smc-off) .smc-empty>span:last-child{display:block;font-size:12.5px}
