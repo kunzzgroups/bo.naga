@@ -521,7 +521,7 @@
   }
   function stillActive(request,brand,modal){return request===betPreviewRequest&&modal.isConnected&&brand===activeBrand()&&modal.classList.contains('show');}
   function closeBetPreview(){betPreviewRequest++;ruleState=null;const m=el('refBetPreviewModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true');}}
-  async function openBetPreview(){const m=el('refBetPreviewModal');if(!m)return;const request=++betPreviewRequest,brand=activeBrand();ruleState=null;ruleControls(true);el('refTransactionSettings').setAttribute('aria-busy','true');el('refTransactionStatus').textContent='Loading saved rules…';if(state.selected)el('refBetReferrer').value=String(state.selected.id);const date=el('refBetDate');const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));date.max=`${value.year}-${value.month}-${value.day}`;if(!date.value)date.value=date.max;clearPreview();m.classList.add('show');m.setAttribute('aria-hidden','false');
+  async function openBetPreview(){const m=el('refBetPreviewModal');if(!m)return;const request=++betPreviewRequest,brand=activeBrand();ruleState=null;ruleControls(true);el('refTransactionSettings').setAttribute('aria-busy','true');el('refTransactionStatus').textContent='Loading saved rules…';if(state.selected)el('refBetReferrer').value=String(state.selected.id);const date=el('refBetDate');const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const value=Object.fromEntries(parts.map(p=>[p.type,p.value]));date.max=`${value.year}-${value.month}-${value.day}`;if(!date.value)date.value=date.max;betDateSync();clearPreview();m.classList.add('show');m.setAttribute('aria-hidden','false');
     try{const j=await api(ruleUrl(),{headers:{...BO_AUTH.authHeader()},cache:'no-store'});if(stillActive(request,brand,m)){if(brand!=null&&Number(j.data?.brandId)!==Number(brand))throw new Error('Merchant context changed');showRules(j.data);}}catch(e){if(stillActive(request,brand,m)){el('refTransactionStatus').textContent=e.message;el('refTransactionSettings').removeAttribute('aria-busy');}}
   }
   function decimalInput(id,max,scale){const v=el(id).value.trim();if(!new RegExp('^\\d+(?:\\.\\d{1,'+scale+'})?$').test(v)||Number(v)>max)throw new Error('Invalid '+id+' (0–'+max+')');return v;}
@@ -530,6 +530,42 @@
     if(body.legacyAllowed===false&&!window.confirm('Disable all existing registration reward credits for this merchant, including member-specific overrides?'))return;
     const request=++betPreviewRequest,brand=activeBrand();ruleControls(true);clearPreview();el('refTransactionStatus').textContent='Saving rules…';
     try{const j=await api(ruleUrl(),{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify(body)});if(stillActive(request,brand,m)){if(Number(j.data?.brandId)!==s.brandId)throw new Error('Merchant context changed');showRules(j.data);await loadMembers();}}catch(e){if(stillActive(request,brand,m)){ruleState=null;el('refTransactionStatus').textContent=(e.message||'Save failed')+'. Close and reopen to reload rules.';}}
+  }
+  /* Transaction Preview date: the page's own calendar (same look as the Date Range picker above), single day, not the browser's native
+     date picker. The value stays in the hidden #refBetDate as YYYY-MM-DD; days after #refBetDate.max (today in Kuala Lumpur) are off. */
+  const betCal={view:new Date(),mode:'days',yearStart:new Date().getFullYear()-5};
+  const BET_MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function betYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function betDateSync(){const v=el('refBetDate')?.value||'',l=el('refBetDateLabel');if(l)l.textContent=/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):'Select date';}
+  function renderBetCal(){
+    const mb=el('refBetCalMonth'),yb=el('refBetCalYear'),mg=el('refBetCalMonthGrid'),yg=el('refBetCalYearGrid'),dv=el('refBetCalDayView'),days=el('refBetCalDays');
+    if(!mb||!yb||!mg||!yg||!dv||!days)return;
+    const v=betCal.view,y=v.getFullYear(),m=v.getMonth(),sel=el('refBetDate')?.value||'',max=el('refBetDate')?.max||'',today=betYmd(new Date());
+    mb.innerHTML=BET_MONTHS[m]+' <i class="bi bi-chevron-down"></i>';yb.innerHTML=y+' <i class="bi bi-chevron-down"></i>';
+    mg.innerHTML=BET_MONTHS.map((n,i)=>`<button type="button" data-bet-month="${i}" class="${i===m?'active':''}">${n}</button>`).join('');
+    yg.innerHTML=Array.from({length:12},(_,i)=>betCal.yearStart+i).map(n=>`<button type="button" data-bet-year="${n}" class="${n===y?'active':''}">${n}</button>`).join('');
+    mg.classList.toggle('show',betCal.mode==='months');yg.classList.toggle('show',betCal.mode==='years');dv.classList.toggle('hide',betCal.mode!=='days');
+    const start=new Date(y,m,1).getDay(),total=new Date(y,m+1,0).getDate(),prevLast=new Date(y,m,0).getDate();let h='';
+    for(let i=0;i<start;i++)h+=`<button type="button" class="muted" disabled>${prevLast-start+i+1}</button>`;
+    for(let d=1;d<=total;d++){const val=betYmd(new Date(y,m,d)),off=max&&val>max;h+=`<button type="button" data-bet-day="${val}" class="${val===sel?'selected':''} ${val===today?'is-today':''}"${off?' disabled':''}>${d}</button>`;}
+    for(let i=1;i<=42-start-total;i++)h+=`<button type="button" class="muted" disabled>${i}</button>`;
+    days.innerHTML=h;
+  }
+  function closeBetCal(){el('refBetDatePicker')?.classList.remove('show');el('refBetDateTrigger')?.setAttribute('aria-expanded','false');}
+  function initBetDate(){
+    const trig=el('refBetDateTrigger'),pick=el('refBetDatePicker');if(!trig||!pick)return;
+    trig.addEventListener('click',e=>{e.stopPropagation();const open=!pick.classList.contains('show');if(open){const v=el('refBetDate').value;betCal.view=/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00'):new Date();betCal.view.setDate(1);betCal.mode='days';renderBetCal();}pick.classList.toggle('show',open);trig.setAttribute('aria-expanded',String(open));});
+    pick.addEventListener('click',e=>{e.stopPropagation();const t=e.target.closest('button');if(!t||t.disabled)return;
+      if(t.id==='refBetCalPrev'||t.id==='refBetCalNext'){const d=t.id==='refBetCalPrev'?-1:1;if(betCal.mode==='years')betCal.yearStart+=12*d;else if(betCal.mode==='months')betCal.view.setFullYear(betCal.view.getFullYear()+d);else betCal.view.setMonth(betCal.view.getMonth()+d);renderBetCal();return;}
+      if(t.id==='refBetCalMonth'){betCal.mode=betCal.mode==='months'?'days':'months';renderBetCal();return;}
+      if(t.id==='refBetCalYear'){betCal.mode=betCal.mode==='years'?'days':'years';betCal.yearStart=betCal.view.getFullYear()-5;renderBetCal();return;}
+      if(t.dataset.betMonth!=null){betCal.view.setMonth(Number(t.dataset.betMonth));betCal.mode='days';renderBetCal();return;}
+      if(t.dataset.betYear!=null){betCal.view.setFullYear(Number(t.dataset.betYear));betCal.mode='months';renderBetCal();return;}
+      if(t.dataset.betDay){el('refBetDate').value=t.dataset.betDay;betDateSync();clearPreview();closeBetCal();trig.focus();}
+    });
+    listen(document,'click',e=>{if(!e.target.closest('.ref-single-date'))closeBetCal();});
+    listen(document,'keydown',e=>{if(e.key==='Escape'&&pick.classList.contains('show')){e.stopPropagation();closeBetCal();trig.focus();}},true);
+    betDateSync();
   }
   async function runBetPreview(){
     const modal=el('refBetPreviewModal'),button=el('refBetPreviewRun'),summary=el('refBetPreviewSummary'),body=el('refBetPreviewBody'),s=ruleState;
@@ -547,6 +583,7 @@
 
   document.addEventListener('DOMContentLoaded',()=>{
     document.getElementById('refBetPreviewOpen')?.addEventListener('click',openBetPreview);
+    initBetDate();
     document.getElementById('refBetPreviewRun')?.addEventListener('click',runBetPreview);
     document.getElementById('refTransactionSave')?.addEventListener('click',saveTransactionRules);
     document.querySelectorAll('[data-close-bet-preview]').forEach(el=>el.addEventListener('click',closeBetPreview));

@@ -105,3 +105,10 @@ html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal 
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table{min-width:1180px!important;width:1180px!important;table-layout:auto!important}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table th{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;position:sticky;top:0;z-index:1}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table td{white-space:nowrap}
+/* Transaction Preview date: the page's own calendar instead of the browser's. Trigger at the dialog's 40px field height; the popup
+   is the Date Range picker without its presets, as wide as the field; days after today (Kuala Lumpur) are greyed out. */
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-date .ref-range-trigger{height:40px!important;min-height:40px!important;max-height:40px!important;border-radius:10px!important;width:100%!important;font-size:13px!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker{left:0!important;right:auto!important;width:100%!important;min-width:300px!important;max-width:420px!important;z-index:30!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-range-calendar{width:100%!important;min-width:0!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-cal-days button[data-bet-day]:disabled{opacity:.35;cursor:not-allowed;background:transparent!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-cal-days button.is-today:not(.selected){box-shadow:inset 0 0 0 1px #F59E0B}
