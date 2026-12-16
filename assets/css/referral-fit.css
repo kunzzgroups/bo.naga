@@ -40,9 +40,9 @@ html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page .referral-filter-gri
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page .referral-filter-grid > :is(#refBetPreviewOpen,#refRewardConfigOpen){width:100%!important;flex:none!important}
 }
 
-/* Transaction Rules & Preview dialog: the master switch, the two preview-only reward rules and the preview form were one long column
-   of full-width fields with bare 32px headings. Now grouped into cards: master switch, Deposit | Valid Bet side by side (Status on
-   its own line, Reward % | Turnover × under it), a save bar, then the preview card with its three filters in one row. */
+/* Transaction Rules dialog: the master switch and the two not-yet-paid reward rules were one long column of full-width fields with bare
+   32px headings. Grouped into cards: master switch, Deposit | Valid Bet side by side (Status on its own line, Reward % | Turnover x
+   under it), then a save bar. The Transaction Preview calculator was removed from this dialog (owner: not needed). */
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal{
   --tx-card:#FFFCF7;--tx-line:#EADCC8;--tx-ink:#18191C;--tx-mute:#6B6257;--tx-tag-bg:#FFF1D6;--tx-tag-ink:#92400E}
 html[data-bo-theme="dark"]:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal{
@@ -66,49 +66,18 @@ html[data-bo-theme="dark"]:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-pag
 html[data-bo-theme="dark"]:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-ic.is-blu{color:#93C5FD}
 html[data-bo-theme="dark"]:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-ic.is-amb{color:#FBBF24}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-tag{flex:none;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;background:var(--tx-tag-bg);color:var(--tx-tag-ink)}
-/* Fields: rule cards = Status full width, Reward % | Turnover × side by side; preview = three in a row. */
+/* Fields: Status full width, Reward % | Turnover × side by side. */
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-fields > .field:first-child{grid-column:1/-1}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;align-items:end!important}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .field{margin:0!important;min-width:0}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .field label{display:block;margin:0 0 6px!important;font-size:12px!important;font-weight:700!important;color:var(--tx-ink)!important;line-height:1.35!important}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .field :is(input,select){width:100%!important;height:40px!important;min-height:40px!important;border-radius:10px!important;font-size:13px!important}
 html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .field small{display:block;margin-top:8px;font-size:12px;line-height:1.5;color:var(--tx-mute)!important}
 /* Save bar and run bar: text left, button right. */
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-savebar,.ref-tx-runbar){display:flex;align-items:center;justify-content:space-between;gap:16px}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-runbar{margin:14px 0 10px}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(#refTransactionStatus,.ref-tx-runbar > p){flex:1 1 auto;min-width:0;margin:0!important;font-size:12px!important;line-height:1.5!important;color:var(--tx-mute)!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(#refTransactionSave,#refBetPreviewRun){flex:none;height:40px!important;padding:0 18px!important;white-space:nowrap;margin:0!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal #refBetPreviewSummary:not(:empty){margin-bottom:10px;font-size:12.5px;font-weight:700;color:var(--tx-ink)}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table-wrap{border:1px solid var(--tx-line);border-radius:10px}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-savebar){display:flex;align-items:center;justify-content:space-between;gap:16px}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal #refTransactionStatus{flex:1 1 auto;min-width:0;margin:0!important;font-size:12px!important;line-height:1.5!important;color:var(--tx-mute)!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(#refTransactionSave){flex:none;height:40px!important;padding:0 18px!important;white-space:nowrap;margin:0!important}
 @media (max-width:820px){
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-pair,.ref-tx-preview-fields){grid-template-columns:minmax(0,1fr)!important}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-savebar,.ref-tx-runbar){flex-direction:column;align-items:stretch}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-savebar){flex-direction:column;align-items:stretch}
 }
 
-/* Two columns (owner: rules on the left, Transaction Preview on the right). The dialog widens to 1320px; left = master switch, Deposit,
-   Valid Bet stacked + Save; right = the preview card (referrer on its own line, date | source, note, Calculate, results table that
-   scrolls sideways inside the card). Below 1100px it goes back to one column. */
-@media (min-width:1100px){
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog{width:min(96vw,1320px)!important;max-width:1320px!important}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog-body{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:stretch}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-pair{grid-template-columns:minmax(0,1fr)}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview{display:flex;flex-direction:column}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields > .field:first-child{grid-column:1/-1}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table-wrap{flex:1 1 auto;max-height:none!important;min-height:220px;overflow:auto!important;background:var(--tx-card)}
-}
-
-/* Right column, tidier: the preview card runs the full height of the rules column (both end on one line), the results area fills the
-   card, and the eleven headers keep their words ("DOWNLII", "TRANSA(" were cut in ~75px columns) - the table keeps 1080px and scrolls
-   sideways inside its frame. Header cells sit on one line. */
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table{min-width:1180px!important;width:1180px!important;table-layout:auto!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table th{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;position:sticky;top:0;z-index:1}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table td{white-space:nowrap}
-/* Transaction Preview date: the page's own calendar instead of the browser's. Trigger at the dialog's 40px field height; the popup
-   is the Date Range picker without its presets, as wide as the field; days after today (Kuala Lumpur) are greyed out. */
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-date .ref-range-trigger{height:40px!important;min-height:40px!important;max-height:40px!important;border-radius:10px!important;width:100%!important;font-size:13px!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker{left:0!important;right:auto!important;width:100%!important;min-width:300px!important;max-width:420px!important;z-index:30!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-range-calendar{width:100%!important;min-width:0!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-cal-days button[data-bet-day]:disabled{opacity:.35;cursor:not-allowed;background:transparent!important}
-html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-single-picker .ref-cal-days button.is-today:not(.selected){box-shadow:inset 0 0 0 1px #F59E0B}
