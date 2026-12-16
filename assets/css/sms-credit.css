@@ -1,0 +1,69 @@
+/* SMS Credit (sms-credit.html, merchant view) - option A from _sms-credit-options.html, with the two record tables
+   in one card behind tabs (owner: "我要A 但是Topup History 和 Credit Ledger 的table 我要可以用tabs 切换的").
+   Page sheet, linked last; every rule is scoped to .smc-page. */
+.smc-page{--smc-card:#FFFCF7;--smc-soft:#FFF8EB;--smc-line:#EADCC8;--smc-ink:#18191C;--smc-mute:#6B6257;--smc-amb:#D97706;--smc-th:#FFE8CC;--smc-thc:#6b360c}
+html[data-bo-theme="dark"] .smc-page{--smc-card:#2A2C36;--smc-soft:#383A46;--smc-line:rgba(255,255,255,.12);--smc-ink:#F5F5F4;--smc-mute:#A8A29E;--smc-amb:#F59E0B;--smc-th:#383A46;--smc-thc:#FBBF24}
+
+html body .smc-page:not(#smc-off){display:flex;flex-direction:column;gap:16px}
+html body .smc-page:not(#smc-off) .smc-card{margin:0!important;padding:18px 20px!important;border-radius:14px!important;background:var(--smc-card)!important;border:1px solid var(--smc-line)!important}
+
+/* Stat cards */
+html body .smc-page:not(#smc-off) .smc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+html body .smc-page:not(#smc-off) .smc-stat{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;background:var(--smc-card);border:1px solid var(--smc-line)}
+html body .smc-page:not(#smc-off) .smc-stat small{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--smc-mute)}
+html body .smc-page:not(#smc-off) .smc-stat strong{display:block;font-size:24px;line-height:1.15;font-weight:800;color:var(--smc-ink);font-variant-numeric:tabular-nums}
+html body .smc-page:not(#smc-off) .smc-ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:17px}
+.smc-page .smc-ic.is-grn{background:rgba(22,163,74,.13);color:#16A34A}
+.smc-page .smc-ic.is-amb{background:rgba(245,158,11,.15);color:#D97706}
+.smc-page .smc-ic.is-gry{background:rgba(120,113,108,.14);color:#78716C}
+html[data-bo-theme="dark"] .smc-page .smc-ic.is-grn{color:#4ADE80}
+html[data-bo-theme="dark"] .smc-page .smc-ic.is-amb{color:#FBBF24}
+html[data-bo-theme="dark"] .smc-page .smc-ic.is-gry{color:#D6D3D1}
+
+/* Top-up card */
+html body .smc-page:not(#smc-off) .smc-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+html body .smc-page:not(#smc-off) .smc-head>div{flex:1;min-width:0}
+html body .smc-page:not(#smc-off) .smc-head h2{margin:0!important;font-size:15px!important;line-height:1.3!important;font-weight:800!important;color:var(--smc-ink)!important;letter-spacing:0!important}
+html body .smc-page:not(#smc-off) .smc-head p{margin:2px 0 0!important;font-size:12.5px;color:var(--smc-mute)}
+html body .smc-page:not(#smc-off) .smc-head .mad-btn,html body .smc-page:not(#smc-off) .smc-form .mad-btn{display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap;margin:0!important}
+html body .smc-page:not(#smc-off) .smc-form{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:12px;align-items:end;margin:0}
+html body .smc-page:not(#smc-off) .smc-form label{display:flex;flex-direction:column;gap:6px;margin:0;font-size:12px;font-weight:700;color:var(--smc-ink)}
+html body .smc-page:not(#smc-off) .smc-form .form-control{margin:0!important}
+html body .smc-page:not(#smc-off) .smc-hint{margin:10px 0 0!important;font-size:12px;color:var(--smc-mute)}
+html body .smc-page:not(#smc-off) .smc-status{margin:8px 0 0!important;font-size:12.5px;font-weight:600;color:var(--smc-ink)}
+html body .smc-page:not(#smc-off) .smc-status:empty{display:none}
+
+/* Tabs */
+html body .smc-page:not(#smc-off) .smc-tabs{display:flex;gap:4px;margin:-6px 0 14px;border-bottom:1px solid var(--smc-line)}
+html body .smc-page:not(#smc-off) .smc-tabs button{display:inline-flex;align-items:center;gap:7px;height:auto;min-height:0;margin:0 0 -1px;padding:10px 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--smc-mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+html body .smc-page:not(#smc-off) .smc-tabs button:hover{color:var(--smc-ink)}
+html body .smc-page:not(#smc-off) .smc-tabs button.is-on{color:var(--smc-ink);border-bottom-color:var(--smc-amb)}
+html body .smc-page:not(#smc-off) .smc-count{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(245,158,11,.15);color:#B45309}
+html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-count{color:#FBBF24}
+html body .smc-page:not(#smc-off) .smc-pane[hidden]{display:none!important}
+
+/* Tables */
+html body .smc-page:not(#smc-off) .smc-table{width:100%}
+html body .smc-page:not(#smc-off) .smc-table th.num,html body .smc-page:not(#smc-off) .smc-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+html body .smc-page:not(#smc-off) .smc-table td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+html body .smc-page:not(#smc-off) .smc-table td.is-plus{color:#16A34A;font-weight:800}
+html body .smc-page:not(#smc-off) .smc-table td.is-minus{color:#DC2626;font-weight:800}
+html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table td.is-plus{color:#4ADE80}
+html[data-bo-theme="dark"] body .smc-page:not(#smc-off) .smc-table td.is-minus{color:#FCA5A5}
+html body .smc-page:not(#smc-off) .smc-table td.smc-empty{padding:28px 12px;text-align:center;color:var(--smc-mute);font-weight:600}
+html body .smc-page:not(#smc-off) .smc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.smc-page .smc-pill.is-pen{background:rgba(245,158,11,.15);color:#B45309}
+.smc-page .smc-pill.is-ok{background:rgba(22,163,74,.13);color:#15803D}
+.smc-page .smc-pill.is-no{background:rgba(220,38,38,.12);color:#B91C1C}
+html[data-bo-theme="dark"] .smc-page .smc-pill.is-pen{color:#FBBF24}
+html[data-bo-theme="dark"] .smc-page .smc-pill.is-ok{color:#4ADE80}
+html[data-bo-theme="dark"] .smc-page .smc-pill.is-no{color:#FCA5A5}
+
+@media (max-width:900px){
+  html body .smc-page:not(#smc-off) .smc-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html body .smc-page:not(#smc-off) .smc-form .mad-btn{grid-column:1/-1;justify-self:end}
+}
+@media (max-width:640px){
+  html body .smc-page:not(#smc-off) .smc-stats{grid-template-columns:minmax(0,1fr)}
+  html body .smc-page:not(#smc-off) .smc-form{grid-template-columns:minmax(0,1fr)}
+}
