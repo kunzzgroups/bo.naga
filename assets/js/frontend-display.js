@@ -186,25 +186,28 @@
   }
 
   const bankRequired=document.getElementById('bankRegistrationRequired');
-  const bankSave=document.getElementById('saveBankRegistrationPolicy');
   const bankStatus=document.getElementById('bankRegistrationPolicyStatus');
-  let bankLoadedBrand=null, bankBusy=false;
-  function syncBankPolicyControls(){if(bankRequired&&bankSave){const disabled=displayBusy||bankBusy||!bankLoadedBrand||bankLoadedBrand!==selectedTargetBrandId;bankRequired.disabled=disabled;bankSave.disabled=disabled;}}
+  let bankLoadedBrand=null, bankLoadedRequired=null, bankBusy=false;
+  function syncBankPolicyControls(){if(bankRequired){bankRequired.disabled=displayBusy||bankBusy||!bankLoadedBrand||bankLoadedBrand!==selectedTargetBrandId;}}
   async function bankPolicyApi(method, brand, body){
     const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/frontend-display/bank-registration-policy',{method,cache:'no-store',headers:{...headers(!!body),'X-Brand-Id':String(brand)},...(body?{body:JSON.stringify(body)}:{})});
     const j=await r.json();if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==brand||brand!==selectedTargetBrandId)throw new Error(j.message||'Brand policy unavailable or changed');return j.data;
   }
   async function loadBankPolicy(brand){
-    if(!bankRequired)return;bankLoadedBrand=null;bankStatus.textContent='Loading…';syncBankPolicyControls();
-    try{const d=await bankPolicyApi('GET',brand);bankRequired.value=d.required?'1':'0';bankLoadedBrand=brand;bankStatus.textContent='';}catch(e){bankStatus.textContent=e.message;}finally{syncBankPolicyControls();}
+    if(!bankRequired)return;bankLoadedBrand=null;bankLoadedRequired=null;bankStatus.textContent='Loading…';syncBankPolicyControls();
+    try{const d=await bankPolicyApi('GET',brand);bankRequired.value=d.required?'1':'0';bankLoadedBrand=brand;bankLoadedRequired=!!d.required;bankStatus.textContent='';}catch(e){bankStatus.textContent=e.message;}finally{syncBankPolicyControls();}
   }
-  bankSave?.addEventListener('click',async()=>{
-    if(bankBusy||displayBusy||!bankLoadedBrand||bankLoadedBrand!==selectedTargetBrandId)return;
-    const brand=bankLoadedBrand, required=bankRequired.value==='1';
-    if(required&&!confirm('Require bank details for this brand? Confirm all registration clients support this flow.'))return;
-    bankBusy=true;syncBankPolicyControls();if(brandTarget)brandTarget.disabled=true;
-    try{const d=await bankPolicyApi('PUT',brand,{brandId:brand,required});bankRequired.value=d.required?'1':'0';bankStatus.textContent='Saved for this brand.';}catch(e){bankStatus.textContent=e.message;bankLoadedBrand=null;}finally{bankBusy=false;if(brandTarget)brandTarget.disabled=displayBusy;syncBankPolicyControls();}
-  });
+  /* Bank Registration Required is saved by Save Setting (owner: no separate Save beside it). Only a changed value is sent, to its own
+     endpoint, after the other settings; turning it on still asks for confirmation first. */
+  function bankPolicyChanged(brand){return !!bankRequired&&bankLoadedBrand===brand&&bankLoadedRequired!==null&&(bankRequired.value==='1')!==bankLoadedRequired;}
+  async function saveBankPolicy(brand){
+    if(!bankPolicyChanged(brand))return;
+    const required=bankRequired.value==='1';
+    bankBusy=true;syncBankPolicyControls();
+    try{const d=await bankPolicyApi('PUT',brand,{brandId:brand,required});bankRequired.value=d.required?'1':'0';bankLoadedRequired=!!d.required;bankStatus.textContent='';}
+    catch(e){bankLoadedBrand=null;bankLoadedRequired=null;bankStatus.textContent=e.message;throw new Error('Bank Registration Required: '+(e.message||'not saved'));}
+    finally{bankBusy=false;syncBankPolicyControls();}
+  }
 
   const seoDialog=document.getElementById('brandSeoDialog');
   const seoSave=document.getElementById('saveBrandSeo');
@@ -1055,6 +1058,7 @@
     const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
     if(smsChanged&&smsToggleBlocked()){setMessage("SMS credit unavailable or exhausted");return;}
     let smsVerified=false;
+    if(bankPolicyChanged(requestedBrand)&&bankRequired.value==='1'&&!confirm('Require bank details for this brand? Confirm all registration clients support this flow.'))return;
     const old=saveBtn.innerHTML;
     setDisplayBusy(true);
     saveBtn.innerHTML='<span class="spinner-border spinner-border-sm"></span> Saving...';
@@ -1125,6 +1129,7 @@
       await saveBoSidebarInteraction();
       await saveTelegramConfig();
       await saveMessengerConfig();
+      await saveBankPolicy(requestedBrand);
       setMessage('Frontend display settings saved successfully.','success');
     }catch(error){
       setMessage((smsVerified?'SMS verification setting saved. Other setting failed: ':'')+error.message,'error');

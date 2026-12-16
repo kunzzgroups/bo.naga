@@ -33,9 +33,6 @@ html[data-bo-theme="dark"] body.frontend-display-page.report-body.bo-charcoal:no
    pixels, so the horizontal rule broke at the vertical one. Same height on both sides. */
 html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #fd-sec-visibility .display-setting-row:has(.rounded-select-wrap,.display-setting-select),
 html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #fd-sec-install .display-setting-row.is-stack:first-of-type{box-sizing:border-box;min-height:108px}
-/* Bank Registration Required: a select + its own Save. The row now spans both columns like the other select rows (it sat in one
-   half-width cell, its copy column was 0px and the title broke word by word); the select takes the track, Save keeps its width. */
-html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #bankRegistrationPolicyRow .fd-control-with-save{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px;min-width:0}
-html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #bankRegistrationPolicyRow .fd-control-with-save select{flex:1 1 auto!important;min-width:0!important;width:auto!important}
-html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #bankRegistrationPolicyRow .fd-control-with-save button{flex:none!important}
+/* Bank Registration Required spans both columns like the other select rows (it sat in one half-width cell, its copy column was 0px
+   and the title broke word by word). It is saved by Save Setting; its status line hides while empty. */
 html body.frontend-display-page.report-body.bo-charcoal:not(#bo-fd-off):not(#bo-fd-off-2) #bankRegistrationPolicyStatus:empty{display:none}
