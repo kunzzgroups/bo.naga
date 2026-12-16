@@ -324,6 +324,9 @@
       align-content: start;
     }
 
+    #fd-sec-visibility #memberSelfEditPolicyStatus { grid-column: 1 / -1; padding: 2px 8px; }
+    #fd-sec-visibility #memberSelfEditPolicyStatus:empty { display: none; }
+
     /* Rows whose control is a select, not a switch: one full-width row, copy left / control right.
    In a half-width cell the 160-280px control track crushed the copy column to 0px. */
     #fd-sec-visibility #frontendDisplayBrandRow,
@@ -1957,6 +1960,29 @@
                         aria-label="Frontend display target brand"></select>
                     </div>
                   </div>
+                  <div class="display-setting-row fd-switch-tile">
+                    <div class="display-setting-copy"><h2>Member Bank Detail Changes</h2><p>Allow members to change saved bank details. First-time bank setup remains available.</p></div>
+                    <div class="fd-control">
+                      <button type="button" class="fd-switch" role="switch" aria-checked="false" data-fd-switch="bankChangeEnabled" aria-label="Member Bank Detail Changes" disabled>
+                        <span class="fd-switch-track" aria-hidden="true"><span class="fd-switch-thumb"></span></span><span class="fd-switch-text">—</span>
+                      </button>
+                      <select id="bankChangeEnabled" class="fd-native-switch" data-no-rounded="1" hidden aria-hidden="true" disabled>
+                        <option value="1">Enabled</option><option value="0">Disabled</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="display-setting-row fd-switch-tile">
+                    <div class="display-setting-copy"><h2>Member Mobile Number Changes</h2><p>Allow members to change their registered mobile number.</p></div>
+                    <div class="fd-control">
+                      <button type="button" class="fd-switch" role="switch" aria-checked="false" data-fd-switch="mobileChangeEnabled" aria-label="Member Mobile Number Changes" disabled>
+                        <span class="fd-switch-track" aria-hidden="true"><span class="fd-switch-thumb"></span></span><span class="fd-switch-text">—</span>
+                      </button>
+                      <select id="mobileChangeEnabled" class="fd-native-switch" data-no-rounded="1" hidden aria-hidden="true" disabled>
+                        <option value="1">Enabled</option><option value="0">Disabled</option>
+                      </select>
+                    </div>
+                  </div>
+                  <small id="memberSelfEditPolicyStatus" role="status"></small>
                   <div class="display-setting-row" id="bankRegistrationPolicyRow">
                     <div class="display-setting-copy"><h2>Bank Registration Required</h2><p>Only enable after every registration client for this brand supports two-step registration.</p><small id="bankRegistrationPolicyStatus" role="status"></small></div>
                     <div class="fd-control"><select id="bankRegistrationRequired" class="display-setting-select" aria-label="Require bank details before registration completes" disabled><option value="0">Disabled</option><option value="1">Enabled</option></select></div>
@@ -2481,7 +2507,7 @@
   <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
   <script src="assets/js/reports.js?v=26ae7299"></script>
   <script src="assets/js/auth.js?v=43be3df0"></script>
-  <script src="assets/js/frontend-display.js?v=50090898"></script>
+  <script src="assets/js/frontend-display.js?v=20261216selfedit1"></script>
 
   <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>

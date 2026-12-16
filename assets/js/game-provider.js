@@ -282,7 +282,24 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     else configs.walletFlow = value;
     el.apiActionConfigs.value = Object.keys(configs).length ? JSON.stringify(configs, null, 2) : '';
   }
+  const logoutFlagKeys=['logoutBeforeExitBalance','logout_before_exit_balance','providerLogoutBeforeSettlement','provider_logout_before_settlement'];
+  function logoutFlag(config){return ['true','1','yes','y','on','enabled'].includes(String(logoutFlagKeys.map(k=>config[k]).find(v=>v!==undefined&&v!==null)??'').toLowerCase());}
+  function writeLogoutFlag(config,on){for(const key of logoutFlagKeys)delete config[key];config.logoutBeforeExitBalance=on;return config;}
+  function confirmLogoutFlag(){return window.confirm('Only enable after testing this exact provider and currency: LOGOUT must terminate play, and live balance must be safe to settle. Confirm verification?');}
+  const kickLogoutVerified=document.getElementById('kickLogoutVerified');
+  function syncKickFlagFromJson(){if(!kickLogoutVerified)return;try{kickLogoutVerified.value=logoutFlag(parseActionConfigs())?'1':'0';}catch(_){kickLogoutVerified.value='0';}}
+  kickLogoutVerified?.addEventListener('change',()=>{
+    if(el.apiActionConfigs?.disabled||el.apiActionConfigs?.readOnly){syncKickFlagFromJson();return;}
+    try{
+      const config=parseActionConfigs(),on=kickLogoutVerified.value==='1';
+      if(on&&(!actionConfigured({apiBaseUrl:el.apiBaseUrl?.value},config,'LOGOUT')||!confirmLogoutFlag())) {
+        syncKickFlagFromJson();setStatus('Configure and verify the dedicated LOGOUT API before enabling remote Kick + settlement.','error');return;
+      }
+      el.apiActionConfigs.value=JSON.stringify(writeLogoutFlag(config,on),null,2);
+    }catch(e){syncKickFlagFromJson();setStatus(e.message,'error');}
+  });
   function syncWalletFlowFromJson(){
+    syncKickFlagFromJson();
     if(!walletFlow) return;
     try{
       const configs = parseActionConfigs();
@@ -597,7 +614,16 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     }
   }
   function actionConfigured(item, configs, name){
-    const cfg = configs && configs[name];
+    const cfg = configs && (configs[name]??configs[name.toLowerCase()]);
+    if(name==='LOGOUT'){
+      if(!cfg||typeof cfg!=='object'||Array.isArray(cfg))return false;
+      if(['false','0','no','disabled','skip','off'].includes(String(cfg.enabled??cfg.isEnabled??cfg.active??cfg.isActive??'true').toLowerCase()))return false;
+      const path=String(cfg.path??cfg.apiPath??cfg.api_path??'').trim();
+      const base=String(cfg.baseUrl??cfg.apiBaseUrl??cfg.apiUrl??item?.apiBaseUrl??'').trim();
+      const template=cfg.requestTemplate??cfg.request_template??cfg.payloadTemplate;
+      const rpc=(template!=null&&String(typeof template==='object'?JSON.stringify(template):template).trim()!==''&&String(typeof template==='object'?JSON.stringify(template):template).trim()!=='{}')||!!String(cfg.functionName??cfg.function_name??cfg.FunctionName??'').trim();
+      return !!(path&&(/^https?:\/\//i.test(path)||base)||!path&&base&&rpc);
+    }
     if(cfg && typeof cfg === 'object' && !Array.isArray(cfg)){
       if(cfg.enabled === false || cfg.enabled === 0 || String(cfg.enabled ?? '').toLowerCase() === 'false') return false;
       // An explicit action object counts as configured when it has an endpoint/template/mapping,
@@ -639,10 +665,13 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
       const on = actionConfigured(item, configs, name);
       return `<span class="provider-api-capability ${on ? 'is-on' : 'is-off'}" title="${escapeHtml(name)} ${on ? 'configured/enabled' : 'missing or disabled'}"><i class="bi ${on ? 'bi-check' : 'bi-dash'}" aria-hidden="true"></i>${escapeHtml(name)}</span>`;
     }).join('');
+    const verifiedFlag=['logoutBeforeExitBalance','logout_before_exit_balance','providerLogoutBeforeSettlement','provider_logout_before_settlement'].map(k=>configs[k]).find(v=>v!==undefined&&v!==null);
+    const kickDeclared=actionConfigured(item,configs,'LOGOUT')&&['true','1','yes','y','on','enabled'].includes(String(verifiedFlag??'').toLowerCase());
+    const kickBadge='<span class="provider-api-capability '+(kickDeclared?'is-on':'is-off')+'" title="Configuration only; actual remote logout still must be verified">'+(kickDeclared?'KICK CONFIGURED':'KICK NOT VERIFIED')+'</span>';
     const invalid = parsed.invalid
       ? '<span class="provider-api-capability is-invalid"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>INVALID JSON</span>'
       : '';
-    return { onCount, total: names.length, missing, invalid: parsed.invalid, body: `${badges}${invalid}` };
+    return { onCount, total: names.length, missing, invalid: parsed.invalid, body: `${badges}${kickBadge}${invalid}` };
   }
   function render(){
     if(!list) return;
@@ -890,7 +919,19 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         syncCurrencyMode();controls.apiActionConfigs.addEventListener('input',syncCurrencyMode);
         modeSelect.addEventListener('change',()=>{try{controls.apiActionConfigs.value=JSON.stringify(setGameMode(parseObject(controls.apiActionConfigs.value),modeSelect.value),null,2);controls.apiActionConfigs.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){message(e.message,true);}});
         const actionHelp=document.createElement('p');actionHelp.className='text-secondary';
-        actionHelp.textContent='API Action Config is the action configuration source. Optional successPath/successValue rules take priority. Without a rule, a clear successful business response is required; HTTP 200 alone is not sufficient.';
+        actionHelp.textContent='API Action Config is the action configuration source. Remote Kick + settlement requires a dedicated LOGOUT endpoint and verified logoutBeforeExitBalance=true. Without it, Kick requests site exit and keeps the wallet locked. Optional BALANCE terminal proof: kickFallbackTerminalVerified=true (top-level), BALANCE.kickTerminalPath and kickTerminalValues (string array). Verify with the provider that this state permanently terminates the old play token and all pending bets; never use balance=0 as proof. Use actual provider documentation and a test account before enabling; HTTP 200 alone is not success. Never copy CREATE_PLAYER as LOGOUT.';
+
+        const kickWrap=document.createElement('div');kickWrap.className='field';
+        const kickLabel=document.createElement('label');kickLabel.textContent='Verified LOGOUT before Settlement';
+        const kickSelect=document.createElement('select');kickSelect.add(new Option('Not verified','0'));kickSelect.add(new Option('Verified (remote Kick + settlement)','1'));
+        kickWrap.append(kickLabel,kickSelect);actions.append(kickWrap);
+        function syncModalKick(){try{kickSelect.value=logoutFlag(parseObject(controls.apiActionConfigs.value))?'1':'0';}catch(_){kickSelect.value='0';}}
+        syncModalKick();controls.apiActionConfigs.addEventListener('input',syncModalKick);
+        kickSelect.addEventListener('change',()=>{try{
+          const cfg=parseObject(controls.apiActionConfigs.value),on=kickSelect.value==='1';
+          if(on&&(!actionConfigured({apiBaseUrl:controls.apiBaseUrl.value},cfg,'LOGOUT')||!confirmLogoutFlag())){syncModalKick();message('Configure and verify the dedicated LOGOUT API before enabling remote Kick + settlement.',true);return;}
+          controls.apiActionConfigs.value=JSON.stringify(writeLogoutFlag(cfg,on),null,2);
+        }catch(e){syncModalKick();message(e.message,true);}});
         actions.after(actionHelp);
         const note=document.createElement('p');note.className='text-secondary';note.textContent=entry.state==='ACTIVE'?'Edit the active currency configuration and save. MAIN provider allocation and merchant currency determine access. Provider identity and wallet history are retained.':autoAllocation?'Save the configuration; supported native currency profiles automatically apply to merchants assigned this provider in MAIN.':activationMessage(entry.activationReason||d.autoAllocationBlocker);editor.append(note);
         const save=document.createElement('button');save.type='button';save.className='mad-btn mad-btn-navy';save.dataset.ct='save';save.textContent='Save '+currency+(entry.state==='ACTIVE'?' Configuration':' Draft');editor.append(save);
@@ -898,7 +939,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
           save.textContent='Save '+currency+(autoAllocation||entry.state==='ACTIVE'?' Configuration':' Draft');
         }
         if(!entry.canEdit){
-          for(const input of Object.values(controls))input.disabled=true;save.disabled=true;
+          for(const input of Object.values(controls))input.disabled=true;kickSelect.disabled=true;save.disabled=true;
           message(currency+' configuration is read only for this role or unavailable currency.');return;
         }
         renderActivation();

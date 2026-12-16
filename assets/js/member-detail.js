@@ -265,16 +265,18 @@
     }catch(err){ bankStatus(err.message || 'Save failed', 'error'); }
   }
 
-  function renderProviderError(message){ const body=document.getElementById('walletProviderBody'); if(body) body.innerHTML = '<tr><td colspan="7" class="text-danger">'+esc(message || 'Load provider accounts failed')+'</td></tr>'; }
+  function renderProviderError(message){ providerRows=[];providerPage=1;renderProviderFooter(0,0,0,1,1);const body=document.getElementById('walletProviderBody'); if(body) body.innerHTML = '<tr><td colspan="7" class="text-danger">'+esc(message || 'Load provider accounts failed')+'</td></tr>'; }
   function renderLedgerError(message){ const body=document.getElementById('walletLedgerPreviewBody'); if(body) body.innerHTML = '<tr><td colspan="7" class="text-danger">'+esc(message || 'Load ledger failed')+'</td></tr>'; }
   function renderBetError(message){ const body=document.getElementById('walletBetPreviewBody'); if(body) body.innerHTML = '<tr><td colspan="8" class="text-danger">'+esc(message || 'Load bet records failed')+'</td></tr>'; }
   async function loadWalletProviderAccounts(){
     const body=document.getElementById('walletProviderBody'); if(!body) return;
     const memberId = memberIdOfSelected(); if(!memberId) return;
     body.innerHTML = '<tr><td colspan="7">Loading provider accounts...</td></tr>';
-    const json = await api(MEMBER_WALLET_API.providerAccounts + '?memberId=' + encodeURIComponent(memberId), {headers:{...BO_AUTH.authHeader()}});
-    const raw = json.data || [];
-    const rows = Array.isArray(raw) ? raw : (Array.isArray(raw.content) ? raw.content : []);
+    const json = await api(MEMBER_WALLET_API.providerAccounts + '?memberId=' + encodeURIComponent(memberId), {headers:{...BO_AUTH.authHeader()},cache:'no-store'});
+    if(String(memberIdOfSelected())!==String(memberId)) return;
+    const raw = json.data || {};
+    const rows = Array.isArray(raw.accounts) ? raw.accounts : Array.isArray(raw) ? raw : Array.isArray(raw.content) ? raw.content : null;
+    if(!rows) throw new Error('Invalid provider accounts response');
     providerRows = rows; providerPage = 1;
     renderProviderPage();
   }
@@ -315,7 +317,7 @@
     if(!total){ body.innerHTML = '<tr><td colspan="7">No provider account found.</td></tr>'; return; }
     body.innerHTML = providerRows.slice(start, end).map(r=>`<tr>
       <td><b>${esc(first(r,['providerCode','provider','code'], '-'))}</b></td>
-      <td>${esc(first(r,['providerUsername','accountId','username','playerId'], '-'))}</td>
+      <td>${esc(first(r,['providerUsername','providerPlayerId','accountId','username','playerId'], '-'))}${r.providerPlayerId&&r.providerUsername&&String(r.providerPlayerId)!==String(r.providerUsername)?'<br><small>Player ID: '+esc(r.providerPlayerId)+'</small>':''}</td>
       <td>${money(first(r,['balance','providerBalance','walletBalance'],0))}</td>
       <td>${money(first(r,['totalBet'],0))}</td>
       <td>${money(first(r,['totalWin'],0))}</td>

@@ -37,6 +37,7 @@
   function setDisplayBusy(busy){
     displayBusy=busy;
     syncBankPolicyControls();
+    syncSelfEditControls();
     if(brandTarget) brandTarget.disabled=busy;
     if(saveBtn) saveBtn.disabled=busy||loadedDisplayBrandId!==selectedTargetBrandId;
     if(registrationSmsRequired) registrationSmsRequired.disabled=busy||loadedSmsValue===null||loadedDisplayBrandId!==selectedTargetBrandId||smsToggleBlocked();
@@ -185,6 +186,46 @@
     return h;
   }
 
+  const selfEditFields=['bankChangeEnabled','mobileChangeEnabled'];
+  const selfEditStatus=document.getElementById('memberSelfEditPolicyStatus');
+  let loadedSelfEdit=null;
+  function syncSelfEditControls(){
+    const disabled=displayBusy||!loadedSelfEdit||loadedSelfEdit.brandId!==selectedTargetBrandId;
+    selfEditFields.forEach(id=>{
+      const el=document.getElementById(id),btn=document.querySelector('[data-fd-switch="'+id+'"]');
+      if(el) el.disabled=disabled;
+      if(btn){btn.disabled=disabled;if(!loadedSelfEdit){btn.setAttribute('aria-checked','false');const label=btn.querySelector('.fd-switch-text');if(label)label.textContent='—';}}
+    });
+  }
+  async function selfEditApi(method,brand,body){
+    const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/frontend-display/member-self-edit-policy',{
+      method,cache:'no-store',headers:{...headers(!!body),'X-Brand-Id':String(brand)},...(body?{body:JSON.stringify(body)}:{})});
+    const j=await r.json().catch(()=>({})),d=j.data;
+    if(!r.ok||j.status!=='success'||Number(d?.brandId)!==brand||brand!==selectedTargetBrandId||
+       selfEditFields.some(id=>typeof d?.[id]!=='boolean'))throw new Error(j.message||'Member edit policy unavailable or brand changed');
+    return {...d,brandId:brand};
+  }
+  async function loadSelfEditPolicy(brand){
+    loadedSelfEdit=null;syncSelfEditControls();
+    if(selfEditStatus)selfEditStatus.textContent='Loading member edit policy…';
+    try{
+      loadedSelfEdit=await selfEditApi('GET',brand);
+      selfEditFields.forEach(id=>syncSelectValue(document.getElementById(id),loadedSelfEdit[id]?1:0));
+      if(selfEditStatus)selfEditStatus.textContent='';
+    }catch(e){if(selfEditStatus)selfEditStatus.textContent=e.message;}
+    finally{syncSelfEditControls();}
+  }
+  async function saveSelfEditPolicy(brand){
+    if(!loadedSelfEdit||loadedSelfEdit.brandId!==brand)return false;
+    const choice=Object.fromEntries(selfEditFields.map(id=>[id,document.getElementById(id).value==='1']));
+    if(selfEditFields.every(id=>choice[id]===loadedSelfEdit[id]))return false;
+    await selfEditApi('PUT',brand,{brandId:brand,...choice});
+    const verified=await selfEditApi('GET',brand);
+    if(selfEditFields.some(id=>choice[id]!==verified[id]))throw new Error('Member edit policy did not persist for selected brand');
+    loadedSelfEdit=verified;
+    if(selfEditStatus)selfEditStatus.textContent='Member edit policy saved.';
+    return true;
+  }
   const bankRequired=document.getElementById('bankRegistrationRequired');
   const bankStatus=document.getElementById('bankRegistrationPolicyStatus');
   let bankLoadedBrand=null, bankLoadedRequired=null, bankBusy=false;
@@ -990,6 +1031,7 @@
   async function load(){
     if(displayBusy) return;
     loadedDisplayBrandId=null;
+    loadedSelfEdit=null;
     bankLoadedBrand=null;
     smsAvailable=null;showCredit();
     setSmsControl(null,false);
@@ -1026,6 +1068,7 @@
     if(marqueeEditor){ marqueeEditor.innerHTML=data.marqueeContent||''; applyMarqueeBackground(data.marqueeBg||DEFAULT_MARQUEE_BG_COLOR); if(marqueeTextColorBar) marqueeTextColorBar.style.backgroundColor=DEFAULT_MARQUEE_TEXT_COLOR; syncMarquee(); }
     loadedDisplayBrandId=requestedBrand;
     await loadBankPolicy(requestedBrand);
+    await loadSelfEditPolicy(requestedBrand);
     await loadSmsCredit(requestedBrand);
     await loadInstallSetting();
     await loadBrandFeatureAccess();
@@ -1057,7 +1100,7 @@
     const requestedSms=loadedSmsValue===null?null:smsValue(registrationSmsRequired?.value);
     const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
     if(smsChanged&&smsToggleBlocked()){setMessage("SMS credit unavailable or exhausted");return;}
-    let smsVerified=false;
+    let smsVerified=false, selfEditSaved=false;
     if(bankPolicyChanged(requestedBrand)&&bankRequired.value==='1'&&!confirm('Require bank details for this brand? Confirm all registration clients support this flow.'))return;
     const old=saveBtn.innerHTML;
     setDisplayBusy(true);
@@ -1125,6 +1168,7 @@
         :requestedValue;
       syncSelect(savedValue);
       if(json.data){ if(mobileHeaderLogoPosition) mobileHeaderLogoPosition.value=String(json.data.mobileHeaderLogoPosition||mobileHeaderLogoPositionValue).toUpperCase()==='LEFT'?'LEFT':'CENTER'; minDeposit.value=Number(json.data.minDepositAmount||depositValue).toFixed(2); minWithdrawal.value=Number(json.data.minWithdrawalAmount||withdrawalValue).toFixed(2); if(rebateThreshold) rebateThreshold.value=Number(json.data.rebateAutoCreditThreshold??rebateThresholdValue).toFixed(2); if(marqueeEnabled) syncSelectValue(marqueeEnabled,json.data.marqueeEnabled); if(leaderboardEnabled) syncSelectValue(leaderboardEnabled,json.data.leaderboardEnabled); if(topupRewardEnabled) syncSelectValue(topupRewardEnabled,json.data.topupRewardEnabled); if(vipSidebarEnabled) syncSelectValue(vipSidebarEnabled,json.data.vipSidebarEnabled); if(liveTransactionEnabled) syncSelectValue(liveTransactionEnabled,json.data.liveTransactionEnabled); if(liveTransactionMode){liveTransactionMode.value=String(json.data.liveTransactionMode||liveTransactionModeValue).toUpperCase()==='FAKE'?'FAKE':'REAL';liveTransactionMode.dispatchEvent(new Event('change',{bubbles:true}));} if(liveTransactionIntervalSeconds) liveTransactionIntervalSeconds.value=String(json.data.liveTransactionIntervalSeconds||liveTransactionIntervalValue); if(liveTransactionRandomMinSeconds) liveTransactionRandomMinSeconds.value=String(json.data.liveTransactionRandomMinSeconds||liveTransactionRandomMinSecondsValue); if(liveTransactionRandomMaxSeconds) liveTransactionRandomMaxSeconds.value=String(json.data.liveTransactionRandomMaxSeconds||liveTransactionRandomMaxSecondsValue); if(liveTransactionRandomMinRows) liveTransactionRandomMinRows.value=String(json.data.liveTransactionRandomMinRows||liveTransactionRandomMinRowsValue); if(liveTransactionRandomMaxRows) liveTransactionRandomMaxRows.value=String(json.data.liveTransactionRandomMaxRows||liveTransactionRandomMaxRowsValue); if(liveTransactionRandomMinPrice) liveTransactionRandomMinPrice.value=Number(json.data.liveTransactionRandomMinPrice??liveTransactionRandomMinPriceValue).toFixed(2); if(liveTransactionRandomMaxPrice) liveTransactionRandomMaxPrice.value=Number(json.data.liveTransactionRandomMaxPrice??liveTransactionRandomMaxPriceValue).toFixed(2); renderLiveTransactionMode(); if(marqueeEditor){marqueeEditor.innerHTML=json.data.marqueeContent||marqueeHtml;syncMarquee();} }
+      selfEditSaved=await saveSelfEditPolicy(requestedBrand);
       await saveInstallSetting();
       await saveBoSidebarInteraction();
       await saveTelegramConfig();
@@ -1132,7 +1176,7 @@
       await saveBankPolicy(requestedBrand);
       setMessage('Frontend display settings saved successfully.','success');
     }catch(error){
-      setMessage((smsVerified?'SMS verification setting saved. Other setting failed: ':'')+error.message,'error');
+      setMessage((selfEditSaved?'Member edit policy saved. Other setting failed: ':smsVerified?'SMS verification setting saved. Other setting failed: ':'')+error.message,'error');
     }finally{
       setDisplayBusy(false);
       saveBtn.innerHTML=old;

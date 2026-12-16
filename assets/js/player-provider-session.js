@@ -293,6 +293,44 @@
     p.set('size', String(lastResolved));
     return p.toString();
   }
+  let visibleSessionRows=new Map(), kickEvidenceBusy=false;
+  function canAttestKick(){const u=BO_AUTH.user();return u.rootAdmin===true||Number(u.rootAdmin)===1||String(u.roleType||'').toUpperCase()==='ROOT';}
+  function kickStatus(x){
+    const pill=statusPill(x.status);
+    if(x.kickRequested!==true||String(x.status).toUpperCase()==='CLOSED')return pill;
+    return pill+'<small class="d-block text-warning">'+(x.providerTerminationAttested===true?'Termination attested':'Kick pending')+'</small>'+
+      (canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested!==true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-terminal="'+esc(x.id)+'">Verify exit</button>':canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested===true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-retry="'+esc(x.id)+'">Retry settlement</button>':'');
+  }
+  async function retryKickSettlement(row){
+    if(kickEvidenceBusy||!canAttestKick()||row.providerTerminationAttested!==true||row.status!=='OPEN')return;
+    const brand=Number(window.BO_BRAND?.activeId?.());
+    if(!brand||brand!==Number(row.brandId)||!confirm('Retry verified live provider settlement for session '+row.id+'? No manual credit is performed.'))return;
+    kickEvidenceBusy=true;
+    try{
+      const r=await fetch(API_CONFIG.BASE_URL+'/admin/player-provider-session/settle/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'X-Brand-Id':String(brand)}});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||j.status!=='success')throw Error(j.message||'Settlement not confirmed.');
+      alert(j.data?.status==='CLOSED'?'Session closed. Verify the wallet ledger.':'Settlement is still pending. Do not manually credit.');
+    }catch(e){alert(e.message||'Settlement not confirmed.');}finally{kickEvidenceBusy=false;load();}
+  }
+  async function attestKick(row){
+    if(kickEvidenceBusy||!canAttestKick()||row.kickRequested!==true||row.status!=='OPEN')return;
+    const brand=Number(window.BO_BRAND?.activeId?.());
+    if(!brand||brand!==Number(row.brandId)){alert('Select the exact session brand before proceeding.');return;}
+    const evidence=window.prompt('Only proceed with independent provider confirmation that the OLD PLAY TOKEN IS INVALID and ALL BETS/TRANSACTIONS ARE FINAL. Enter the provider support ticket/confirmation reference (no password or token).');
+    if(evidence==null||!/^[A-Za-z0-9_.:/-]{3,120}$/.test(evidence.trim()))return;
+    const username=window.prompt('Enter the exact provider account USERNAME confirmed by the provider for '+row.providerCode+' / member '+row.memberId+'.');
+    if(!username||!username.trim())return;
+    const exact=window.prompt('This only queues verified live balance settlement, not a manual wallet credit. Type the exact session ID '+row.id+' to attest provider termination.');
+    if(exact!==String(row.id)||brand!==Number(window.BO_BRAND?.activeId?.()))return;
+    kickEvidenceBusy=true;
+    try{
+      const res=await fetch(API_CONFIG.BASE_URL+'/admin/player-provider-session/verified-kick-terminal/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'X-Brand-Id':String(brand),'Content-Type':'application/json'},body:JSON.stringify({confirmation:'OLD_TOKEN_INVALID_NO_PENDING_WAGER',sessionId:exact,providerCode:row.providerCode,providerUsername:username.trim(),evidenceReference:evidence.trim()})});
+      const j=await res.json().catch(()=>({}));
+      if(!res.ok||j.status!=='success')throw Error(j.message||'Verification refused. Check provider account, config and fund audit.');
+      alert('Provider evidence recorded. No wallet credit performed. Verified live settlement is pending.');
+    }catch(e){alert(e.message||'Verification refused.');}finally{kickEvidenceBusy=false;load();}
+  }
   function rowHtml(x){
     return '<tr>'
       + '<td>' + esc(x.id) + '</td>'
@@ -302,7 +340,7 @@
       + '<td>' + esc(x.launchType || '-') + '</td>'
       + '<td class="ps-money">' + money(x.transferAmount) + '</td>'
       + '<td class="ps-money">' + money(x.transferBackAmount) + '</td>'
-      + '<td>' + statusPill(x.status) + '</td>'
+      + '<td>' + kickStatus(x) + '</td>'
       + '<td>' + esc(dt(x.startedAt || x.createdAt)) + '</td>'
       + '<td>' + esc(dt(x.endedAt)) + '</td>'
       + '</tr>';
@@ -313,6 +351,7 @@
     try{
       const data = await get(endpoint('PLAYER_PROVIDER_SESSION_LIST') + '?' + query());
       const rows = readList(data);
+      visibleSessionRows=new Map(rows.map(row=>[String(row.id),row]));
       totalPages = readTotalPages(data);
       totalElements = readTotal(data, rows);
       if (page > totalPages) page = totalPages;
@@ -342,6 +381,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     BO_AUTH.requireLogin();
+    $('sessionBody')?.addEventListener('click',e=>{const button=e.target.closest('[data-kick-terminal]');if(button){const row=visibleSessionRows.get(button.dataset.kickTerminal);if(row)attestKick(row);return;}const retry=e.target.closest('[data-kick-retry]');if(retry){const row=visibleSessionRows.get(retry.dataset.kickRetry);if(row)retryKickSettlement(row);}});
     BO_AUTH.renderProfile && BO_AUTH.renderProfile();
     BO_AUTH.renderSidebar && BO_AUTH.renderSidebar();
     let keywordTimer = 0;

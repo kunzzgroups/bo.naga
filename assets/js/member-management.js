@@ -464,13 +464,15 @@
     const body=document.getElementById('walletProviderBody'); if(!body) return;
     const memberId = memberIdOfSelected(); if(!memberId) return;
     body.innerHTML = '<tr><td colspan="7">Loading provider accounts...</td></tr>';
-    const json = await api(MEMBER_WALLET_API.providerAccounts + '?memberId=' + encodeURIComponent(memberId), {headers:{...BO_AUTH.authHeader()}});
-    const raw = json.data || [];
-    const rows = Array.isArray(raw) ? raw : (Array.isArray(raw.content) ? raw.content : []);
+    const json = await api(MEMBER_WALLET_API.providerAccounts + '?memberId=' + encodeURIComponent(memberId), {headers:{...BO_AUTH.authHeader()},cache:'no-store'});
+    if(String(memberIdOfSelected())!==String(memberId)) return;
+    const raw = json.data || {};
+    const rows = Array.isArray(raw.accounts) ? raw.accounts : Array.isArray(raw) ? raw : Array.isArray(raw.content) ? raw.content : null;
+    if(!rows) throw new Error('Invalid provider accounts response');
     if(!rows.length){ body.innerHTML = '<tr><td colspan="7">No provider account found.</td></tr>'; return; }
     body.innerHTML = rows.map(r=>`<tr>
       <td><b>${esc(first(r,['providerCode','provider','code'], '-'))}</b></td>
-      <td>${esc(first(r,['providerUsername','accountId','username','playerId'], '-'))}</td>
+      <td>${esc(first(r,['providerUsername','providerPlayerId','accountId','username','playerId'], '-'))}${r.providerPlayerId&&r.providerUsername&&String(r.providerPlayerId)!==String(r.providerUsername)?'<br><small>Player ID: '+esc(r.providerPlayerId)+'</small>':''}</td>
       <td>${money(first(r,['balance','providerBalance','walletBalance'],0))}</td>
       <td>${money(first(r,['totalBet'],0))}</td>
       <td>${money(first(r,['totalWin'],0))}</td>
@@ -1621,7 +1623,6 @@
     ['memberSearchStatus','memberSearchLock','memberFrom','memberTo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', applySearch); });
     const resetSearch=function(){
       ['memberSearchQ','memberSearchStatus','memberSearchLock','memberFrom','memberTo'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
-      const statusSel=document.getElementById('memberSearchStatus'); if(statusSel) statusSel.value='active'; /* owner: the list opens on Active, and Reset goes back to it */
       const rangeText=document.querySelector('.user-search-grid .bo-range-text');
       if(rangeText) rangeText.textContent='Select date range';
       document.querySelector('.user-search-grid .bo-range-field')?.classList.remove('bo-range-all-time');
@@ -1659,7 +1660,8 @@
       const j = await r.json().catch(()=>({}));
       if(r.status===404 || r.status===405) throw new Error(mmTr('This action is not available yet. The backend has not added it.'));
       if(!r.ok || j.status!=='success' || j.success===false) throw new Error(j.message || mmTr('Request failed'));
-      if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(j.message || mmTr(opts.done), {title:opts.title, type:'success'});
+      if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(j.message || mmTr(opts.done), {title:opts.title, type:j.data?.outcome==='LOCAL_KICK_REQUESTED'?'warning':'success'});
+      else alert(j.message || mmTr(opts.done));
       if(opts.reload) loadMembers();
     }catch(err){
       if(window.BO_DIALOG && BO_DIALOG.alert) BO_DIALOG.alert(err.message || 'Request failed', {title:opts.title, type:'error'});
@@ -1671,7 +1673,7 @@
     /* Row Reset (owner: "按这个reset，turnover … 的数据会重置"): waive this member's turnover right here through the Turnover Reset API (reason + confirm), instead of opening that page. */
     if(rt){ e.preventDefault(); e.stopPropagation(); if(canOpenTurnoverReset()) resetTurnover([String(rt.dataset.memberResetTurnover)]); return; }
     const kg=e.target.closest('[data-member-kick-game]');
-    if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Kick {member} out of the game they are playing?', done:'Game session closed.',reload:true}); }
+    if(kg){ e.preventDefault(); e.stopPropagation(); memberRowAction(kg.dataset.memberKickGame, '/admin/member/kick-game/', {title:'Kick Game', confirmText:'Kick Game', question:'Request game exit for {member}? If provider logout is unavailable, site access is revoked and wallet settlement waits for verified provider termination.', done:'Game session closed.',reload:true}); }
   });
 
   listen(document,'click',async e=>{
