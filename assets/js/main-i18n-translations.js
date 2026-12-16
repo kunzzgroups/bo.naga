@@ -7174,5 +7174,11 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Separate audio for Deposit, Withdrawal and Live Chat. Saved for this admin and merchant in this browser only.": "为充值、提现和在线客服分别设置提示音。只保存在此浏览器，按管理员和商户区分。",
   "Enter your current password, then set a new one with minimum 8 characters.": "输入当前密码，再设置至少 8 位的新密码。",
   "Custom audio library": "自定义音频库",
-  "MP3 / WAV · max 2 MB · 30 seconds": "MP3 / WAV · 最大 2 MB · 30 秒"
+  "MP3 / WAV · max 2 MB · 30 seconds": "MP3 / WAV · 最大 2 MB · 30 秒",
+  "General, Live Chat & Modules": "常规、在线客服与模块",
+  "Home Screen, Wallet & Marquee": "主屏幕、钱包与跑马灯",
+  "Member permissions & layout": "会员权限与版面",
+  "Telegram & Facebook Messenger": "Telegram 与 Facebook Messenger",
+  "Homepage Modules": "首页模块",
+  "Turn homepage sections on or off": "开启或关闭首页区块"
 });

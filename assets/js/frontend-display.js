@@ -1425,6 +1425,17 @@
 
   if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy||bankBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
   saveBtn.addEventListener('click',save);
+  // Two tabs (General, Live Chat & Modules | Home Screen, Wallet & Marquee). The strip and the grid are
+  // rebuilt on every SPA visit, so binding to them directly here does not stack.
+  const fdTabGrid=document.querySelector('.fd-grid[data-fd-tab]');
+  const fdTabBtns=Array.from(document.querySelectorAll('[data-fd-tab-btn]'));
+  fdTabBtns.forEach(btn=>btn.addEventListener('click',()=>{
+    const tab=btn.getAttribute('data-fd-tab-btn');
+    if(!fdTabGrid||fdTabGrid.getAttribute('data-fd-tab')===tab) return;
+    fdTabGrid.setAttribute('data-fd-tab',tab);
+    fdTabBtns.forEach(b=>{const on=b===btn;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',on?'true':'false');});
+    const board=document.querySelector('.fd-board');if(board) board.scrollTop=0;
+  }));
   setDisplayBusy(false);
   (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction()]);})().catch(error=>setMessage(error.message,'error'));
 })();

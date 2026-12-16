@@ -1,0 +1,78 @@
+/* Frontend Display - two tabs (owner picked option B from _frontend-display-options.html, with two tabs):
+   tab 1 = General, Live Chat, Homepage Modules, Live Feed; tab 2 = Add to Home Screen, Wallet Limits, Header Marquee.
+   The old Visibility panel was split into General / Live Chat / Homepage Modules; the page's own row rules for it
+   are shared with the two new panels through :is(). This sheet only owns the tab strip and each tab's grid,
+   borders and corners. Linked last in <head>. */
+html body.frontend-display-page .fd-tabs{display:flex;gap:4px;flex:0 0 auto;border-bottom:1px solid #EADCC8;margin:0 0 -4px}
+html body.frontend-display-page .fd-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;margin:0 0 -1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#78716C;font-size:13px;font-weight:700;cursor:pointer;box-shadow:none}
+html body.frontend-display-page .fd-tab i{font-size:14px}
+html body.frontend-display-page .fd-tab:hover{color:#18191C}
+html body.frontend-display-page .fd-tab.is-active{color:#18191C;border-bottom-color:#D97706}
+html body.frontend-display-page .fd-tab.is-active i{color:#D97706}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs{border-bottom-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tab{color:#A8A29E}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tab:hover,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active{color:#F5F5F4}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active{border-bottom-color:#F59E0B}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active i{color:#F59E0B}
+
+/* Only the active tab's panels. */
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > .fd-panel[data-fd-tab="2"],
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > .fd-panel[data-fd-tab="1"]{display:none!important}
+
+#fd-sec-chat{grid-area:chat}
+#fd-sec-modules{grid-area:modules}
+
+/* Reset every panel's frame lines and corners, then give each tab its own. */
+body.frontend-display-page .fd-grid > .fd-panel,
+body.frontend-display-page .fd-grid > .fd-panel > .fd-panel-head{border-radius:0}
+body.frontend-display-page .fd-grid > .fd-panel{border-right:0;border-bottom:1px solid #EADCC8}
+
+/* Tab 1: General | Live Chat / Modules | Live Feed */
+body.frontend-display-page .fd-grid[data-fd-tab="1"]{grid-template-rows:auto minmax(auto,1fr);grid-template-areas:"visibility chat" "modules live"}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-visibility,
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-modules{border-right:1px solid #EADCC8}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-modules,
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-live{border-bottom:0}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-visibility,
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-visibility > .fd-panel-head{border-top-left-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-chat,
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-chat > .fd-panel-head{border-top-right-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-modules{border-bottom-left-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-live{border-bottom-right-radius:11px}
+/* Brands without Telegram / Messenger: no Live Chat panel, General takes the whole first row. */
+body.frontend-display-page .fd-grid > #fd-sec-chat:has(#socialPluginSettings[style*="none"]){display:none!important}
+body.frontend-display-page .fd-grid[data-fd-tab="1"]:has(#socialPluginSettings[style*="none"]){grid-template-areas:"visibility visibility" "modules live"}
+body.frontend-display-page .fd-grid[data-fd-tab="1"]:has(#socialPluginSettings[style*="none"]) > #fd-sec-visibility{border-right:0}
+body.frontend-display-page .fd-grid[data-fd-tab="1"]:has(#socialPluginSettings[style*="none"]) > #fd-sec-visibility,
+body.frontend-display-page .fd-grid[data-fd-tab="1"]:has(#socialPluginSettings[style*="none"]) > #fd-sec-visibility > .fd-panel-head{border-top-right-radius:11px}
+
+/* Tab 2: Add to Home Screen | Wallet Limits / Header Marquee */
+body.frontend-display-page .fd-grid[data-fd-tab="2"]{grid-template-rows:auto minmax(auto,1fr);grid-template-areas:"install limits" "marquee marquee"}
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install{border-right:1px solid #EADCC8}
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee{border-bottom:0;border-bottom-left-radius:11px;border-bottom-right-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install,
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install > .fd-panel-head{border-top-left-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits,
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits > .fd-panel-head{border-top-right-radius:11px}
+
+html[data-bo-theme="dark"] body.frontend-display-page .fd-grid > .fd-panel{border-right-color:rgba(255,255,255,.12)}
+
+/* One column under 900px. */
+@media (max-width:900px){
+  body.frontend-display-page .fd-grid[data-fd-tab="1"]{grid-template-rows:none;grid-template-areas:"visibility" "chat" "modules" "live"}
+  body.frontend-display-page .fd-grid[data-fd-tab="1"]:has(#socialPluginSettings[style*="none"]){grid-template-areas:"visibility" "modules" "live"}
+  body.frontend-display-page .fd-grid[data-fd-tab="2"]{grid-template-rows:none;grid-template-areas:"install" "limits" "marquee"}
+  body.frontend-display-page .fd-grid > .fd-panel{border-right:0!important}
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-modules{border-bottom:1px solid #EADCC8;border-bottom-left-radius:0}
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-live{border-bottom-left-radius:11px}
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-visibility,
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-visibility > .fd-panel-head,
+  body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install,
+  body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install > .fd-panel-head{border-top-right-radius:11px}
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-chat,
+  body.frontend-display-page .fd-grid[data-fd-tab="1"] > #fd-sec-chat > .fd-panel-head,
+  body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits,
+  body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits > .fd-panel-head{border-top-right-radius:0}
+  body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install{border-bottom:1px solid #EADCC8}
+}

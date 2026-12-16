@@ -317,22 +317,22 @@
     }
 
     /* Visibility — switch rows, no per-toggle frames */
-    #fd-sec-visibility .fd-panel-body {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-panel-body {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 8px;
       align-content: start;
     }
 
-    #fd-sec-visibility #memberSelfEditPolicyStatus { grid-column: 1 / -1; padding: 2px 8px; }
-    #fd-sec-visibility #memberSelfEditPolicyStatus:empty { display: none; }
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #memberSelfEditPolicyStatus { grid-column: 1 / -1; padding: 2px 8px; }
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #memberSelfEditPolicyStatus:empty { display: none; }
 
     /* Rows whose control is a select, not a switch: one full-width row, copy left / control right.
    In a half-width cell the 160-280px control track crushed the copy column to 0px. */
-    #fd-sec-visibility #frontendDisplayBrandRow,
-    #fd-sec-visibility #bankRegistrationPolicyRow,
-    #fd-sec-visibility #mobileHeaderLogoPositionRow,
-    #fd-sec-visibility #boSidebarInteractionRow {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #frontendDisplayBrandRow,
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #bankRegistrationPolicyRow,
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #mobileHeaderLogoPositionRow,
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #boSidebarInteractionRow {
       grid-column: 1 / -1;
       grid-template-columns: minmax(0, 1fr) minmax(200px, 320px);
       align-items: center;
@@ -341,7 +341,7 @@
       background: transparent;
     }
 
-    #fd-sec-visibility .fd-social-plugin-settings {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-social-plugin-settings {
       grid-column: 1 / -1;
       grid-template-columns: 1fr;
       background: transparent;
@@ -349,7 +349,7 @@
 
     /* Social settings follow the same full-width row structure as Collapsed Sidebar.
    Keep one Telegram setting per row so the Visibility section remains aligned. */
-    #fd-sec-visibility .fd-social-field {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-social-field {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(200px, 320px);
       align-items: center;
@@ -360,14 +360,14 @@
       background: transparent;
     }
 
-    #fd-sec-visibility .fd-social-field .fd-control {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-social-field .fd-control {
       display: flex;
       justify-content: stretch;
       min-width: 0;
       margin: 0;
     }
 
-    #fd-sec-visibility .fd-social-field .form-control {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-social-field .form-control {
       width: 100%;
       min-width: 0;
     }
@@ -407,12 +407,12 @@
     .fd-telegram-guide a { color:#d97706; font-weight:700; }
 
     @media (max-width:700px) {
-      #fd-sec-visibility .fd-social-field {
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-social-field {
         grid-template-columns: 1fr;
       }
     }
 
-    #fd-sec-visibility .fd-switch-tile {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-switch-tile {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 12px;
@@ -424,7 +424,7 @@
       min-height: 0;
     }
 
-    #fd-sec-visibility .fd-switch-tile .fd-control {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-switch-tile .fd-control {
       justify-content: flex-end;
       background: transparent;
       border: 0;
@@ -432,7 +432,7 @@
       box-shadow: none;
     }
 
-    #fd-sec-visibility .fd-switch-tile .fd-switch {
+    :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-switch-tile .fd-switch {
       background: transparent;
       border: 0;
       box-shadow: none;
@@ -1599,7 +1599,7 @@
     }
 
     html[data-bo-theme="dark"] .display-setting-row,
-    html[data-bo-theme="dark"] #fd-sec-visibility #frontendDisplayBrandRow {
+    html[data-bo-theme="dark"] :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #frontendDisplayBrandRow {
       border-color: var(--fd-dark-line-soft);
     }
 
@@ -1752,7 +1752,7 @@
         --fd-pad-x: 12px;
       }
 
-      #fd-sec-visibility .fd-panel-body,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) .fd-panel-body,
       #fd-sec-limits .fd-panel-body {
         grid-template-columns: 1fr;
       }
@@ -1786,10 +1786,10 @@
       #fd-sec-limits .display-setting-row,
       #fd-sec-live #liveTransactionModeRow,
       #fd-sec-live #liveTransactionRefreshRow,
-      #fd-sec-visibility #frontendDisplayBrandRow,
-      #fd-sec-visibility #bankRegistrationPolicyRow,
-      #fd-sec-visibility #mobileHeaderLogoPositionRow,
-      #fd-sec-visibility #boSidebarInteractionRow {
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #frontendDisplayBrandRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #bankRegistrationPolicyRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #mobileHeaderLogoPositionRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #boSidebarInteractionRow {
         grid-template-columns: minmax(0, 1fr) minmax(140px, 220px);
         align-items: center;
       }
@@ -1851,10 +1851,10 @@
 
       .display-setting-row,
       #fd-sec-limits .display-setting-row,
-      #fd-sec-visibility #frontendDisplayBrandRow,
-      #fd-sec-visibility #bankRegistrationPolicyRow,
-      #fd-sec-visibility #mobileHeaderLogoPositionRow,
-      #fd-sec-visibility #boSidebarInteractionRow {
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #frontendDisplayBrandRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #bankRegistrationPolicyRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #mobileHeaderLogoPositionRow,
+      :is(#fd-sec-visibility, #fd-sec-chat, #fd-sec-modules) #boSidebarInteractionRow {
         grid-template-columns: 1fr;
         gap: 10px;
       }
@@ -1924,7 +1924,8 @@
   <link href="assets/css/bo-module-tabs.css?v=91a172d1" rel="stylesheet" />
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
   <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1" />
-<link href="assets/css/frontend-display-fit.css?v=997adfcf" rel="stylesheet"></head>
+<link href="assets/css/frontend-display-fit.css?v=4e295818" rel="stylesheet">
+<link href="assets/css/frontend-display-tabs.css?v=fbdf8671" rel="stylesheet"></head>
 
 <body class="report-body standardized-listing-page bo-charcoal bo-account-chip frontend-display-page">
   <div class="report-shell">
@@ -1941,12 +1942,16 @@
       <section class="report-content">
         <div class="fd-workspace">
           <div class="fd-board">
-            <div class="fd-grid">
-              <section class="fd-panel" id="fd-sec-visibility">
+            <div class="fd-tabs" role="tablist" aria-label="Frontend display sections">
+              <button type="button" class="fd-tab is-active" role="tab" data-bo-ui-skip="1" aria-selected="true" data-fd-tab-btn="1"><i class="bi bi-sliders" aria-hidden="true"></i><span>General, Live Chat &amp; Modules</span></button>
+              <button type="button" class="fd-tab" role="tab" data-bo-ui-skip="1" aria-selected="false" data-fd-tab-btn="2"><i class="bi bi-phone" aria-hidden="true"></i><span>Home Screen, Wallet &amp; Marquee</span></button>
+            </div>
+            <div class="fd-grid" data-fd-tab="1">
+              <section class="fd-panel" id="fd-sec-visibility" data-fd-tab="1">
                 <div class="fd-panel-head">
-                  <i class="bi bi-eye" aria-hidden="true"></i>
+                  <i class="bi bi-sliders" aria-hidden="true"></i>
                   <div>
-                    <h3>Visibility</h3><span>Homepage &amp; sidebar modules</span>
+                    <h3>General</h3><span>Member permissions &amp; layout</span>
                   </div>
                 </div>
                 <div class="fd-panel-body">
@@ -2013,6 +2018,17 @@
                       </select>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <section class="fd-panel" id="fd-sec-chat" data-fd-tab="1">
+                <div class="fd-panel-head">
+                  <i class="bi bi-chat-dots" aria-hidden="true"></i>
+                  <div>
+                    <h3>Live Chat</h3><span>Telegram &amp; Facebook Messenger</span>
+                  </div>
+                </div>
+                <div class="fd-panel-body">
                   <div id="socialPluginSettings" class="fd-social-plugin-settings" style="display:none">
                     <div class="fd-social-field">
                       <div class="display-setting-copy">
@@ -2062,6 +2078,17 @@
                       <div class="fd-control"><select id="messengerEnabled" class="display-setting-select"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <section class="fd-panel" id="fd-sec-modules" data-fd-tab="1">
+                <div class="fd-panel-head">
+                  <i class="bi bi-grid" aria-hidden="true"></i>
+                  <div>
+                    <h3>Homepage Modules</h3><span>Turn homepage sections on or off</span>
+                  </div>
+                </div>
+                <div class="fd-panel-body">
                   <div class="display-setting-row fd-switch-tile" id="leaderboardFeatureRow" style="visibility:hidden">
                     <div class="display-setting-copy">
                       <h2>Leaderboard</h2>
@@ -2171,7 +2198,7 @@
                 </div>
               </section>
 
-              <section class="fd-panel" id="fd-sec-live">
+              <section class="fd-panel" id="fd-sec-live" data-fd-tab="1">
                 <div class="fd-panel-head">
                   <i class="bi bi-broadcast" aria-hidden="true"></i>
                   <div>
@@ -2251,7 +2278,7 @@
                 </div>
               </section>
 
-              <section class="fd-panel" id="fd-sec-install">
+              <section class="fd-panel" id="fd-sec-install" data-fd-tab="2">
                 <div class="fd-panel-head">
                   <i class="bi bi-phone" aria-hidden="true"></i>
                   <div>
@@ -2292,7 +2319,7 @@
                 </div>
               </section>
 
-              <section class="fd-panel" id="fd-sec-limits">
+              <section class="fd-panel" id="fd-sec-limits" data-fd-tab="2">
                 <div class="fd-panel-head">
                   <i class="bi bi-cash-coin" aria-hidden="true"></i>
                   <div>
@@ -2327,7 +2354,7 @@
                 </div>
               </section>
 
-              <section class="fd-panel fd-panel-wide" id="fd-sec-marquee">
+              <section class="fd-panel fd-panel-wide" id="fd-sec-marquee" data-fd-tab="2">
                 <div class="fd-panel-head">
                   <i class="bi bi-type" aria-hidden="true"></i>
                   <div>
@@ -2507,7 +2534,7 @@
   <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
   <script src="assets/js/reports.js?v=26ae7299"></script>
   <script src="assets/js/auth.js?v=43be3df0"></script>
-  <script src="assets/js/frontend-display.js?v=20261216selfedit1"></script>
+  <script src="assets/js/frontend-display.js?v=3c4f8b06"></script>
 
   <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -2519,7 +2546,7 @@
   <script src="assets/js/operation-global-notification.js?v=1bea1bcb"></script>
   <script src="assets/js/bo-theme.js?v=87ef5578"></script>
   <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-  <script src="assets/js/main-i18n-translations.js?v=f2479f96"></script>
+  <script src="assets/js/main-i18n-translations.js?v=a191115a"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=5deeb8f1"></script>
   <script src="assets/js/bo-spa.js?v=4a23483e"></script>
