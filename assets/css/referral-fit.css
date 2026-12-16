@@ -29,3 +29,13 @@ html[data-bo-theme="dark"]:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-pag
   html:not(#bo-rf-1):not(#bo-rf-2) body:not(#bo-rf-3).referral-page .referral-panel-card{flex:0 0 auto!important;height:auto!important;max-height:none!important}
   html:not(#bo-rf-1):not(#bo-rf-2) body:not(#bo-rf-3).referral-page .referral-panel-card .ref-table-wrap{flex:0 0 auto!important;min-height:200px!important;max-height:min(420px,60vh)!important;overflow:auto!important}
 }
+
+/* Toolbar buttons. bo-ui-standard.js tags both as filter "search buttons", and that standard sizes a search button at exactly 120px -
+   "Reward Config" fits, "Transaction Rules / Preview" needs 159px and was cut to "nsaction Rules / Pr". Both size to their label
+   (120px minimum, so Reward Config is unchanged). */
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page .referral-filter-grid > :is(#refBetPreviewOpen,#refRewardConfigOpen){
+  flex:0 0 auto!important;width:auto!important;min-width:120px!important;max-width:none!important;
+  padding:0 14px!important;white-space:nowrap!important;overflow:visible!important}
+@media (max-width:768px){
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page .referral-filter-grid > :is(#refBetPreviewOpen,#refRewardConfigOpen){width:100%!important;flex:none!important}
+}
