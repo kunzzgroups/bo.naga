@@ -6,6 +6,8 @@
   'frontend-header':['All legacy pages','Shared top header (.top-header)'],
   'frontend-sidebar':['All legacy pages','Side menu (#mobileSideMenu)'],
   'frontend-announcements':['All legacy pages with the shared shell','Notification bell / announcement dialog'],
+  'home-check-in':['/index.html','Home center column above game categories; optional saved layout'],
+  'promotion-check-in':['/bonus.html','Promotion page above promotion list; optional saved layout'],
   'home-referral-panel':['/index.html','Home left referral card'],
   'home-before-referral':['/index.html','Home left column above referral / live transactions'],
   'home-before-social-media':['/index.html','Before social links in home referral card'],

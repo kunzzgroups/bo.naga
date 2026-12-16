@@ -64,6 +64,7 @@
               </div>
               <div class="layout-editor-actions">
                 <button class="clean-btn" id="reloadSectionBtn" type="button" disabled><i class="bi bi-arrow-clockwise"></i> Reload</button>
+                <button class="clean-btn" id="hideCheckInLayoutBtn" type="button" style="display:none" hidden disabled><i class="bi bi-eye-slash"></i> Hide Check-in</button>
                 <button class="clean-btn primary" id="saveSectionBtn" type="button" disabled><i class="bi bi-save"></i> Save Section</button>
               </div>
             </div>
@@ -85,6 +86,8 @@
                 <button class="layout-section-item" type="button" data-section="frontend-header">Frontend Header</button>
                 <button class="layout-section-item" type="button" data-section="frontend-sidebar">Frontend Sidebar</button>
                 <button class="layout-section-item" type="button" data-section="frontend-announcements">Member Announcements</button>
+                <button class="layout-section-item" type="button" data-section="home-check-in">Home: Check-in Activity</button>
+                <button class="layout-section-item" type="button" data-section="promotion-check-in">Promotion: Check-in Activity</button>
                 <button class="layout-section-item" type="button" data-section="home-referral-panel">Home: Referrer Panel</button>
                 <button class="layout-section-item" type="button" data-section="home-before-referral">Home: Before Referrer</button>
                 <button class="layout-section-item" type="button" data-section="home-before-social-media">Home: Before Social Media</button>
@@ -219,8 +222,8 @@
 <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
     <script src="assets/js/auth.js?v=43be3df0"></script>
     <script src="assets/js/reports.js?v=26ae7299"></script>
-    <script src="assets/js/layout-template-scope.js?v=c81efabe"></script>
-    <script src="assets/js/site-customize.js?v=9e82d124" data-bo-spa-rerun></script>
+    <script src="assets/js/layout-template-scope.js?v=20261216-checkin-layout"></script>
+    <script src="assets/js/site-customize.js?v=20261216-checkin-layout" data-bo-spa-rerun></script>
 
 <!-- Global live-chat listener: keeps the custom MP3 notification active throughout the BO. -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>

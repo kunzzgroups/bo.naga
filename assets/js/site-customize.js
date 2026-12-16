@@ -368,6 +368,7 @@ const API_CUSTOMIZE_MAIN_LAYOUT_URL =
 (function () {
     const saveBtn = document.getElementById('saveSectionBtn');
     const reloadBtn = document.getElementById('reloadSectionBtn');
+    const hideCheckInBtn = document.getElementById('hideCheckInLayoutBtn');
     const htmlEditor = document.getElementById('sectionHtmlEditor');
     const cssEditor = document.getElementById('sectionCssEditor');
     const jsEditor = document.getElementById('sectionJsEditor');
@@ -615,6 +616,29 @@ return exports;})();
     // These are the current Naga site-shell defaults. They are shown in the BO editor
     // when no custom section has been saved yet. CSS and JS intentionally stay empty,
     // so the frontend continues using assets/css/style.css and its existing shell logic.
+    const CHECKIN_TEMPLATE = `<section class="naga-check-in" data-nci-root hidden aria-label="Check-in activity">
+  <h2 data-nci="title">Check-in Activity</h2>
+  <p data-nci="description"></p><p data-nci="dates"></p>
+  <div class="nci-days" data-nci="days"></div>
+  <template data-nci-day-template>
+    <article class="nci-day"><strong data-nci-day="label"></strong><span data-nci-day="reward"></span><small data-nci-day="status"></small></article>
+  </template>
+  <p data-nci="progress" aria-live="polite"></p>
+  <p data-nci="status" role="status" aria-live="polite"></p>
+  <div class="nci-actions"><button type="button" data-nci="claim" hidden disabled>Check in</button><a data-nci="login" href="login.html" hidden>Log in</a><button type="button" data-nci="refresh">Refresh</button></div>
+</section>`;
+    const CHECKIN_CSS = `/* Check-in layout: editable independently for each placement. */
+.naga-check-in{box-sizing:border-box;padding:16px;margin:0 0 16px;border:1px solid rgba(170,190,215,.3);border-radius:12px;background:rgba(20,39,65,.94);color:#f3f6fb;line-height:1.45;overflow-wrap:anywhere}
+.naga-check-in h2{font-size:1.25rem;margin:0 0 8px;color:inherit}
+.naga-check-in p{margin:8px 0;font-size:.9rem;white-space:pre-wrap}
+.naga-check-in .nci-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:14px 0}
+.naga-check-in .nci-day{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(170,190,215,.28);border-radius:9px;background:rgba(255,255,255,.05);min-width:0}
+.naga-check-in .nci-day strong{font-size:.95rem}.naga-check-in .nci-day span,.naga-check-in .nci-day small{font-size:.82rem;color:inherit}
+.naga-check-in .nci-next{border-color:#e5bb62}.naga-check-in .nci-done{border-color:#71a88c;background:rgba(70,125,95,.18)}
+.naga-check-in .nci-actions{display:flex;gap:10px;flex-wrap:wrap}.naga-check-in .nci-actions button,.naga-check-in .nci-actions a{font:inherit;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:#e5bb62;color:#15243a;padding:9px 15px;text-decoration:none;cursor:pointer}.naga-check-in .nci-actions button:disabled{opacity:.5;cursor:default}.naga-check-in .nci-actions [data-nci="refresh"]{background:transparent;color:inherit}
+@media(max-width:480px){.naga-check-in{padding:12px}.naga-check-in .nci-days{grid-template-columns:repeat(2,minmax(0,1fr))}.naga-check-in .nci-day{padding:9px}}
+`;
+    const CHECKIN_KEYS = new Set(["home-check-in", "promotion-check-in"]);
     const DEFAULT_SECTION_HTML = {
         'frontend-announcements': `<div class="naga-announcement-head">
   <div><h2 id="naga-announcement-title">Announcements</h2><small>Latest updates &amp; notifications</small></div>
@@ -939,6 +963,12 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
 // });`;
             normalized.usingAnimationTemplate = true;
         }
+        if (CHECKIN_KEYS.has(sectionKey) && !normalized.html.trim()) {
+            normalized.html = CHECKIN_TEMPLATE;
+            if (!normalized.css.trim()) normalized.css = CHECKIN_CSS;
+            normalized.usingCheckinTemplate = true;
+            return normalized;
+        }
         if (DEFAULT_SECTION_HTML[sectionKey] && !normalized.html.trim()) {
             normalized.html = DEFAULT_SECTION_HTML[sectionKey];
             normalized.usingDefaultHtml = true;
@@ -963,6 +993,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     }
 
     function updateEditorMode() {
+        if (hideCheckInBtn) { const visible = CHECKIN_KEYS.has(activeSection); hideCheckInBtn.hidden = !visible; hideCheckInBtn.style.display = visible ? '' : 'none'; }
         const isCssStyling = activeSection === 'home' || activeSection === 't1-react-global';
         const isAnimationCustom = activeSection === 'animation-custom-effects';
         const isT31Settings = activeSection === 't31-react-settings';
@@ -1292,6 +1323,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     function refreshSectionSaveState() {
         refreshScopeControls();
         saveBtn.disabled = !scopeAllows(activeSection) || sectionLoading || sectionSaving || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId() || (activeSection === 't31-react-settings' && String(editorBrandId()) !== '28');
+        if(hideCheckInBtn)hideCheckInBtn.disabled=saveBtn.disabled||!CHECKIN_KEYS.has(activeSection);
     }
 
     // T31 visual editor: the JSON editor is the single draft source of truth.
@@ -1658,7 +1690,9 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             }
             setStatus(activeSection === 'animation-custom-effects'
                 ? (sectionData.usingAnimationTemplate ? 'Example template loaded. Rename the effect, edit it, then Save Section. After that select Custom CSS / JS in Animation Effect and enter the same effect name.' : 'Edit custom animation CSS and optional JS here. Save, then select Custom CSS / JS in Animation Effect and enter the matching effect name.')
-                : sectionData.usingDefaultHtml
+                : CHECKIN_KEYS.has(sectionKey)
+                    ? (sectionData.usingCheckinTemplate ? 'Optional Check-in template. Save to show here when a campaign is active. Hide Check-in clears this placement only. Keep data-nci hooks and the day template.' : 'Check-in layout loaded. Edit HTML/CSS/JS; keep data-nci hooks and the day template. Use Hide Check-in to clear this placement.')
+                    : sectionData.usingDefaultHtml
                     ? 'Current Naga default HTML loaded. CSS and JS are blank so style.css and existing frontend scripts remain in use until you add overrides.'
                     : sectionData.upgradedAuthImages
                         ? 'Existing text Login/Register buttons were converted to uploaded image HTML. Click Save Section to publish this updated layout.'
@@ -1690,6 +1724,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
             if (result.errors.length) { setStatus(result.errors.slice(0, 8).join('; '), 'error'); return; }
         }
         sectionSaving = true;
+        if (hideCheckInBtn) hideCheckInBtn.disabled = true;
         if(savingKey==='t31-react-settings'){t31SaveError='';t31UpdateSummary();}
         // Use multipart FormData for layout source instead of URL-encoded source code.
         // The section editor can contain HTML/CSS/JS characters that are commonly flagged by
@@ -1715,6 +1750,17 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
                 // earlier undo history intact and just record this as its own step.
                 htmlEditor.__boHistory?.recordDiscreteEdit();
                 cssEditor.__boHistory?.recordDiscreteEdit();
+            }
+        }
+
+        if (CHECKIN_KEYS.has(savingKey) && safeHtml.trim()) {
+            const doc = new DOMParser().parseFromString(safeHtml, 'text/html');
+            const roots = doc.querySelectorAll('[data-nci-root]');
+            const root = roots[0];
+            const hooks = ['title','description','dates','days','progress','status','claim','login','refresh'];
+            const day = root?.querySelector('template[data-nci-day-template]');
+            if (roots.length !== 1 || hooks.some(k => root.querySelectorAll('[data-nci="'+k+'"]').length !== 1) || !day || ['label','reward','status'].some(k => day.content.querySelectorAll('[data-nci-day="'+k+'"]').length !== 1) || day.content.children.length !== 1 || !root.querySelector('button[data-nci="claim"]') || !root.querySelector('button[data-nci="refresh"]') || !root.querySelector('a[data-nci="login"]')) {
+                sectionSaving = false; refreshSectionSaveState(); setStatus('Check-in HTML must retain one root, all data-nci controls and one complete day template. Clear HTML to disable the placement.', 'error'); return;
             }
         }
 
@@ -1802,6 +1848,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     });
     reloadBtn?.addEventListener('click', () => {if(allowSwitch())loadSection(activeSection);});
     saveBtn.addEventListener('click', saveSection);
+    hideCheckInBtn?.addEventListener('click',()=>{if(!CHECKIN_KEYS.has(activeSection)||hideCheckInBtn.disabled||sectionSaving||sectionLoading||!scopeAllows(activeSection))return;if(!window.confirm('Hide this check-in placement? Its saved HTML, CSS and JS will be cleared. Campaign and member records are retained.'))return;setEditors({html:'',css:'',js:''});void saveSection();});
     if(scopePanel){sectionBtns.forEach(b=>{b.hidden=true;b.style.setProperty('display','none','important');});saveBtn.disabled=true;reloadBtn.disabled=true;}
     updateHeader(document.querySelector('.layout-section-item.active'));
 

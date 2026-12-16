@@ -1530,10 +1530,9 @@
       const confirmed=window.BO_DIALOG?.confirm?await BO_DIALOG.confirm('Reset turnover and rollover for '+ids.length+' member(s) in brand #'+brandId+'?',{title:'Confirm Reset',confirmText:'Reset'}):window.confirm('Confirm turnover and rollover reset?');
       if(!confirmed)return;
       const j=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover',{method:'POST',headers:{'Content-Type':'application/json',...BO_AUTH.authHeader()},body:JSON.stringify({brandId,memberIds:ids,reason:reason.trim(),includeRollover:true})});
-      /* includeRollover asks the backend to clear rollover as well (owner: "rollover 也要清"; spec in RESET_ROLLOVER_API.md).
-         Until the backend supports it the field is ignored and the reply has no changedRolloverClaims - say so plainly. */
+      /* Confirm both counters; older API replies remain distinguishable. */
       const rolled=j.data?.changedRolloverClaims;
-      const message='Turnover requirements waived for '+Number(j.data?.changedClaims||0)+' claim(s). '+(rolled==null?'Rollover was not changed - the backend has not added rollover reset yet.':'Rollover cleared for '+Number(rolled||0)+' claim(s).');
+      const message='Turnover requirements waived for '+Number(j.data?.changedTurnoverClaims??j.data?.changedClaims??0)+' claim(s). '+(rolled==null?'Rollover was not changed - the backend has not added rollover reset yet.':'Rollover cleared for '+Number(rolled||0)+' claim(s).');
       if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(message,{title:'Reset'});else alert(message);
       bulkSelectedMemberIds.clear();memberTurnoverSelectMode=false;await loadMembers();
     }catch(e){if(window.BO_DIALOG?.alert)await BO_DIALOG.alert(e.message,{title:'Turnover Reset Failed',type:'error'});else alert(e.message);}
