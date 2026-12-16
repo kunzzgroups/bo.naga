@@ -330,3 +330,32 @@ html[data-bo-theme="dark"] body.user-management-page .um-tp-txt b.is-left.is-rol
   html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .table-wrap.um-can-hscroll.is-hdrag{cursor:grabbing;user-select:none}
   html:not(#bo-um-rw-a) body:not(#bo-um-rw-b):not(#bo-um-rw-c):not(#bo-um-rw-d):not(#bo-um-rw-e):not(#bo-um-rw-f):not(#bo-um-rw-g).user-management-page .user-main-table td[data-col="mobile"]{white-space:nowrap!important}
 }
+
+/* Line the actions up in columns (owner: every View under View, every Lock under Lock, ...): each button has a fixed
+   width per kind (Lock and Unlock share one) and the pill starts at the cell's left edge instead of being centred, so
+   a row with an extra Delete or Login As only grows to the right. Labelled pills from 1470px, icon-only below. */
+html body.user-management-page .user-main-table td[data-col="action"]{text-align:left!important}
+html body.user-management-page .user-main-table td[data-col="action"] > .um-act-seg{margin:0!important}
+html body.user-management-page .um-act-seg .um-act-btn{justify-content:center;box-sizing:border-box;flex:none}
+@media (min-width:1470px){
+  html body.user-management-page .um-act-seg .um-act-btn.is-view{width:68px!important;min-width:68px!important;max-width:68px!important}
+  html body.user-management-page .um-act-seg .um-act-btn:is(.is-lock,.is-unlock){width:82px!important;min-width:82px!important;max-width:82px!important}
+  html body.user-management-page .um-act-seg .um-act-btn.is-reset-to{width:74px!important;min-width:74px!important;max-width:74px!important}
+  html body.user-management-page .um-act-seg .um-act-btn.is-kick{width:66px!important;min-width:66px!important;max-width:66px!important}
+  html body.user-management-page .um-act-seg .um-act-btn.is-delete{width:80px!important;min-width:80px!important;max-width:80px!important}
+  html body.user-management-page .um-act-seg .um-act-btn.is-login-as{width:38px!important;min-width:38px!important;max-width:38px!important}
+  html body.user-management-page .user-main-table{--um-act-w:322px}
+  html body.user-management-page .user-main-table:has(.is-login-as){--um-act-w:360px}
+  html body.user-management-page .user-main-table:has(.um-act-btn.is-delete){--um-act-w:402px}
+  html body.user-management-page .user-main-table:has(.um-act-btn.is-delete):has(.is-login-as){--um-act-w:440px}
+}
+@media (max-width:1469px){
+  html body.user-management-page .um-act-seg .um-act-btn{width:38px!important;min-width:38px!important;max-width:38px!important;padding:0!important}
+}
+/* Icon-only (below 1470px): four 38px icons are 154px + 24px cell padding = 178px, more than the 164px column above;
+   five (with Delete or Login As) need 216px, six 254px. */
+@media (max-width:1469px){
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table :is(th,td)[data-col="action"]{width:180px!important;min-width:180px!important;max-width:180px!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table:is(:has(.um-act-btn.is-delete),:has(.is-login-as)) :is(th,td)[data-col="action"]{width:218px!important;min-width:218px!important;max-width:218px!important}
+  html:not(#bo-um-act-a):not(#bo-um-act-b) body:not(#bo-um-act-c):not(#bo-um-act-d):not(#bo-um-act-e).user-management-page .user-main-table:has(.um-act-btn.is-delete):has(.is-login-as) :is(th,td)[data-col="action"]{width:256px!important;min-width:256px!important;max-width:256px!important}
+}
