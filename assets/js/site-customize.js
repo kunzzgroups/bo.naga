@@ -639,6 +639,30 @@ return exports;})();
 @media(max-width:480px){.naga-check-in{padding:12px}.naga-check-in .nci-days{grid-template-columns:repeat(2,minmax(0,1fr))}.naga-check-in .nci-day{padding:9px}}
 `;
     const CHECKIN_KEYS = new Set(["home-check-in", "promotion-check-in"]);
+    const placementPanel=document.getElementById('checkInPlacementPanel');
+    const placementDesktop=document.getElementById('checkInDesktopPlacement');
+    const placementMobile=document.getElementById('checkInMobilePlacement');
+    function syncCheckInPlacement(html){
+        if(!placementPanel)return;
+        const show=activeSection==='home-check-in';placementPanel.hidden=!show;placementPanel.style.display=show?'':'none';
+        if(!show)return;
+        const T=document.createElement('template');T.innerHTML=html||'';const root=T.content.querySelector('[data-nci-root]');
+        for(const [select,attr] of [[placementDesktop,'data-nci-desktop'],[placementMobile,'data-nci-mobile']]){
+            const value=root?.getAttribute(attr)||'above-categories';
+            select.value=[...select.options].some(o=>o.value===value)?value:'above-categories';
+        }
+    }
+    function setCheckInPlacement(select,attr){
+        if(activeSection!=='home-check-in'||saveBtn.disabled||sectionSaving||sectionLoading)return;
+        const T=document.createElement('template');T.innerHTML=readHtml();
+        const roots=T.content.querySelectorAll('[data-nci-root]');
+        if(roots.length!==1){setStatus('Load the Check-in template before setting a position.','error');return;}
+        roots[0].setAttribute(attr,select.value);
+        if(cmEditors)cmEditors.setHtml(T.innerHTML);else{htmlEditor.value=T.innerHTML;updateAllLineNumbers();htmlEditor.__boHistory?.recordDiscreteEdit();}
+        setStatus('Display position changed. Save Section to publish.','');
+    }
+    placementDesktop?.addEventListener('change',()=>setCheckInPlacement(placementDesktop,'data-nci-desktop'));
+    placementMobile?.addEventListener('change',()=>setCheckInPlacement(placementMobile,'data-nci-mobile'));
     const DEFAULT_SECTION_HTML = {
         'frontend-announcements': `<div class="naga-announcement-head">
   <div><h2 id="naga-announcement-title">Announcements</h2><small>Latest updates &amp; notifications</small></div>
@@ -993,6 +1017,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
     }
 
     function updateEditorMode() {
+        if(placementPanel){const show=activeSection==='home-check-in';placementPanel.hidden=!show;placementPanel.style.display=show?'':'none';}
         if (hideCheckInBtn) { const visible = CHECKIN_KEYS.has(activeSection); hideCheckInBtn.hidden = !visible; hideCheckInBtn.style.display = visible ? '' : 'none'; }
         const isCssStyling = activeSection === 'home' || activeSection === 't1-react-global';
         const isAnimationCustom = activeSection === 'animation-custom-effects';
@@ -1239,6 +1264,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
 
     function setEditors(data) {
         const html = data?.html || '';
+        syncCheckInPlacement(html);
         const css = data?.css || '';
         const js = data?.js || '';
         if (cmEditors) {
@@ -1324,6 +1350,7 @@ dialog.naga-announcement-dialog::backdrop { background: #020817b8; }
         refreshScopeControls();
         saveBtn.disabled = !scopeAllows(activeSection) || sectionLoading || sectionSaving || (activeSection === 't31-react-settings' && mediaBusy) || loadedSectionKey !== activeSection || loadedBrandId !== editorBrandId() || (activeSection === 't31-react-settings' && String(editorBrandId()) !== '28');
         if(hideCheckInBtn)hideCheckInBtn.disabled=saveBtn.disabled||!CHECKIN_KEYS.has(activeSection);
+        if(placementDesktop){placementDesktop.disabled=saveBtn.disabled;placementMobile.disabled=saveBtn.disabled;}
     }
 
     // T31 visual editor: the JSON editor is the single draft source of truth.

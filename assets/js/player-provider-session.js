@@ -298,8 +298,8 @@
   function kickStatus(x){
     const pill=statusPill(x.status);
     if(x.kickRequested!==true||String(x.status).toUpperCase()==='CLOSED')return pill;
-    return pill+'<small class="d-block text-warning">'+(x.providerTerminationAttested===true?'Termination attested':'Kick pending')+'</small>'+
-      (canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested!==true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-terminal="'+esc(x.id)+'">Verify exit</button>':canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested===true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-retry="'+esc(x.id)+'">Retry settlement</button>':'');
+    return pill+'<small class="d-block text-warning">'+(x.providerTerminationAttested===true?'Provider exit verified; settlement pending':'Site exit requested; provider exit not yet confirmed')+'</small>'+
+      (canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested!==true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-terminal="'+esc(x.id)+'">Verify manual provider exit</button>':canAttestKick()&&x.status==='OPEN'&&x.providerTerminationAttested===true?'<button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-kick-retry="'+esc(x.id)+'">Retry settlement</button>':'');
   }
   async function retryKickSettlement(row){
     if(kickEvidenceBusy||!canAttestKick()||row.providerTerminationAttested!==true||row.status!=='OPEN')return;
@@ -328,7 +328,7 @@
       const res=await fetch(API_CONFIG.BASE_URL+'/admin/player-provider-session/verified-kick-terminal/'+encodeURIComponent(row.id),{method:'POST',headers:{...BO_AUTH.authHeader(),'X-Brand-Id':String(brand),'Content-Type':'application/json'},body:JSON.stringify({confirmation:'OLD_TOKEN_INVALID_NO_PENDING_WAGER',sessionId:exact,providerCode:row.providerCode,providerUsername:username.trim(),evidenceReference:evidence.trim()})});
       const j=await res.json().catch(()=>({}));
       if(!res.ok||j.status!=='success')throw Error(j.message||'Verification refused. Check provider account, config and fund audit.');
-      alert('Provider evidence recorded. No wallet credit performed. Verified live settlement is pending.');
+      alert('Provider exit evidence recorded. No wallet credit performed. Use Retry settlement if the session remains OPEN.');
     }catch(e){alert(e.message||'Verification refused.');}finally{kickEvidenceBusy=false;load();}
   }
   function rowHtml(x){
