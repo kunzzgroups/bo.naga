@@ -91,10 +91,17 @@ html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal 
    scrolls sideways inside the card). Below 1100px it goes back to one column. */
 @media (min-width:1100px){
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog{width:min(96vw,1320px)!important;max-width:1320px!important}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog-body{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog-body{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:stretch}
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-pair{grid-template-columns:minmax(0,1fr)}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview{position:sticky;top:0}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview{display:flex;flex-direction:column}
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields > .field:first-child{grid-column:1/-1}
-  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table-wrap{max-height:none!important;min-height:220px}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table-wrap{flex:1 1 auto;max-height:none!important;min-height:220px;overflow:auto!important;background:var(--tx-card)}
 }
+
+/* Right column, tidier: the preview card runs the full height of the rules column (both end on one line), the results area fills the
+   card, and the eleven headers keep their words ("DOWNLII", "TRANSA(" were cut in ~75px columns) - the table keeps 1080px and scrolls
+   sideways inside its frame. Header cells sit on one line. */
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table{min-width:1180px!important;width:1180px!important;table-layout:auto!important}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table th{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;position:sticky;top:0;z-index:1}
+html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table td{white-space:nowrap}
