@@ -22,7 +22,8 @@
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
 <link href="assets/css/bo-field-standard.css?v=6673ed98" rel="stylesheet">
 <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
-<link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/></head>
+<link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/>  <link rel="stylesheet" href="assets/css/account-settings.css?v=45df6f05">
+</head>
 <body class="report-body bo-charcoal bo-account-chip">
   <div class="report-shell">
     <aside class="report-sidebar" id="reportSidebar">
@@ -48,66 +49,70 @@
       <header class="report-topbar" data-bo-topbar data-bo-title="Account Settings" data-bo-icon="bi-person-circle"></header>
 <script src="assets/js/bo-topbar.js?v=18e6f149"></script>
       <section class="report-content">
-        <div class="admin-wide-section">
-          <div class="admin-form-card admin-wide-card admin-profile-card">
-            <div class="admin-card-head">
+        <div class="admin-wide-section acs-page">
+          <div class="acs-top">
+          <div class="admin-form-card admin-wide-card admin-profile-card acs-card">
+            <div class="admin-card-head acs-head">
+              <span class="acs-ic is-amb"><i class="bi bi-person-circle"></i></span>
               <div>
                 <h2>My Profile</h2>
                 <p>Update your own admin username and display name.</p>
               </div>
-              <div class="admin-card-icon"><i class="bi bi-person-circle"></i></div>
             </div>
             <form id="profileForm" class="admin-profile-form">
               <div class="admin-create-form-grid two">
                 <div class="admin-field">
-                  <label>Username</label>
+                  <label for="profileUsername">Username</label>
                   <input class="form-control" id="profileUsername" required>
                 </div>
                 <div class="admin-field">
-                  <label>Display Name</label>
+                  <label for="profileDisplayName">Display Name</label>
                   <input class="form-control" id="profileDisplayName">
                 </div>
               </div>
-              <div class="upload-status mb-3" id="profileStatus"></div>
-              <button class="clean-btn primary" type="submit"><i class="bi bi-save"></i> Save Profile</button>
+              <div class="acs-foot"><div class="upload-status" id="profileStatus"></div><button class="clean-btn primary" type="submit"><i class="bi bi-check2"></i> Save Profile</button></div>
             </form>
           </div>
 
-          <div class="admin-form-card admin-wide-card mt-3" id="boNotificationSoundSettings">
-            <div class="admin-card-head"><div><h2>Background Notification Sounds</h2><p>Choose separate audio for Deposit, Withdrawal and Live Chat. Saved for this admin and merchant in this browser only.</p></div><div class="admin-card-icon"><i class="bi bi-bell"></i></div></div>
-            <div class="admin-create-form-grid three" data-sound-fields></div>
-            <div class="admin-field mt-3"><label for="boSoundUpload">Custom audio library (MP3 / WAV, max 2 MB, 30 seconds)</label><input class="form-control" id="boSoundUpload" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav"><button class="clean-btn mt-2" type="button" data-sound-upload>Add sound</button></div>
-            <div class="mt-3" data-sound-library></div>
-            <div class="upload-status mb-3" data-sound-status role="status" aria-live="polite">Loading sound settings…</div>
-            <button class="clean-btn primary" type="button" data-sound-save><i class="bi bi-save"></i> Save Sounds</button>
-          </div>
-
-          <div class="admin-form-card admin-wide-card admin-password-card mt-3" id="password">
-            <div class="admin-card-head">
+          <div class="admin-form-card admin-wide-card admin-password-card acs-card" id="password">
+            <div class="admin-card-head acs-head">
+              <span class="acs-ic is-red"><i class="bi bi-key"></i></span>
               <div>
                 <h2>Change Password</h2>
-                <p>Enter your current password, then set a new password with minimum 8 characters.</p>
+                <p>Enter your current password, then set a new one with minimum 8 characters.</p>
               </div>
-              <div class="admin-card-icon"><i class="bi bi-key"></i></div>
             </div>
             <form id="changePasswordForm">
-              <div class="admin-create-form-grid three">
-                <div class="admin-field">
-                  <label>Current Password</label>
-                  <input class="form-control" id="currentPassword" type="password" required>
+              <div class="admin-create-form-grid acs-pw-grid">
+                <div class="admin-field acs-full">
+                  <label for="currentPassword">Current Password</label>
+                  <input class="form-control" id="currentPassword" type="password" autocomplete="current-password" required>
                 </div>
                 <div class="admin-field">
-                  <label>New Password</label>
-                  <input class="form-control" id="newPassword" type="password" minlength="8" required>
+                  <label for="newPassword">New Password</label>
+                  <input class="form-control" id="newPassword" type="password" minlength="8" autocomplete="new-password" required>
                 </div>
                 <div class="admin-field">
-                  <label>Confirm New Password</label>
-                  <input class="form-control" id="confirmPassword" type="password" minlength="8" required>
+                  <label for="confirmPassword">Confirm New Password</label>
+                  <input class="form-control" id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required>
                 </div>
               </div>
-              <div class="upload-status mb-3" id="changePasswordStatus"></div>
-              <button class="clean-btn primary" type="submit"><i class="bi bi-key"></i> Change Password</button>
+              <div class="acs-foot"><div class="upload-status" id="changePasswordStatus"></div><button class="clean-btn primary" type="submit"><i class="bi bi-key"></i> Change Password</button></div>
             </form>
+          </div>
+          </div>
+
+          <div class="admin-form-card admin-wide-card acs-card acs-sounds" id="boNotificationSoundSettings">
+            <div class="admin-card-head acs-head"><span class="acs-ic is-amb"><i class="bi bi-bell"></i></span><div><h2>Notification Sounds</h2><p>Separate audio for Deposit, Withdrawal and Live Chat. Saved for this admin and merchant in this browser only.</p></div></div>
+            <div class="acs-sound-list" data-sound-fields></div>
+            <div class="acs-library">
+              <span class="acs-ic is-amb acs-lib-ic"><i class="bi bi-music-note-beamed"></i></span>
+              <div class="acs-lib-copy"><label for="boSoundUpload">Custom audio library</label><small>MP3 / WAV · max 2 MB · 30 seconds</small></div>
+              <input class="form-control" id="boSoundUpload" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav">
+              <button class="clean-btn" type="button" data-sound-upload><i class="bi bi-upload"></i> Add sound</button>
+            </div>
+            <div class="acs-lib-list" data-sound-library></div>
+            <div class="acs-foot"><div class="upload-status" data-sound-status role="status" aria-live="polite">Loading sound settings…</div><button class="clean-btn primary" type="button" data-sound-save><i class="bi bi-check2"></i> Save Sounds</button></div>
           </div>
         </div>
       </section>

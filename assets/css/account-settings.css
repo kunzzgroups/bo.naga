@@ -1,0 +1,73 @@
+/* Account Settings (profile.html + main-profile.html) - option E from _account-settings-options.html:
+   My Profile and Change Password side by side, Notification Sounds below as a compact one-row-per-sound list.
+   Page sheet, linked last; every rule is scoped to .acs-page so no other admin-form page changes. */
+.acs-page{--acs-card:#FFFCF7;--acs-soft:#FFF8EB;--acs-line:#EADCC8;--acs-ink:#18191C;--acs-mute:#6B6257;--acs-amb:#D97706}
+html[data-bo-theme="dark"] .acs-page{--acs-card:#2A2C36;--acs-soft:#383A46;--acs-line:rgba(255,255,255,.12);--acs-ink:#F5F5F4;--acs-mute:#A8A29E;--acs-amb:#F59E0B}
+
+html body .acs-page:not(#acs-off){display:flex;flex-direction:column;gap:16px}
+html body .acs-page:not(#acs-off) .acs-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+html body .acs-page:not(#acs-off) .acs-card{margin:0!important;padding:20px 22px!important;border-radius:14px!important;display:flex;flex-direction:column}
+html body .acs-page:not(#acs-off) .acs-card>form{display:flex;flex-direction:column;flex:1}
+
+/* Head: small icon tile + 15px title, replacing the 36px orange headline and the dark 52px badge. */
+html body .acs-page:not(#acs-off) .acs-head{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;margin:0 0 16px!important;padding:0!important;border:0!important}
+html body .acs-page:not(#acs-off) .acs-head h2{font-size:15px!important;line-height:1.3!important;font-weight:800!important;color:var(--acs-ink)!important;margin:0!important;letter-spacing:0!important}
+html body .acs-page:not(#acs-off) .acs-head p{font-size:12.5px!important;font-weight:500!important;color:var(--acs-mute)!important;margin:2px 0 0!important;max-width:none!important}
+html body .acs-page:not(#acs-off) .acs-ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:17px}
+.acs-page .acs-ic.is-amb{background:rgba(245,158,11,.15);color:#D97706}
+.acs-page .acs-ic.is-red{background:rgba(220,38,38,.12);color:#DC2626}
+html[data-bo-theme="dark"] .acs-page .acs-ic.is-amb{color:#FBBF24}
+html[data-bo-theme="dark"] .acs-page .acs-ic.is-red{color:#FCA5A5}
+
+/* Fields */
+html body .acs-page:not(#acs-off) .admin-create-form-grid{gap:12px 14px!important;margin:0!important}
+html body .acs-page:not(#acs-off) .acs-pw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .acs-page:not(#acs-off) .acs-pw-grid .acs-full{grid-column:1/-1}
+html body .acs-page:not(#acs-off) .admin-field label{font-size:12px!important;font-weight:700!important;color:var(--acs-ink)!important;margin:0 0 6px!important;text-transform:none!important;letter-spacing:0!important}
+
+/* Footer: status on the left, the save button on the right, at the bottom of every card. */
+html body .acs-page:not(#acs-off) .acs-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:auto;padding-top:14px}
+html body .acs-page:not(#acs-off) .acs-card .acs-foot{border-top:1px solid var(--acs-line);margin-top:16px}
+html body .acs-page:not(#acs-off) .acs-card>form>.acs-foot{margin-top:auto}
+html body .acs-page:not(#acs-off) .acs-card>form>.admin-create-form-grid{margin-bottom:16px!important}
+html body .acs-page:not(#acs-off) .acs-foot .upload-status{margin:0 auto 0 0!important;font-size:12px;color:var(--acs-mute)}
+html body .acs-page:not(#acs-off) .acs-foot .upload-status:empty{display:none}
+html body .acs-page:not(#acs-off) .acs-foot .clean-btn{flex:none;margin:0!important}
+
+/* Sounds: one row per notification - name with a coloured icon, the select, a Preview button.
+   notification-sounds.js builds each row as .admin-field > label + select + button[data-preview]. */
+html body .acs-page:not(#acs-off) .acs-sound-list{border:1px solid var(--acs-line);border-radius:12px;overflow:hidden}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:14px;align-items:center;margin:0!important;padding:10px 14px;border-top:1px solid var(--acs-line);background:var(--acs-card)}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field:first-child{border-top:0}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label{display:flex!important;align-items:center;gap:10px;margin:0!important;font-size:13px!important;font-weight:800!important}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label::before{font-family:"bootstrap-icons"!important;font-weight:400;width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:15px;content:"\f1bc";background:rgba(22,163,74,.13);color:#16A34A}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label[for="bo-sound-withdraw"]::before{content:"\f1c6";background:rgba(220,38,38,.12);color:#DC2626}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label[for="bo-sound-livechat"]::before{content:"\f24a";background:rgba(37,99,235,.12);color:#2563EB}
+html[data-bo-theme="dark"] body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label::before{color:#4ADE80}
+html[data-bo-theme="dark"] body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label[for="bo-sound-withdraw"]::before{color:#FCA5A5}
+html[data-bo-theme="dark"] body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label[for="bo-sound-livechat"]::before{color:#93C5FD}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>select{margin:0!important;min-width:0}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>button[data-preview]{margin:0!important;width:auto!important;min-width:0!important;height:36px!important;padding:0 14px!important;display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap}
+html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>button[data-preview]::before{font-family:"bootstrap-icons"!important;content:"\f4f4";font-size:15px;line-height:1}
+
+/* Custom audio library: one dashed strip - icon, copy, file input, Add sound. */
+html body .acs-page:not(#acs-off) .acs-library{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:14px;padding:12px 14px;border:1.5px dashed var(--acs-line);border-radius:12px;background:var(--acs-soft)}
+html body .acs-page:not(#acs-off) .acs-lib-copy label{display:block;margin:0!important;font-size:13px!important;font-weight:800!important;color:var(--acs-ink)!important}
+html body .acs-page:not(#acs-off) .acs-lib-copy small{display:block;font-size:12px;color:var(--acs-mute);white-space:nowrap}
+html body .acs-page:not(#acs-off) .acs-library input[type=file]{margin:0!important;min-width:0;height:36px!important;min-height:36px!important;padding:0 10px 0 0!important;font-size:13px!important;line-height:34px!important;color:var(--acs-mute)!important;background:var(--acs-card)!important;border-radius:8px!important;overflow:hidden}
+html body .acs-page:not(#acs-off) .acs-library input[type=file]::file-selector-button{height:34px;margin:0 10px 0 0;padding:0 12px;border:0;border-right:1px solid var(--acs-line);background:var(--acs-soft);color:var(--acs-ink);font:inherit;font-weight:700}
+html body .acs-page:not(#acs-off) .acs-library [data-sound-upload]{margin:0!important;width:auto!important;white-space:nowrap;display:inline-flex!important;align-items:center;gap:6px}
+html body .acs-page:not(#acs-off) .acs-lib-list:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+html body .acs-page:not(#acs-off) .acs-lib-list>div{margin:0!important;padding:4px 4px 4px 12px;border:1px solid var(--acs-line);border-radius:999px;background:var(--acs-soft);font-size:12px;font-weight:700;color:var(--acs-ink)}
+html body .acs-page:not(#acs-off) .acs-lib-list>div>button{height:26px!important;min-height:0!important;padding:0 10px!important;border-radius:999px!important;font-size:11.5px!important;width:auto!important;min-width:0!important}
+
+@media (max-width:1100px){
+  html body .acs-page:not(#acs-off) .acs-top{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field{grid-template-columns:minmax(0,1fr) auto}
+  html body .acs-page:not(#acs-off) .acs-sound-list>.admin-field>label{grid-column:1/-1}
+  html body .acs-page:not(#acs-off) .acs-library{grid-template-columns:auto minmax(0,1fr)}
+  html body .acs-page:not(#acs-off) .acs-library input[type=file],html body .acs-page:not(#acs-off) .acs-library [data-sound-upload]{grid-column:1/-1}
+  html body .acs-page:not(#acs-off) .acs-pw-grid,html body .acs-page:not(#acs-off) .admin-create-form-grid.two{grid-template-columns:minmax(0,1fr)!important}
+}
