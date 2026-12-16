@@ -85,3 +85,16 @@ html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal 
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-pair,.ref-tx-preview-fields){grid-template-columns:minmax(0,1fr)!important}
   html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal :is(.ref-tx-savebar,.ref-tx-runbar){flex-direction:column;align-items:stretch}
 }
+
+/* Two columns (owner: rules on the left, Transaction Preview on the right). The dialog widens to 1320px; left = master switch, Deposit,
+   Valid Bet stacked + Save; right = the preview card (referrer on its own line, date | source, note, Calculate, results table that
+   scrolls sideways inside the card). Below 1100px it goes back to one column. */
+@media (min-width:1100px){
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog{width:min(96vw,1320px)!important;max-width:1320px!important}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-reward-dialog-body{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-pair{grid-template-columns:minmax(0,1fr)}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview{position:sticky;top:0}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview-fields > .field:first-child{grid-column:1/-1}
+  html:not(#bo-ref-off) body:not(#bo-ref-off-2).referral-page #refBetPreviewModal .ref-tx-preview .ref-table-wrap{max-height:none!important;min-height:220px}
+}
