@@ -327,6 +327,7 @@
     /* Rows whose control is a select, not a switch: one full-width row, copy left / control right.
    In a half-width cell the 160-280px control track crushed the copy column to 0px. */
     #fd-sec-visibility #frontendDisplayBrandRow,
+    #fd-sec-visibility #bankRegistrationPolicyRow,
     #fd-sec-visibility #mobileHeaderLogoPositionRow,
     #fd-sec-visibility #boSidebarInteractionRow {
       grid-column: 1 / -1;
@@ -1783,6 +1784,7 @@
       #fd-sec-live #liveTransactionModeRow,
       #fd-sec-live #liveTransactionRefreshRow,
       #fd-sec-visibility #frontendDisplayBrandRow,
+      #fd-sec-visibility #bankRegistrationPolicyRow,
       #fd-sec-visibility #mobileHeaderLogoPositionRow,
       #fd-sec-visibility #boSidebarInteractionRow {
         grid-template-columns: minmax(0, 1fr) minmax(140px, 220px);
@@ -1847,6 +1849,7 @@
       .display-setting-row,
       #fd-sec-limits .display-setting-row,
       #fd-sec-visibility #frontendDisplayBrandRow,
+      #fd-sec-visibility #bankRegistrationPolicyRow,
       #fd-sec-visibility #mobileHeaderLogoPositionRow,
       #fd-sec-visibility #boSidebarInteractionRow {
         grid-template-columns: 1fr;
@@ -1918,7 +1921,7 @@
   <link href="assets/css/bo-module-tabs.css?v=91a172d1" rel="stylesheet" />
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
   <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1" />
-<link href="assets/css/frontend-display-fit.css?v=b4cf417d" rel="stylesheet"></head>
+<link href="assets/css/frontend-display-fit.css?v=d8f5bb21" rel="stylesheet"></head>
 
 <body class="report-body standardized-listing-page bo-charcoal bo-account-chip frontend-display-page">
   <div class="report-shell">
@@ -1956,7 +1959,7 @@
                   </div>
                   <div class="display-setting-row" id="bankRegistrationPolicyRow">
                     <div class="display-setting-copy"><h2>Bank Registration Required</h2><p>Only enable after every registration client for this brand supports two-step registration. Save this policy separately.</p><small id="bankRegistrationPolicyStatus" role="status"></small></div>
-                    <div class="fd-control d-flex gap-2 flex-wrap"><select id="bankRegistrationRequired" class="display-setting-select" aria-label="Require bank details before registration completes" disabled><option value="0">Disabled</option><option value="1">Enabled</option></select><button type="button" class="clean-btn primary" id="saveBankRegistrationPolicy" disabled>Save</button></div>
+                    <div class="fd-control fd-control-with-save"><select id="bankRegistrationRequired" class="display-setting-select" aria-label="Require bank details before registration completes" disabled><option value="0">Disabled</option><option value="1">Enabled</option></select><button type="button" class="clean-btn primary" id="saveBankRegistrationPolicy" disabled>Save</button></div>
                   </div>
                   <div class="display-setting-row" id="mobileHeaderLogoPositionRow">
                     <div class="display-setting-copy">
