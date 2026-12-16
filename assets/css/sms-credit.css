@@ -67,3 +67,12 @@ html[data-bo-theme="dark"] .smc-page .smc-pill.is-no{color:#FCA5A5}
   html body .smc-page:not(#smc-off) .smc-stats{grid-template-columns:minmax(0,1fr)}
   html body .smc-page:not(#smc-off) .smc-form{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Fill the screen like the other table pages (owner: the records card should reach the bottom): the main column is
+   at least the viewport tall, the page takes the rest of it with a 16px bottom gap, and the records card stretches.
+   Same chain as member-announcements.css. */
+.report-main:has(> .report-content.smc-page){display:flex!important;flex-direction:column!important;min-height:100vh}
+.report-main > .report-content.smc-page{flex:1 1 auto!important;min-height:0;padding-bottom:16px!important}
+html body .smc-page:not(#smc-off) > .smc-records{flex:1 1 auto;display:flex;flex-direction:column;min-height:260px}
+html body .smc-page:not(#smc-off) > .smc-records > .smc-pane:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+html body .smc-page:not(#smc-off) > .smc-records > .smc-pane > .mad-table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
