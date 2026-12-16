@@ -1436,6 +1436,8 @@
     fdTabBtns.forEach(b=>{const on=b===btn;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',on?'true':'false');});
     const board=document.querySelector('.fd-board');if(board) board.scrollTop=0;
   }));
+  const fdTabTrack=document.querySelector('.fd-tabs.bo-seg');
+  if(fdTabTrack&&window.BO_SEG_BOUNCE) window.BO_SEG_BOUNCE.mount(fdTabTrack,{button:':scope > .fd-tab',anim:'bounce'});
   setDisplayBusy(false);
   (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction()]);})().catch(error=>setMessage(error.message,'error'));
 })();

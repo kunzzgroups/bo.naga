@@ -3,18 +3,24 @@
    The old Visibility panel was split into General / Live Chat / Homepage Modules; the page's own row rules for it
    are shared with the two new panels through :is(). This sheet only owns the tab strip and each tab's grid,
    borders and corners. Linked last in <head>. */
-html body.frontend-display-page .fd-tabs{display:flex;gap:4px;flex:0 0 auto;border-bottom:1px solid #EADCC8;margin:0 0 -4px}
-html body.frontend-display-page .fd-tab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;margin:0 0 -1px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#78716C;font-size:13px;font-weight:700;cursor:pointer;box-shadow:none}
-html body.frontend-display-page .fd-tab i{font-size:14px}
-html body.frontend-display-page .fd-tab:hover{color:#18191C}
-html body.frontend-display-page .fd-tab.is-active{color:#18191C;border-bottom-color:#D97706}
-html body.frontend-display-page .fd-tab.is-active i{color:#D97706}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs{border-bottom-color:rgba(255,255,255,.12)}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tab{color:#A8A29E}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tab:hover,
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active{color:#F5F5F4}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active{border-bottom-color:#F59E0B}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-tab.is-active i{color:#F59E0B}
+/* Tab strip = the Deposit / Withdraw / All capsule of Deposit Approval (owner asked for that look):
+   36px pills, a dot before the label, and the shared bo-seg-bounce thumb sliding under the active one. */
+html body.frontend-display-page .fd-tabs.bo-seg{display:flex;align-self:flex-start;gap:6px;flex:0 0 auto;padding:0;margin:0;border:0;background:transparent;overflow:visible}
+html body.frontend-display-page .fd-tabs .fd-tab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;margin:0;border:1px solid transparent;border-radius:999px;background:transparent!important;box-shadow:none!important;color:#71717A;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap}
+html body.frontend-display-page .fd-tabs .fd-tab::before{content:"";width:6px;height:6px;border-radius:50%;background:#C4C0D0;flex:none}
+html body.frontend-display-page .fd-tabs .fd-tab:hover{color:#18191C}
+html body.frontend-display-page .fd-tabs .fd-tab.is-active{color:#18191C}
+html body.frontend-display-page .fd-tabs .fd-tab.is-active::before{background:#059669}
+html body.frontend-display-page .fd-tabs.bo-seg > .bo-seg-thumb{top:0;height:100%;border:1px solid #EADCC8;border-radius:999px;background:linear-gradient(180deg,#FFF8EB 0%,#F3E8D6 100%);box-shadow:0 1px 2px rgba(24,25,28,.06),0 2px 6px rgba(24,25,28,.05)}
+/* Before the thumb is mounted (first paint) the active pill carries the same capsule itself. */
+html body.frontend-display-page .fd-tabs:not(:has(> .bo-seg-thumb)) .fd-tab.is-active{border-color:#EADCC8;background:linear-gradient(180deg,#FFF8EB 0%,#F3E8D6 100%)!important}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs .fd-tab{color:#A1A1AA}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs .fd-tab:hover,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs .fd-tab.is-active{color:#F4F4F5}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs .fd-tab::before{background:#7C778A}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs .fd-tab.is-active::before{background:#34D399}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs.bo-seg > .bo-seg-thumb{border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,#383A46 0%,#2A2C36 100%);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs:not(:has(> .bo-seg-thumb)) .fd-tab.is-active{border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,#383A46 0%,#2A2C36 100%)!important}
 
 /* Only the active tab's panels. */
 body.frontend-display-page .fd-grid[data-fd-tab="1"] > .fd-panel[data-fd-tab="2"],
