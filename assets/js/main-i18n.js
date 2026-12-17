@@ -227,7 +227,20 @@
     [/^Merchant discovery check unavailable: (.+)$/, '商户来源检测不可用：$1'],
     [/^Request failed: (\d+)$/, '请求失败：$1'],
     [/^View (.+) transactions$/, '查看 $1 交易'],
-    [/^View (.+) detail$/, '查看 $1 明细']
+    [/^View (.+) detail$/, '查看 $1 明细'],
+    /* Check-in Activity (check-in-activity.js): day headers, cell labels, points, summary line. */
+    [/^Day (\d+)$/, '第 $1 天'],
+    [/^Day (\d+) minimum deposit$/, '第 $1 天最低充值'],
+    [/^Day (\d+) reward$/, '第 $1 天奖励'],
+    [/^(-?[\d,]+(?:\.\d+)?) Points?$/, '$1 积分'],
+    [/^Campaign #(\d+)$/, '活动 #$1'],
+    [/^· (\d+) days · (.+)$/, function(m,d){ return '· '+m[1]+' 天 · '+(known(d,m[2])||m[2]); }],
+    [/^Current merchant #(\S+) · Accounting currency: (.+)$/, '当前商户 #$1 · 记账币种：$2'],
+    [/^Original deposit evidence for record #(\d+)$/, '记录 #$1 的原始充值凭证'],
+    [/^Remove the last (\d+) day settings\?$/, '删除最后 $1 天的设定？'],
+    [/^Enter valid ([A-Z]{2,5}) amounts; each minimum deposit must be greater than zero\.$/, '请输入有效的 $1 金额；每天的最低充值必须大于零。'],
+    [/^Confirm you independently reconciled every original deposit with the bank\/payment provider and verified there is no refund or chargeback\. Approve ([A-Z]{2,5}) (\S+) to member #(\d+)\?$/, '请确认已逐笔与银行/支付商核对原始充值，且没有退款或拒付。批准向会员 #$3 发放 $1 $2？'],
+    [/^(Approval|Rejection) reason \(required\):$/, function(m){ return (m[1]==='Approval'?'批准':'拒绝')+'原因（必填）：'; }]
   ];
   var TIER_CN={bronze:'青铜',silver:'白银',gold:'黄金',platinum:'铂金',diamond:'钻石',normal:'普通',vip:'VIP'};
   var ZONE_CN={'Asia/Kuala_Lumpur':'吉隆坡','Asia/Singapore':'新加坡','Asia/Manila':'马尼拉','Asia/Hong_Kong':'香港','Asia/Bangkok':'曼谷','Asia/Jakarta':'雅加达','Asia/Shanghai':'北京','UTC':'UTC'};
