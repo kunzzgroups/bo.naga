@@ -5040,6 +5040,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Send WBET setbetlimit API for one member/provider account.": "为单个会员/供应商账号发送 WBET setbetlimit API。",
   "sends a JSON number;": "发送 JSON 数字；",
   "SEO & Meta": "SEO 与元信息",
+  "Search & social preview for this brand": "此品牌的搜索与社交预览",
   "SEO save failed": "SEO 保存失败",
   "Sep": "9月",
   "Separate Image API URL": "独立图片 API URL",

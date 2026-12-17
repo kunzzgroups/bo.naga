@@ -250,38 +250,41 @@
     finally{bankBusy=false;syncBankPolicyControls();}
   }
 
-  const seoDialog=document.getElementById('brandSeoDialog');
-  const seoSave=document.getElementById('saveBrandSeo');
+  // SEO & Meta: a card under Header Marquee (was a dialog behind a footer button). It loads with the page and
+  // is saved by Save Setting; the request and payload are the same as the old dialog's.
   const seoMessage=document.getElementById('brandSeoMessage');
   const seoField=id=>document.getElementById(id);
   const seoEndpoint=String(API_CONFIG.BASE_URL||'').replace(/\/$/,'')+'/admin/frontend-display/seo';
-  let seoBrandId=null, seoLoading=false, seoSequence=0;
-  seoField('closeBrandSeo')?.addEventListener('click',()=>seoDialog.close());
-  seoField('openBrandSeo')?.addEventListener('click',async()=>{
-    if(seoLoading)return;
-    const seq=++seoSequence;seoLoading=true;seoBrandId=null;seoSave.disabled=true;
-    seoMessage.textContent='Loading...';seoDialog.showModal();
+  const SEO_IDS=['brandSeoSiteTitle','brandSeoDescription','brandSeoKeywords','brandSeoImage'];
+  let seoBrandId=null, seoSequence=0, seoLoaded=null;
+  function seoSetMessage(text,type){if(!seoMessage)return;seoMessage.textContent=text||'';seoMessage.dataset.type=type||'';}
+  function seoValues(){return {title:seoField('brandSeoSiteTitle')?.value||'',description:seoField('brandSeoDescription')?.value||'',keywords:seoField('brandSeoKeywords')?.value||'',ogImage:seoField('brandSeoImage')?.value||'',indexable:seoField('brandSeoIndexable')?.value==='1'};}
+  function seoDisable(off){SEO_IDS.concat('brandSeoIndexable').forEach(id=>{const el=seoField(id);if(el)el.disabled=off;});const sw=document.querySelector('[data-fd-switch="brandSeoIndexable"]');if(sw)sw.disabled=off;}
+  async function loadSeo(){
+    if(!seoField('brandSeoSiteTitle'))return;
+    const seq=++seoSequence;seoBrandId=null;seoLoaded=null;seoDisable(true);seoSetMessage('Loading...');
+    const target=seoField('brandSeoTarget');if(target)target.textContent='';
     try{
       const requested=selectedTargetBrandId;
       const r=await fetch(seoEndpoint,{headers:headers(false),cache:'no-store'});const j=await r.json();
-      if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==requested||requested!==selectedTargetBrandId)throw new Error(j.message||'Brand target mismatch');
       if(seq!==seoSequence)return;
-      const d=j.data;seoBrandId=requested;seoField('brandSeoTarget').textContent=d.domain+' (#'+requested+')';
+      if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==requested||requested!==selectedTargetBrandId)throw new Error(j.message||'Brand target mismatch');
+      const d=j.data;seoBrandId=requested;if(target)target.textContent=' · '+(d.domain||'')+' (#'+requested+')';
       seoField('brandSeoSiteTitle').value=d.title||'';seoField('brandSeoDescription').value=d.description||'';
       seoField('brandSeoKeywords').value=d.keywords||'';seoField('brandSeoImage').value=d.ogImage||'';
-      seoField('brandSeoIndexable').checked=d.indexable===true;seoMessage.textContent='';seoSave.disabled=false;
-    }catch(e){seoMessage.textContent=e.message;}finally{seoLoading=false;}
-  });
-  seoSave?.addEventListener('click',async()=>{
-    if(seoLoading||seoBrandId!==selectedTargetBrandId||!seoBrandId)return;
-    seoLoading=true;seoSave.disabled=true;seoMessage.textContent='Saving...';
-    try{
-      const payload={brandId:seoBrandId,title:seoField('brandSeoSiteTitle').value,description:seoField('brandSeoDescription').value,keywords:seoField('brandSeoKeywords').value,ogImage:seoField('brandSeoImage').value,indexable:seoField('brandSeoIndexable').checked};
-      const r=await fetch(seoEndpoint,{method:'POST',headers:headers(true),body:JSON.stringify(payload)});const j=await r.json();
-      if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==seoBrandId)throw new Error(j.message||'SEO save failed');
-      seoMessage.textContent='Saved for this brand. Publish its static homepage for crawler-visible metadata.';
-    }catch(e){seoMessage.textContent=e.message;}finally{seoLoading=false;seoSave.disabled=seoBrandId!==selectedTargetBrandId;}
-  });
+      const idx=seoField('brandSeoIndexable');if(idx){idx.value=d.indexable===true?'1':'0';idx.dispatchEvent(new Event('change',{bubbles:true}));}
+      seoLoaded=JSON.stringify(seoValues());seoSetMessage('');seoDisable(false);
+    }catch(e){if(seq===seoSequence)seoSetMessage(e.message,'error');}
+  }
+  async function saveSeo(requestedBrand){
+    if(!seoBrandId||seoLoaded===null||seoBrandId!==requestedBrand)return false;
+    const now=JSON.stringify(seoValues());if(now===seoLoaded)return false;
+    const payload=Object.assign({brandId:seoBrandId},seoValues());
+    const r=await fetch(seoEndpoint,{method:'POST',headers:headers(true),body:JSON.stringify(payload)});const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.status!=='success'||Number(j.data?.brandId)!==seoBrandId)throw new Error(j.message||'SEO save failed');
+    seoLoaded=now;seoSetMessage('Saved for this brand. Publish its static homepage for crawler-visible metadata.','success');
+    return true;
+  }
   async function loadBrandTarget(){
     if(!window.BO_BRAND||typeof BO_BRAND.context!=='function') return;
     try{
@@ -1174,6 +1177,7 @@
       await saveTelegramConfig();
       await saveMessengerConfig();
       await saveBankPolicy(requestedBrand);
+      await saveSeo(requestedBrand);
       setMessage('Frontend display settings saved successfully.','success');
     }catch(error){
       setMessage((selfEditSaved?'Member edit policy saved. Other setting failed: ':smsVerified?'SMS verification setting saved. Other setting failed: ':'')+error.message,'error');
@@ -1423,7 +1427,7 @@
   });
   removeInstallAppLogo?.addEventListener('click',()=>{selectedInstallLogo=null;removeExistingInstallLogo=true;if(installAppLogoFile)installAppLogoFile.value='';renderInstallLogo('');setMessage('Logo will be removed when you click Save Setting.','success')});
 
-  if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy||bankBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));});}
+  if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy||bankBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));loadSeo();});}
   saveBtn.addEventListener('click',save);
   // Two tabs (General, Live Chat & Modules | Home Screen, Wallet & Marquee). The strip and the grid are
   // rebuilt on every SPA visit, so binding to them directly here does not stack.
@@ -1439,5 +1443,5 @@
   const fdTabTrack=document.querySelector('.fd-tabs.bo-seg');
   if(fdTabTrack&&window.BO_SEG_BOUNCE) window.BO_SEG_BOUNCE.mount(fdTabTrack,{button:':scope > .fd-tab',anim:'bounce'});
   setDisplayBusy(false);
-  (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction()]);})().catch(error=>setMessage(error.message,'error'));
+  (async()=>{await loadBrandTarget();await Promise.all([load(),loadBoSidebarInteraction(),loadSeo()]);})().catch(error=>setMessage(error.message,'error'));
 })();
