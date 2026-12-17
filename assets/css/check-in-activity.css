@@ -9,13 +9,13 @@ html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);colo
 .ci-page .ci-card-head #ciStatePill{margin-left:auto}
 .ci-page .ci-card-head #ciStatePill[hidden]+.ci-head-btn,.ci-page .ci-card-head > div + .ci-head-btn{margin-left:auto}
 .ci-page .ci-card-head .ci-head-btn i{margin-right:4px}
-/* Rules read as the card's lead text, not another box. */
-.ci-page .ci-rules{margin:-4px 0 16px 48px;font-size:12.5px;line-height:1.55;color:var(--t1-mut)}
-.ci-page .ci-rules p{margin:0}
 .ci-page #ciFields{border:0;margin:0;padding:0;min-width:0}
 .ci-page .ci-fields{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:14px 16px}
 .ci-page .ci-fields .ci-span{grid-column:1/-1}
-.ci-page .ci-fields .form-label{font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--t1-ink)}
+/* Field text on the house create-page ladder (DESIGN.md "Add/Edit Admin": label 13px/700, input 13.5px/500). */
+.ci-page #ciForm .ci-fields .form-control{font-size:13.5px!important;font-weight:500!important}
+.ci-page #ciForm .ci-fields input.form-control{height:38px!important}
+.ci-page .ci-fields .form-label{font-size:13px;font-weight:700;margin-bottom:6px;color:var(--t1-ink)}
 .ci-page .ci-days-head{display:flex;align-items:baseline;gap:10px;margin:20px 0 10px}
 .ci-page .ci-days-head h4{margin:0;font-size:13px;font-weight:800;color:var(--t1-ink)}
 .ci-page .ci-days-head > span{font-size:12px;color:var(--t1-mut)}
