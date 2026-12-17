@@ -27,7 +27,7 @@
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/t1-manager-dark.css?v=616cf738" rel="stylesheet"><link href="assets/css/t1-manager-fit.css?v=e54e2160" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/table-pagination-horizontal.css?v=a6eeec5b">
-<link rel="stylesheet" href="assets/css/check-in-activity.css?v=7f679cad"></head>
+<link rel="stylesheet" href="assets/css/check-in-activity.css?v=dd27a4d5"></head>
   <body class="report-body standardized-listing-page bo-charcoal bo-account-chip t1-engagement-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -70,7 +70,7 @@
   <div class="field ci-rec-search"><label class="bo-search-control"><i class="bi bi-search" aria-hidden="true"></i><input id="ciRecSearch" placeholder="Search member" aria-label="Search member"/></label></div>
   <button class="clean-btn ci-rec-refresh" type="button" id="ciRefreshRecords"><i class="bi bi-arrow-clockwise"></i> Refresh records</button>
  </div>
- <div class="table-responsive t1-table-container ci-rec-wrap"><table class="table align-middle mb-0"><thead><tr><th>ID</th><th>Date</th><th>Campaign</th><th>Member</th><th>Day</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div>
+ <div class="table-responsive t1-table-container ci-rec-wrap"><table class="table align-middle mb-0 ci-rec-table"><colgroup><col style="width:6%"><col style="width:10%"><col style="width:15%"><col style="width:15%"><col style="width:8%"><col style="width:13%"><col style="width:10%"><col style="width:9%"><col style="width:14%"></colgroup><thead><tr><th>ID</th><th>Date</th><th>Campaign</th><th>Member</th><th>Day</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div>
  <div id="ciEvidence" class="ci-evidence" hidden><h4 class="h6" id="ciEvidenceTitle"></h4><ul id="ciEvidenceList"></ul><p class="small">Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.</p><button type="button" class="clean-btn" id="ciEvidenceClose">Close evidence</button></div>
  <div class="table-footer standard-pagination ci-rec-footer"><div class="entries-control">Show <select id="ciRecSize" aria-label="Show entries"><option value="-" selected>-</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="All">All</option></select> entries</div><div class="table-info" id="ciRecInfo">Showing 0 to 0 of 0 entries</div><nav class="pagination-clean" id="ciRecPager" aria-label="Table pagination"></nav></div></div>
 </section>
@@ -84,7 +84,7 @@
     <script src="assets/js/reports.js?v=26ae7299"></script>
     <script src="assets/js/auth.js?v=43be3df0"></script>
     <script src="assets/js/bo-date-range.js?v=4a2fcf6a"></script>
-<script src="assets/js/check-in-activity.js?v=0d987156"></script>
+<script src="assets/js/check-in-activity.js?v=ae5681e2"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

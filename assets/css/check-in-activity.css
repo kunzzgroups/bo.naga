@@ -100,6 +100,12 @@ html body .ci-page .ci-rec-filters .ci-rec-search{width:220px!important;flex:0 0
 html body .ci-page .ci-rec-filters .ci-rec-refresh{margin-left:auto!important}
 .ci-page .ci-rec-wrap{flex:1 1 0;min-height:0;overflow:auto;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
 .ci-page .ci-rec-wrap thead th{position:sticky;top:0;z-index:1}
+/* Fixed column widths (colgroup): the header no longer shifts with what the rows hold. */
+.ci-page .ci-rec-wrap table.ci-rec-table{table-layout:fixed;width:100%;min-width:1100px}
+.ci-page .ci-rec-wrap{scrollbar-gutter:stable}
+html body .ci-page .ci-rec-wrap table.ci-rec-table th,html body .ci-page .ci-rec-wrap table.ci-rec-table tbody tr:not(.ci-rec-empty) > td:not(:last-child){overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
+.ci-page .ci-rec-wrap table.ci-rec-table tbody tr:not(.ci-rec-empty) > td:last-child{white-space:normal!important}
+.ci-page .ci-rec-wrap table.ci-rec-table tbody td:last-child .clean-btn{margin:2px 6px 2px 0!important}
 .ci-page .ci-rec-wrap table thead th{padding:10px 12px 10px 16px!important;font-size:11px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase;background:#FFE8CC!important;color:#6B360C!important;border-right:1px solid #EAC99A!important;border-bottom:1px solid #EADCC8!important;border-radius:0!important;height:48px}
 .ci-page .ci-rec-wrap table thead th:last-child{border-right:0!important}
 .ci-page .ci-rec-wrap table tbody td{padding:10px 12px 10px 16px!important;font-size:13px;font-weight:700;color:#18191C;border-bottom:1px solid #EADCC8!important}
