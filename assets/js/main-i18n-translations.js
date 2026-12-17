@@ -7183,5 +7183,9 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Turn homepage sections on or off": "开启或关闭首页区块",
   "Daily targets": "每日目标",
   "Min. deposit": "最低充值",
-  "Minimum confirmed deposit and reward": "最低确认充值与奖励"
+  "Minimum confirmed deposit and reward": "最低确认充值与奖励",
+  "Cumulative reward": "累计奖励",
+  "Fill right →": "向右填充 →",
+  "Click a day cell first, then Fill right.": "请先点选一个日期格，再按向右填充。",
+  "scroll sideways": "可左右滑动"
 });

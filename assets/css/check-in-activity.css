@@ -17,14 +17,18 @@ html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);colo
 .ci-page .ci-days-head{display:flex;align-items:baseline;gap:10px;margin:20px 0 10px}
 .ci-page .ci-days-head h4{margin:0;font-size:13px;font-weight:800;color:var(--t1-ink)}
 .ci-page .ci-days-head > span{font-size:12px;color:var(--t1-mut)}
-/* The day table keeps its rows (the script reads tbody.rows) but shows each day as a small card. */
-.ci-page .ci-days table{display:block;width:100%;margin:0;--bs-table-bg:transparent;--bs-table-accent-bg:transparent}
-.ci-page .ci-days thead{display:none}
-.ci-page #ciDays{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
-.ci-page #ciDays tr{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;padding:10px 12px;border:1px solid var(--t1-line);border-radius:10px;background:var(--t1-hover)}
-.ci-page #ciDays td{display:block;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
-.ci-page #ciDays td:first-child{align-self:center;font-size:12.5px;font-weight:800;color:var(--t1-ink)}
-.ci-page .ci-day-label{display:block;margin-bottom:4px;font-size:11px;font-weight:600;color:var(--t1-mut)}
+/* Daily targets: a sideways sheet (rows = min deposit / reward / cumulative, one column per day), so 30-366 days stay three rows tall. */
+.ci-page .ci-days-head{align-items:center}
+.ci-page .ci-days-head .ci-fill{margin-left:auto}
+.ci-page .ci-sheet{border:1px solid var(--t1-line);border-radius:10px;overflow-x:auto;overflow-y:hidden;background:var(--t1-surface)}
+.ci-page .ci-sheet table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;margin:0;--bs-table-bg:transparent;--bs-table-accent-bg:transparent}
+.ci-page .ci-sheet th,.ci-page .ci-sheet td{padding:6px 5px!important;border:0!important;border-top:1px solid var(--t1-row)!important;background:transparent!important;box-shadow:none!important;vertical-align:middle}
+.ci-page .ci-sheet thead th{min-width:84px;padding:9px 6px!important;border-top:0!important;background:var(--t1-head)!important;color:var(--t1-head-ink)!important;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap}
+.ci-page .ci-sheet .ci-sheet-cap{position:sticky;left:0;z-index:2;min-width:170px;padding-left:14px!important;text-align:left;background:var(--t1-surface)!important;border-right:1px solid var(--t1-line)!important;font-size:12.5px;font-weight:700;color:var(--t1-ink);white-space:nowrap}
+.ci-page .ci-sheet thead .ci-sheet-cap{background:var(--t1-head)!important;color:var(--t1-head-ink)!important;font-size:11px}
+.ci-page .ci-sheet td input.form-control{width:76px!important;min-width:76px;height:32px!important;min-height:32px!important;padding:0 6px!important;border-radius:7px!important;text-align:center;font-size:12.5px!important}
+.ci-page .ci-sheet tr.ci-sheet-total td{padding:9px 5px!important;text-align:center;font-size:12px;font-weight:800;color:var(--t1-mut)}
+.ci-page .ci-sheet tr.ci-sheet-total .ci-sheet-cap{color:var(--t1-mut)}
 .ci-page .ci-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--t1-row)}
 .ci-page .ci-spacer{flex:1 1 auto}
 .ci-page .ci-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
