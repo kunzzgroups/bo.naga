@@ -7235,5 +7235,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Publish and lock the daily amounts? The activity uses Malaysia time.": "确定发布并锁定每日金额？活动按马来西亚时间计算。",
   "Close this activity? Existing reward records are retained.": "确定关闭此活动？已有的奖励记录会保留。",
   "Discard unsaved changes?": "放弃未保存的更改？",
+  "Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.": "系统记录的充值凭证。仅限旧版待审记录：批准前请逐笔向银行或支付网关核对参考号。",
+  "Close evidence": "关闭凭证",
   "Username or member ID": "用户名或会员 ID"
 });
