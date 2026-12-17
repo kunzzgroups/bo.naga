@@ -7379,5 +7379,9 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "T31 visual image manager": "T31 图片管理",
   "T31 visual text manager": "T31 文案管理",
   "T31 module visibility": "T31 模块显示",
+  "Daily login VIP EXP": "每日登录 VIP 经验值",
+  "EXP from approved deposit": "存款审批通过获得的经验值",
+  "Registration VIP EXP": "注册 VIP 经验值",
+  "First approved deposit VIP EXP": "首次存款审批通过 VIP 经验值",
   "Username or member ID": "用户名或会员 ID"
 });

@@ -232,6 +232,9 @@
     /* Promotion form: provider cards ("391 games") and its data-check errors. */
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    /* VIP EXP log remarks written by the backend. */
+    [/^First approved deposit VIP EXP \((.+)\)$/, '首次存款审批通过 VIP 经验值（$1）'],
+    [/^EXP from approved deposit \((.+)\)$/, '存款审批通过获得的经验值（$1）'],
     /* Rebate schedule summary (rebate-management.js): "Daily 00:01 · Weekly Mon 00:15 · Monthly day 1 00:20 · <zone>". */
     [/^(Daily \S+|Daily off) · (Weekly \S+ \S+|Weekly off) · (Monthly day \d+ \S+|Monthly off) · (.+)$/, function(m,d){
       var WD={Mon:'一',Tue:'二',Wed:'三',Thu:'四',Fri:'五',Sat:'六',Sun:'日'};
