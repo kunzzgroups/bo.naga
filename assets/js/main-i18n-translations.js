@@ -7386,5 +7386,9 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Agents List": "代理列表",
   "Agent List": "代理列表",
   "Promo Usage": "优惠活动使用",
+  "Promotion Report": "优惠活动报表",
+  "Highest Turnover Games Report": "最高流水游戏报表",
+  "Frequently Games Report": "常玩游戏报表",
+  "Frequently Games": "常玩游戏",
   "Username or member ID": "用户名或会员 ID"
 });
