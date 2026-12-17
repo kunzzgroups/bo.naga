@@ -61,6 +61,10 @@ body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install,
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install > .fd-panel-head{border-top-left-radius:11px}
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits,
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-limits > .fd-panel-head{border-top-right-radius:11px}
+/* The page's own #fd-sec-install rule rounds its top-right corner (from when Install sat at the right edge);
+   in this tab Install is the left cell, so that corner is square where it meets Wallet Limits. */
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install,
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-install > .fd-panel-head{border-top-right-radius:0}
 
 html[data-bo-theme="dark"] body.frontend-display-page .fd-grid > .fd-panel{border-right-color:rgba(255,255,255,.12)}
 
