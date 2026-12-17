@@ -11,3 +11,46 @@
 /* Dark theme: the Create / Edit Social Link dialog's footer band (Cancel | Create Social Link, .pm-modal-actions from the shared CRUD modal) kept its
    cream light-theme fill (#FFF8EB) under a dark dialog - a light strip across the bottom. It takes the dialog's dark tier and hairline. */
 html[data-bo-theme="dark"] body.social-page.report-body.bo-charcoal:not(#bo-charcoal-off):not(#bo-so-off):not(#bo-so-off-2):not(#bo-so-off-3):not(#bo-so-off-4):not(#bo-so-off-5) .social-modal .pm-modal-actions{background:#383A46!important;border-top-color:rgba(255,255,255,.12)!important}
+
+/* Create / Edit Social Link dialog - one continuous cream surface, like the house modals.
+   Before: the sections were a darker cream (#FFF8EB) inside a lighter, 24px-padded body (#FFFCF7), so two
+   shades striped down both sides and a pale band showed under the footer; the upload box had a grey border.
+   Now: head + footer are the tinted bands, the body and its sections share the panel colour, sections are
+   split by one warm hairline, and the drop zone uses the warm dashed border with an amber hover. */
+html body.social-page #socialModal .social-modal-panel{background:#FFFCF7!important;border:1px solid #EADCC8!important;border-radius:16px!important;overflow:hidden!important;box-shadow:0 24px 60px rgba(24,25,28,.22)!important}
+html body.social-page #socialModal .social-modal-head{background:#FFF8EB!important;padding:18px 24px!important;border-bottom:1px solid #EADCC8!important;align-items:center!important}
+html body.social-page #socialModal .social-modal-head h3{font-size:18px!important;font-weight:800!important;color:#18191C!important;margin:0 0 4px!important}
+html body.social-page #socialModal .social-modal-head small{font-size:12.5px!important;font-weight:600!important;color:#57534E!important}
+html body.social-page #socialModal .social-modal-body{background:#FFFCF7!important;padding:0 24px!important;border:0!important}
+html body.social-page #socialModal .pm-form-section{background:transparent!important;padding:20px 0!important;border:0!important;border-top:1px solid #EADCC8!important;margin:0!important}
+html body.social-page #socialModal .pm-form-section:first-of-type{border-top:0!important}
+html body.social-page #socialModal .pm-form-section h4{display:flex!important;align-items:center!important;gap:8px!important;font-size:13.5px!important;font-weight:800!important;color:#18191C!important;margin:0 0 14px!important}
+html body.social-page #socialModal .pm-form-section h4 i{color:#D97706!important;font-size:15px!important}
+html body.social-page #socialModal .field label{font-size:13px!important;font-weight:700!important;color:#18191C!important}
+html body.social-page #socialModal .field label b{color:#DC2626!important}
+html body.social-page #socialModal .pm-upload-zone{background:#FFF8EB!important;border:1.5px dashed #DCC9A8!important;border-radius:12px!important;min-height:112px!important;transition:border-color .15s,background-color .15s!important}
+html body.social-page #socialModal .pm-upload-zone:hover,html body.social-page #socialModal .pm-upload-zone:focus-within{background:#FFF3DC!important;border-color:#F59E0B!important}
+html body.social-page #socialModal .pm-upload-zone i{color:#D97706!important;font-size:26px!important}
+html body.social-page #socialModal .pm-upload-zone span{font-size:13.5px!important;font-weight:700!important;color:#18191C!important}
+html body.social-page #socialModal .pm-upload-zone span b{color:#B45309!important;font-weight:800!important}
+html body.social-page #socialModal .pm-upload-zone small{font-size:12px!important;font-weight:600!important;color:#78716C!important}
+html body.social-page #socialModal .social-file-name{font-size:12.5px!important;font-weight:600!important;color:#78716C!important;margin-top:10px!important}
+html body.social-page #socialModal .pm-modal-actions{background:#FFF8EB!important;margin:0 -24px!important;padding:14px 24px!important;border-top:1px solid #EADCC8!important;display:flex!important;justify-content:flex-end!important;gap:10px!important}
+
+html[data-bo-theme="dark"] body.social-page #socialModal .social-modal-panel{background:#2A2C36!important;border-color:rgba(255,255,255,.12)!important;box-shadow:0 24px 60px rgba(0,0,0,.5)!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .social-modal-head,
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-modal-actions{background:#383A46!important;border-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .social-modal-body{background:#2A2C36!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-form-section{border-top-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .social-modal-head h3,
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-form-section h4,
+html[data-bo-theme="dark"] body.social-page #socialModal .field label,
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone span{color:#F5F5F4!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .social-modal-head small{color:#D4D4D8!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-form-section h4 i,
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone i,
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone span b{color:#F59E0B!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone{background:#383A46!important;border-color:rgba(255,255,255,.24)!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone:hover,html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone:focus-within{background:rgba(245,158,11,.10)!important;border-color:#F59E0B!important}
+html[data-bo-theme="dark"] body.social-page #socialModal .pm-upload-zone small,
+html[data-bo-theme="dark"] body.social-page #socialModal .social-file-name{color:#A8A29E!important}
