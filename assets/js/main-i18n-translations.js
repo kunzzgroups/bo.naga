@@ -7180,5 +7180,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Member permissions & layout": "会员权限与版面",
   "Telegram & Facebook Messenger": "Telegram 与 Facebook Messenger",
   "Homepage Modules": "首页模块",
-  "Turn homepage sections on or off": "开启或关闭首页区块"
+  "Turn homepage sections on or off": "开启或关闭首页区块",
+  "Daily targets": "每日目标",
+  "Min. deposit": "最低充值",
+  "Minimum confirmed deposit and reward": "最低确认充值与奖励"
 });

@@ -1,0 +1,41 @@
+/* Check-in Activity (check-in-activity.html): cards, rule callout, day-target grid, one action row.
+   Colours come from the t1-manager tokens (--t1-*), which already have dark values. */
+.ci-page .ci-card{background:var(--t1-surface);border:1px solid var(--t1-line);border-radius:12px;padding:18px 20px}
+.ci-page .ci-card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ci-page .ci-ico{flex:0 0 36px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(245,158,11,.14);color:#B45309;font-size:17px}
+html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);color:#FCD34D}
+.ci-page .ci-card-head h3{margin:0;font-size:15px;font-weight:800;color:var(--t1-ink)}
+.ci-page .ci-card-head p{margin:2px 0 0;font-size:12.5px;color:var(--t1-mut)}
+.ci-page .ci-card-head .ci-head-btn{margin-left:auto}
+.ci-page .ci-rules{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin-bottom:16px;border-radius:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);font-size:12.5px;line-height:1.55;color:var(--t1-ink)}
+.ci-page .ci-rules i{color:#D97706;font-size:15px;line-height:1.3}
+.ci-page .ci-rules p{margin:0}
+.ci-page #ciFields{border:0;margin:0;padding:0;min-width:0}
+.ci-page .ci-fields{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:14px 16px}
+.ci-page .ci-fields .ci-span{grid-column:1/-1}
+.ci-page .ci-fields .form-label{font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--t1-ink)}
+.ci-page .ci-days-head{display:flex;align-items:baseline;gap:10px;margin:20px 0 10px}
+.ci-page .ci-days-head h4{margin:0;font-size:13px;font-weight:800;color:var(--t1-ink)}
+.ci-page .ci-days-head > span{font-size:12px;color:var(--t1-mut)}
+/* The day table keeps its rows (the script reads tbody.rows) but shows each day as a small card. */
+.ci-page .ci-days table{display:block;width:100%;margin:0;--bs-table-bg:transparent;--bs-table-accent-bg:transparent}
+.ci-page .ci-days thead{display:none}
+.ci-page #ciDays{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.ci-page #ciDays tr{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;padding:10px 12px;border:1px solid var(--t1-line);border-radius:10px;background:var(--t1-hover)}
+.ci-page #ciDays td{display:block;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.ci-page #ciDays td:first-child{align-self:center;font-size:12.5px;font-weight:800;color:var(--t1-ink)}
+.ci-page .ci-day-label{display:block;margin-bottom:4px;font-size:11px;font-weight:600;color:var(--t1-mut)}
+.ci-page .ci-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--t1-row)}
+.ci-page .ci-spacer{flex:1 1 auto}
+.ci-page .ci-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.ci-page .ci-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--t1-line);border-radius:10px;font-size:12px;line-height:1.5;color:var(--t1-mut)}
+.ci-page .ci-note i{font-size:14px;line-height:1.3}
+.ci-page .ci-note p{margin:0}
+.ci-page .ci-empty{margin:0;padding:28px 14px;text-align:center;font-size:13px;color:var(--t1-mut)}
+.ci-page .ci-more{margin-top:12px}
+.ci-page .ci-evidence{margin-top:14px;padding:14px 16px;border:1px solid var(--t1-line);border-radius:10px;background:var(--t1-hover);color:var(--t1-ink)}
+.ci-page .ci-evidence p{color:var(--t1-mut)}
+@media (max-width:1100px){
+  .ci-page .ci-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ci-page .ci-notes{grid-template-columns:minmax(0,1fr)}
+}
