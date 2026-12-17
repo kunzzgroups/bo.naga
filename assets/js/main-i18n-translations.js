@@ -7383,5 +7383,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "EXP from approved deposit": "存款审批通过获得的经验值",
   "Registration VIP EXP": "注册 VIP 经验值",
   "First approved deposit VIP EXP": "首次存款审批通过 VIP 经验值",
+  "Agents List": "代理列表",
+  "Agent List": "代理列表",
+  "Promo Usage": "优惠活动使用",
   "Username or member ID": "用户名或会员 ID"
 });
