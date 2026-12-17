@@ -80,3 +80,28 @@ html[data-bo-theme="dark"] .ci-page .ci-toast.is-error{background:#3B1F22;color:
 .ci-page .ci-card.is-collapsed .ci-summary{display:inline}
 .ci-page .ci-card.is-collapsed .ci-card-body{display:none}
 .ci-page .ci-card.is-collapsed .ci-card-head{margin-bottom:0}
+
+/* Check-in records - long-table mode, same as the other BO table pages: the page fills the screen with a 16px
+   bottom gap, the records card stretches, the table scrolls inside it, and the footer is the shared
+   Show N / Showing x to y / pager row. Date range comes from bo-date-range.js (pair ciRecFrom / ciRecTo). */
+.report-main:has(> .report-content.ci-page){display:flex!important;flex-direction:column!important;min-height:100vh}
+.report-main > .report-content.ci-page{flex:1 1 auto!important;min-height:0;padding-bottom:16px!important}
+.ci-page > .ci-card.ci-records{flex:1 1 0;display:flex;flex-direction:column;min-height:420px}
+.ci-page .ci-records .ci-card-head{flex:0 0 auto}
+.ci-page .ci-rec-filters{flex:0 0 auto;display:grid;grid-template-columns:minmax(240px,300px) minmax(220px,300px);gap:12px;align-items:end;margin:0 0 12px}
+.ci-page .ci-rec-filters .field{margin:0;min-width:0}
+.ci-page .ci-rec-wrap{flex:1 1 0;min-height:0;overflow:auto}
+.ci-page .ci-rec-wrap thead th{position:sticky;top:0;z-index:1}
+.ci-page .ci-rec-wrap tbody tr:not(.ci-rec-empty) > td{height:var(--ci-row-h,auto)}
+.ci-page .ci-rec-wrap th,.ci-page .ci-rec-wrap tbody tr:not(.ci-rec-empty) > td{white-space:nowrap}
+.ci-page .ci-rec-wrap tbody td .clean-btn + .clean-btn{margin-left:6px}
+.ci-page .ci-rec-wrap tbody tr:nth-child(even):not(.ci-rec-empty) td{background:rgba(245,158,11,.05)}
+html[data-bo-theme="dark"] .ci-page .ci-rec-wrap tbody tr:nth-child(even):not(.ci-rec-empty) td{background:rgba(255,255,255,.025)}
+.ci-page .ci-rec-wrap tbody tr.ci-rec-empty td{background:transparent!important;border-bottom:0!important}
+.ci-page .ci-rec-empty-box{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 12px;color:var(--t1-mut);text-align:center}
+.ci-page .ci-rec-empty-box i{font-size:26px;color:#D97706;opacity:.75}
+.ci-page .ci-rec-empty-box b{font-size:14px;color:var(--t1-ink)}
+.ci-page .ci-rec-empty-box span{font-size:12.5px}
+.ci-page .ci-rec-footer{flex:0 0 auto}
+.ci-page .ci-records .ci-evidence{flex:0 0 auto}
+@media (max-width:900px){.ci-page .ci-rec-filters{grid-template-columns:1fr 1fr}}

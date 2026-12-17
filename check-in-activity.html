@@ -26,7 +26,8 @@
   <link href="assets/css/t1-manager.css?v=79866e7f" rel="stylesheet"/>
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/t1-manager-dark.css?v=616cf738" rel="stylesheet"><link href="assets/css/t1-manager-fit.css?v=e54e2160" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/check-in-activity.css?v=8d074914"></head>
+<link rel="stylesheet" href="assets/css/table-pagination-horizontal.css?v=a6eeec5b">
+<link rel="stylesheet" href="assets/css/check-in-activity.css?v=8e36380b"></head>
   <body class="report-body standardized-listing-page bo-charcoal bo-account-chip t1-engagement-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -62,9 +63,15 @@
  <div class="ci-actions"><button id="ciClose" type="button" class="clean-btn" disabled>Close activity</button><button id="ciNew" type="button" class="clean-btn" disabled>New activity</button><span class="ci-spacer"></span><button type="submit" form="ciForm" id="ciSave" class="clean-btn" data-bo-ui-skip="1" disabled>Save draft</button><button id="ciPublish" type="button" class="clean-btn primary" disabled>Publish activity</button></div>
  <div class="ci-notes"><div class="ci-note"><i class="bi bi-layout-text-window"></i><p>To display this activity, open Design → Layout Section → Home: Check-in Activity or Promotion: Check-in Activity, choose Desktop and Mobile display positions for Home, then save the HTML/CSS template. Use Hide Check-in to remove that placement. Publishing a campaign does not publish a layout.</p></div>
  <div class="ci-note"><i class="bi bi-lock"></i><p>Published day amounts are locked to protect earned rewards. Close the activity and create a new draft to change them. Previous records remain available below.</p></div></div></div></div>
- <div class="ci-card"><div class="ci-card-head"><span class="ci-ico"><i class="bi bi-list-check"></i></span><div><h3>Check-in records</h3></div><button class="clean-btn ci-head-btn" type="button" id="ciRefreshRecords">Refresh records</button></div>
- <div class="table-responsive t1-table-container"><table class="table table-hover align-middle mb-0"><thead><tr><th>ID</th><th>Campaign</th><th>Member</th><th>Day / date</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div><p id="ciEmpty" class="ci-empty" hidden>No check-in records.</p><button id="ciMore" type="button" class="clean-btn ci-more" hidden>More records</button>
- <div id="ciEvidence" class="ci-evidence" hidden><h4 class="h6" id="ciEvidenceTitle"></h4><ul id="ciEvidenceList"></ul><p class="small">Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.</p><button type="button" class="clean-btn" id="ciEvidenceClose">Close evidence</button></div></div>
+ <div class="ci-card ci-records"><div class="ci-card-head"><span class="ci-ico"><i class="bi bi-list-check"></i></span><div><h3>Check-in records</h3></div><button class="clean-btn ci-head-btn" type="button" id="ciRefreshRecords"><i class="bi bi-arrow-clockwise"></i> Refresh records</button></div>
+ <div class="ci-rec-filters bo-filter-row">
+  <div class="field"><label>From</label><input id="ciRecFrom" type="date"/></div>
+  <div class="field"><label>To</label><input id="ciRecTo" type="date"/></div>
+  <div class="field ci-rec-search"><label><span>Member</span></label><label class="bo-search-control"><i class="bi bi-search" aria-hidden="true"></i><input id="ciRecSearch" placeholder="Username or member ID" aria-label="Search member"/></label></div>
+ </div>
+ <div class="table-responsive t1-table-container ci-rec-wrap"><table class="table align-middle mb-0"><thead><tr><th>ID</th><th>Campaign</th><th>Member</th><th>Day / date</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div>
+ <div id="ciEvidence" class="ci-evidence" hidden><h4 class="h6" id="ciEvidenceTitle"></h4><ul id="ciEvidenceList"></ul><p class="small">Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.</p><button type="button" class="clean-btn" id="ciEvidenceClose">Close evidence</button></div>
+ <div class="table-footer standard-pagination ci-rec-footer"><div class="entries-control">Show <select id="ciRecSize" aria-label="Show entries"><option value="-" selected>-</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="All">All</option></select> entries</div><div class="table-info" id="ciRecInfo">Showing 0 to 0 of 0 entries</div><nav class="pagination-clean" id="ciRecPager" aria-label="Table pagination"></nav></div></div>
 </section>
       </main>
     </div>
@@ -75,7 +82,8 @@
     <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
     <script src="assets/js/reports.js?v=26ae7299"></script>
     <script src="assets/js/auth.js?v=43be3df0"></script>
-    <script src="assets/js/check-in-activity.js?v=7882a8e6"></script>
+    <script src="assets/js/bo-date-range.js?v=4a2fcf6a"></script>
+<script src="assets/js/check-in-activity.js?v=f9424e03"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -85,7 +93,7 @@
     <script src="assets/js/operation-global-notification.js?v=1bea1bcb"></script>
     <script src="assets/js/bo-theme.js?v=87ef5578"></script>
     <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-  <script src="assets/js/main-i18n-translations.js?v=8778fc8d"></script>
+  <script src="assets/js/main-i18n-translations.js?v=161ccfa3"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=5deeb8f1"></script>
 </body>

@@ -7190,5 +7190,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "scroll sideways": "可左右滑动",
   "Always on": "长期有效",
   "No date range: the activity starts on the day you save and runs for up to 2 years (the longest the system allows).": "不设日期：活动从保存当天开始，最长持续 2 年（系统允许的上限）。",
-  "Expand": "展开"
+  "Expand": "展开",
+  "Try another date range or member.": "请换一个日期范围或会员。",
+  "No check-in records": "没有签到记录",
+  "Username or member ID": "用户名或会员 ID"
 });
