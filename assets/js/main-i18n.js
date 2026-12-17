@@ -232,6 +232,9 @@
     /* Promotion form: provider cards ("391 games") and its data-check errors. */
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    /* Rebate schedule worker results (backend text in the Last run line). */
+    [/^(Settled|Finalized) (daily|weekly|monthly) rebate (?:for )?(\S+) to (\S+)$/i, function(m){ return '已'+(/^settled$/i.test(m[1])?'结算':'确认')+' '+m[3]+' 至 '+m[4]+' 的'+{daily:'每日',weekly:'每周',monthly:'每月'}[m[2].toLowerCase()]+'返水'; }],
+    [/^(Settled|Finalized) (daily|weekly|monthly) rebate (?:for )?(\S+)$/i, function(m){ return '已'+(/^settled$/i.test(m[1])?'结算':'确认')+' '+m[3]+' 的'+{daily:'每日',weekly:'每周',monthly:'每月'}[m[2].toLowerCase()]+'返水'; }],
     [/^([\d,]+) selected \(maximum ([\d,]+)\)$/, '已选 $1 个（最多 $2 个）'],
     [/^([\d,]+) records on this page\. Exact order confirmation required\.$/, '本页 $1 条记录。需要确认准确的订单。'],
     [/^([\d,]+) records on this page\. ROOT direct recovery enabled\.$/, '本页 $1 条记录。已启用 ROOT 直接恢复。'],
