@@ -7237,5 +7237,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Discard unsaved changes?": "放弃未保存的更改？",
   "Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.": "系统记录的充值凭证。仅限旧版待审记录：批准前请逐笔向银行或支付网关核对参考号。",
   "Close evidence": "关闭凭证",
+  "New Deposit": "新存款",
+  "No deposit request found.": "未找到存款申请。",
   "Username or member ID": "用户名或会员 ID"
 });
