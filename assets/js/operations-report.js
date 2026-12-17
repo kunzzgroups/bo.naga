@@ -241,6 +241,48 @@
       +`<td class="pr-r" data-sort-value="${rp}">${prCount(rp)}${rp&&c?`<span class="pr-chip">${Math.round(rp/c*100)}%</span>`:''}</td>`
       +`<td class="pr-r" data-sort-value="${pay}">${pay?`<span class="pr-pay">${prMoney(pay)}</span>`:`<span class="pr-zero">${prMoney(0)}</span>`}</td></tr>`;
   }
+  /* Chinese promotion names: a promotion's own translation (promotion editor -> language section, refType
+     "promotion") is added to the main-i18n dictionary as "English name -> Chinese name", so the Name cell follows
+     the language switch exactly like every other label. Rows are matched to promotions by id, else by code. */
+  async function prLocalize(rows){
+    if(!PR_IS||!rows.length||!window.MAIN_I18N_TRANSLATIONS)return;
+    const api=k=>(window.API_CONFIG?.BASE_URL||'')+(window.API_CONFIG?.ENDPOINTS?.[k]||'');
+    const cache=window.__prNameZh||(window.__prNameZh={});
+    const brand=String(localStorage.getItem('bo_active_brand_id')||'');
+    let byCode=null;
+    const idOf=async x=>{
+      const direct=x.promotionId??x.id;
+      if(direct!=null&&direct!=='')return String(direct);
+      if(!byCode)byCode=(async()=>{const m={};
+        try{const r=await fetch(api('PROMOTION_LIST'));const j=await r.json().catch(()=>({}));
+          const list=Array.isArray(j.data)?j.data:(j.data?.content||[]);
+          list.forEach(p=>{const code=String(p.promotionCode||('PROMO-'+p.id)).trim();if(code)m[code]=String(p.id);});}catch(e){}
+        return m;})();
+      return (await byCode)[String(x.promotionCode??'').trim()]||'';
+    };
+    const zhName=async id=>{
+      const key=brand+'|'+id;
+      if(key in cache)return cache[key];
+      let out='';
+      try{const r=await fetch(api('TRANSLATION_GET')+'?'+new URLSearchParams({refType:'promotion',refId:id}));
+        const j=await r.json().catch(()=>({}));const d=j.data||{};
+        const code=Object.keys(d).find(k=>/^(zh|cn)/i.test(k));
+        const v=code&&d[code]?(d[code].name||d[code].title||''):'';
+        out=String(v||'').trim();}catch(e){}
+      cache[key]=out;return out;
+    };
+    const dict=window.MAIN_I18N_TRANSLATIONS['zh-CN']||(window.MAIN_I18N_TRANSLATIONS['zh-CN']={});
+    let added=0;
+    const todo=rows.filter(x=>String(x.name??'').trim());
+    for(let i=0;i<todo.length;i+=6){
+      await Promise.all(todo.slice(i,i+6).map(async x=>{
+        const id=await idOf(x);if(!id)return;
+        const zh=await zhName(id);const en=String(x.name).trim();
+        if(zh&&zh!==en&&dict[en]!==zh){dict[en]=zh;added++;}
+      }));
+    }
+    if(added&&window.MainI18n&&typeof window.MainI18n.refresh==='function')window.MainI18n.refresh();
+  }
   function prTotals(){
     if(!PR_IS||!bodyEl)return;
     /* six cells, no colspan: promotion-report-fit.css hides td:nth-child(5) below 1440, and that must stay Repeated */
@@ -511,6 +553,7 @@
         const type=window.OP_REPORT_KIND==='promotion-report'?'':document.getElementById('reportType').value;
         allRows=await fetchRows(type);
       }
+      if(PR_IS)prLocalize(allRows.slice());
       if(loadSeq!==reportLoadSeq)return;
       page=1;if(isAutofit())lockedAutoSize=null;render();
     }catch(e){if(loadSeq!==reportLoadSeq)return;allRows=[];if(isAutofit())lockedAutoSize=null;render();if(window.BO_DIALOG)await BO_DIALOG.alert(e.message||'Unable to load report.',{title:'Report Error',type:'error'});}
