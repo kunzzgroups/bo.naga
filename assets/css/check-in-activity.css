@@ -13,21 +13,21 @@ html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);colo
 .ci-page .ci-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) auto minmax(0,1fr) minmax(0,1fr);gap:14px 16px}
 /* Schedule switch: By date shows the two date fields; Always on hides them and shows a note. */
 .ci-page .ci-schedule .form-label{display:block}
-/* Same capsule as Deposit Approval's Deposit / Withdraw / All and Frontend Display's tabs:
-   grey dot + muted label, the chosen one sits on a cream pill with a green dot. */
-.ci-page .ci-seg{display:inline-flex;align-items:center;gap:6px;height:38px}
-.ci-page .ci-seg button{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:999px;background:transparent;box-shadow:none;color:#71717A;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
-.ci-page .ci-seg button::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#C4C0D0}
-.ci-page .ci-seg button:hover{color:#18191C}
-.ci-page .ci-seg button.is-active{color:#18191C;border-color:#EADCC8;background:linear-gradient(180deg,#FFF8EB 0%,#F3E8D6 100%);box-shadow:0 1px 2px rgba(24,25,28,.06),0 2px 6px rgba(24,25,28,.05)}
-.ci-page .ci-seg button.is-active::before{background:#059669}
-.ci-page .ci-seg button:disabled{cursor:default;opacity:.6}
-html[data-bo-theme="dark"] .ci-page .ci-seg button{color:#A1A1AA}
-html[data-bo-theme="dark"] .ci-page .ci-seg button:hover,
-html[data-bo-theme="dark"] .ci-page .ci-seg button.is-active{color:#F4F4F5}
-html[data-bo-theme="dark"] .ci-page .ci-seg button::before{background:#7C778A}
-html[data-bo-theme="dark"] .ci-page .ci-seg button.is-active{border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,#383A46 0%,#2A2C36 100%);box-shadow:0 1px 2px rgba(0,0,0,.35)}
-html[data-bo-theme="dark"] .ci-page .ci-seg button.is-active::before{background:#34D399}
+/* Always on switch: same track/thumb as Frontend Display's switches (48x28, amber when on). */
+.ci-page .ci-switch{display:inline-flex;align-items:center;gap:10px;height:38px;margin:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;font:inherit;cursor:pointer}
+.ci-page .ci-switch:focus-visible{outline:2px solid #D97706;outline-offset:3px;border-radius:8px}
+.ci-page .ci-switch:disabled{cursor:default;opacity:.6}
+.ci-page .ci-switch-track{position:relative;flex:0 0 48px;width:48px;height:28px;border-radius:999px;background:#E7E0D4;border:1px solid #DCC9A8;transition:background .16s cubic-bezier(.23,1,.32,1),border-color .16s ease}
+.ci-page .ci-switch-thumb{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#FFFCF7;box-shadow:0 1px 3px rgba(60,48,32,.2);transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.ci-page .ci-switch[aria-checked="true"] .ci-switch-track{background:linear-gradient(180deg,#FBBF24,#D97706);border-color:#E8901A}
+.ci-page .ci-switch[aria-checked="true"] .ci-switch-thumb{transform:translateX(20px)}
+.ci-page .ci-switch-text{min-width:2.4rem;font-size:12.5px;font-weight:800;color:#57534E;text-align:left}
+.ci-page .ci-switch[aria-checked="true"] .ci-switch-text{color:#B45309}
+html[data-bo-theme="dark"] .ci-page .ci-switch-track{background:#383A46;border-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] .ci-page .ci-switch-thumb{background:#F5F5F4}
+html[data-bo-theme="dark"] .ci-page .ci-switch-text{color:#A1A1AA}
+html[data-bo-theme="dark"] .ci-page .ci-switch[aria-checked="true"] .ci-switch-track{background:linear-gradient(180deg,#FBBF24 0%,#F59E0B 55%,#EA8608 100%);border-color:#E8901A}
+html[data-bo-theme="dark"] .ci-page .ci-switch[aria-checked="true"] .ci-switch-text{color:#FCD34D}
 .ci-page .ci-always-note{display:none;grid-column:4/-1;align-self:end;align-items:center;gap:8px;min-height:38px;margin:0;padding:0 12px;border:1px dashed var(--t1-line);border-radius:10px;font-size:12.5px;color:var(--t1-mut)}
 .ci-page .ci-fields.is-always .ci-date{display:none}
 .ci-page .ci-fields.is-always .ci-always-note{display:flex}

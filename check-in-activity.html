@@ -26,7 +26,7 @@
   <link href="assets/css/t1-manager.css?v=79866e7f" rel="stylesheet"/>
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/t1-manager-dark.css?v=616cf738" rel="stylesheet"><link href="assets/css/t1-manager-fit.css?v=e54e2160" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/check-in-activity.css?v=640c0253"></head>
+<link rel="stylesheet" href="assets/css/check-in-activity.css?v=90619e77"></head>
   <body class="report-body standardized-listing-page bo-charcoal bo-account-chip t1-engagement-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -51,7 +51,7 @@
  <form id="ciForm"><fieldset id="ciFields" disabled>
  <div class="ci-fields"><div><label class="form-label" for="ciTitle">Activity title</label><input class="form-control" id="ciTitle" required maxlength="120"></div>
  <div><label class="form-label" for="ciCount">Number of days (1–366)</label><input class="form-control" type="number" id="ciCount" min="1" max="366" step="1" value="15" required></div>
- <div class="ci-schedule"><span class="form-label">Schedule</span><div class="ci-seg" role="group" aria-label="Schedule"><button type="button" data-ci-schedule="date" class="is-active" aria-pressed="true" data-bo-ui-skip="1">By date</button><button type="button" data-ci-schedule="always" aria-pressed="false" data-bo-ui-skip="1">Always on</button></div></div>
+ <div class="ci-schedule"><span class="form-label">Always on</span><button type="button" id="ciAlways" class="ci-switch" role="switch" aria-checked="false" aria-label="Always on (no date range)" data-bo-ui-skip="1"><span class="ci-switch-track" aria-hidden="true"><span class="ci-switch-thumb"></span></span><span class="ci-switch-text">Off</span></button></div>
  <div class="ci-date"><label class="form-label" for="ciStart">Start date (MYT)</label><input class="form-control" type="date" id="ciStart" required></div><div class="ci-date"><label class="form-label" for="ciEnd">End date (inclusive)</label><input class="form-control" type="date" id="ciEnd" required></div>
  <p class="ci-always-note"><i class="bi bi-infinity"></i><span>No date range: the activity starts on the day you save and runs for up to 2 years (the longest the system allows).</span></p>
  <div class="ci-span"><label class="form-label" for="ciDescription">Activity description / terms</label><textarea class="form-control" id="ciDescription" maxlength="2000" rows="2"></textarea></div></div>
@@ -74,7 +74,7 @@
     <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
     <script src="assets/js/reports.js?v=26ae7299"></script>
     <script src="assets/js/auth.js?v=43be3df0"></script>
-    <script src="assets/js/check-in-activity.js?v=fda93572"></script>
+    <script src="assets/js/check-in-activity.js?v=406b15aa"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -84,7 +84,7 @@
     <script src="assets/js/operation-global-notification.js?v=1bea1bcb"></script>
     <script src="assets/js/bo-theme.js?v=87ef5578"></script>
     <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-  <script src="assets/js/main-i18n-translations.js?v=3144baa6"></script>
+  <script src="assets/js/main-i18n-translations.js?v=2463032b"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=5deeb8f1"></script>
 </body>
