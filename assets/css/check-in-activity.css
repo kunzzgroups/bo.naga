@@ -6,9 +6,11 @@
 html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);color:#FCD34D}
 .ci-page .ci-card-head h3{margin:0;font-size:15px;font-weight:800;color:var(--t1-ink)}
 .ci-page .ci-card-head p{margin:2px 0 0;font-size:12.5px;color:var(--t1-mut)}
-.ci-page .ci-card-head .ci-head-btn{margin-left:auto}
-.ci-page .ci-rules{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin-bottom:16px;border-radius:10px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);font-size:12.5px;line-height:1.55;color:var(--t1-ink)}
-.ci-page .ci-rules i{color:#D97706;font-size:15px;line-height:1.3}
+.ci-page .ci-card-head #ciStatePill{margin-left:auto}
+.ci-page .ci-card-head #ciStatePill[hidden]+.ci-head-btn,.ci-page .ci-card-head > div + .ci-head-btn{margin-left:auto}
+.ci-page .ci-card-head .ci-head-btn i{margin-right:4px}
+/* Rules read as the card's lead text, not another box. */
+.ci-page .ci-rules{margin:-4px 0 16px 48px;font-size:12.5px;line-height:1.55;color:var(--t1-mut)}
 .ci-page .ci-rules p{margin:0}
 .ci-page #ciFields{border:0;margin:0;padding:0;min-width:0}
 .ci-page .ci-fields{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:14px 16px}
@@ -20,10 +22,10 @@ html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);colo
 /* Daily targets: a sideways sheet (rows = min deposit / reward / cumulative, one column per day), so 30-366 days stay three rows tall. */
 .ci-page .ci-days-head{align-items:center}
 .ci-page .ci-days-head .ci-fill{margin-left:auto}
-.ci-page .ci-sheet{border:1px solid var(--t1-line);border-radius:10px;overflow-x:auto;overflow-y:hidden;background:var(--t1-surface)}
-.ci-page .ci-sheet table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;margin:0;--bs-table-bg:transparent;--bs-table-accent-bg:transparent}
+.ci-page .ci-sheet{width:fit-content;max-width:100%;border:1px solid var(--t1-line);border-radius:10px;overflow-x:auto;overflow-y:hidden;background:var(--t1-surface)}
+.ci-page .ci-sheet table{border-collapse:separate;border-spacing:0;width:max-content;margin:0;--bs-table-bg:transparent;--bs-table-accent-bg:transparent}
 .ci-page .ci-sheet th,.ci-page .ci-sheet td{padding:6px 5px!important;border:0!important;border-top:1px solid var(--t1-row)!important;background:transparent!important;box-shadow:none!important;vertical-align:middle}
-.ci-page .ci-sheet thead th{min-width:84px;padding:9px 6px!important;border-top:0!important;background:var(--t1-head)!important;color:var(--t1-head-ink)!important;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap}
+.ci-page .ci-sheet thead th{width:86px;min-width:86px;padding:9px 6px!important;border-top:0!important;background:var(--t1-head)!important;color:var(--t1-head-ink)!important;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center;white-space:nowrap}
 .ci-page .ci-sheet .ci-sheet-cap{position:sticky;left:0;z-index:2;min-width:170px;padding-left:14px!important;text-align:left;background:var(--t1-surface)!important;border-right:1px solid var(--t1-line)!important;font-size:12.5px;font-weight:700;color:var(--t1-ink);white-space:nowrap}
 .ci-page .ci-sheet thead .ci-sheet-cap{background:var(--t1-head)!important;color:var(--t1-head-ink)!important;font-size:11px}
 .ci-page .ci-sheet td input.form-control{width:76px!important;min-width:76px;height:32px!important;min-height:32px!important;padding:0 6px!important;border-radius:7px!important;text-align:center;font-size:12.5px!important}
@@ -31,15 +33,21 @@ html[data-bo-theme="dark"] .ci-page .ci-ico{background:rgba(245,158,11,.16);colo
 .ci-page .ci-sheet tr.ci-sheet-total .ci-sheet-cap{color:var(--t1-mut)}
 .ci-page .ci-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--t1-row)}
 .ci-page .ci-spacer{flex:1 1 auto}
-.ci-page .ci-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.ci-page .ci-note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px dashed var(--t1-line);border-radius:10px;font-size:12px;line-height:1.5;color:var(--t1-mut)}
-.ci-page .ci-note i{font-size:14px;line-height:1.3}
+/* Help notes: plain muted lines under the actions. */
+.ci-page .ci-notes{display:grid;gap:6px;margin-top:14px}
+.ci-page .ci-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.5;color:var(--t1-mut)}
+.ci-page .ci-note i{font-size:13px;line-height:1.4}
 .ci-page .ci-note p{margin:0}
+/* Status messages float as a toast instead of a full-width box above the card. */
+.ci-page .ci-toast{position:fixed;bottom:24px;right:24px;z-index:1080;max-width:420px;padding:10px 14px;border-radius:10px;border:1px solid rgba(34,197,94,.35);background:#F0FDF4;color:#166534;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(24,25,28,.12)}
+.ci-page .ci-toast.is-error{border-color:rgba(239,68,68,.35);background:#FEF2F2;color:#B42318}
+html[data-bo-theme="dark"] .ci-page .ci-toast{background:#1F3A2B;color:#BBF7D0;border-color:rgba(34,197,94,.4);box-shadow:none}
+html[data-bo-theme="dark"] .ci-page .ci-toast.is-error{background:#3B1F22;color:#FECACA;border-color:rgba(239,68,68,.4)}
+.ci-page .ci-toast[hidden]{display:none}
 .ci-page .ci-empty{margin:0;padding:28px 14px;text-align:center;font-size:13px;color:var(--t1-mut)}
 .ci-page .ci-more{margin-top:12px}
 .ci-page .ci-evidence{margin-top:14px;padding:14px 16px;border:1px solid var(--t1-line);border-radius:10px;background:var(--t1-hover);color:var(--t1-ink)}
 .ci-page .ci-evidence p{color:var(--t1-mut)}
 @media (max-width:1100px){
   .ci-page .ci-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ci-page .ci-notes{grid-template-columns:minmax(0,1fr)}
 }
