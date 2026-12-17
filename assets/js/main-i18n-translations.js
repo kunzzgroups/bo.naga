@@ -7390,5 +7390,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Highest Turnover Games Report": "最高流水游戏报表",
   "Frequently Games Report": "常玩游戏报表",
   "Frequently Games": "常玩游戏",
+  "Configured on server (saving moves this brand to BO settings)": "已在服务器配置（保存后此品牌改用后台设置）",
+  "Not configured": "未配置",
   "Username or member ID": "用户名或会员 ID"
 });

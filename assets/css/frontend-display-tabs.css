@@ -104,3 +104,10 @@ body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee > .fd-pan
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .fd-marquee-row,
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .marquee-editor-wrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.frontend-display-page .fd-grid[data-fd-tab="2"] > #fd-sec-marquee .marquee-editor{flex:1 1 auto;min-height:96px;max-height:none}
+
+/* Live chat card: its text inputs are Bootstrap .form-control (16px / 400, auto height). Match the page's
+   other fields (.display-setting-select: 13px / 600, 38px tall) so every control on the page reads alike. */
+html body.frontend-display-page #fd-sec-chat .fd-control .form-control{
+  font-size:13px!important;font-weight:600!important;height:38px!important;min-height:38px!important;
+  line-height:1.5!important;padding-top:0!important;padding-bottom:0!important}
+html body.frontend-display-page #fd-sec-chat .fd-control .form-control::placeholder{font-size:13px;font-weight:600}
