@@ -86,12 +86,25 @@ html[data-bo-theme="dark"] .ci-page .ci-toast.is-error{background:#3B1F22;color:
    Show N / Showing x to y / pager row. Date range comes from bo-date-range.js (pair ciRecFrom / ciRecTo). */
 .report-main:has(> .report-content.ci-page){display:flex!important;flex-direction:column!important;min-height:100vh}
 .report-main > .report-content.ci-page{flex:1 1 auto!important;min-height:0;padding-bottom:16px!important}
-.ci-page > .ci-card.ci-records{flex:1 1 0;display:flex;flex-direction:column;min-height:420px}
-.ci-page .ci-records .ci-card-head{flex:0 0 auto}
-.ci-page .ci-rec-filters{flex:0 0 auto;display:grid;grid-template-columns:minmax(240px,300px) minmax(220px,300px);gap:12px;align-items:end;margin:0 0 12px}
+/* Same frame as Rebate Approval's list card: no title row, one filter bar, an edge-to-edge table with
+   column rules, and the footer under a hairline. */
+html body .ci-page > .ci-card.ci-records{flex:1 1 0;display:flex;flex-direction:column;min-height:420px;padding:0;border-radius:8px;overflow:hidden;background:#FFF8EB;border:1px solid #EADCC8;box-shadow:0 0 0 1px rgba(24,25,28,.03),0 2px 8px rgba(60,48,32,.05)}
+html[data-bo-theme="dark"] body .ci-page > .ci-card.ci-records{background:#383A46;border-color:rgba(255,255,255,.14);box-shadow:none}
+.ci-page .ci-rec-filters{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:10px 14px;border-bottom:1px solid #EADCC8}
+html[data-bo-theme="dark"] .ci-page .ci-rec-filters{border-bottom-color:rgba(255,255,255,.12)}
 .ci-page .ci-rec-filters .field{margin:0;min-width:0}
-.ci-page .ci-rec-wrap{flex:1 1 0;min-height:0;overflow:auto}
+.ci-page .ci-rec-filters .field > label:not(.bo-search-control){display:none!important}
+html body .ci-page .ci-rec-filters .bo-range-field{width:240px!important;min-width:240px!important;max-width:240px!important;flex:0 0 240px!important}
+html body .ci-page .ci-rec-filters .bo-range-field .bo-range-trigger{width:100%!important;min-width:0!important;max-width:none!important}
+html body .ci-page .ci-rec-filters .ci-rec-search{width:220px!important;flex:0 0 220px!important}
+html body .ci-page .ci-rec-filters .ci-rec-refresh{margin-left:auto!important}
+.ci-page .ci-rec-wrap{flex:1 1 0;min-height:0;overflow:auto;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
 .ci-page .ci-rec-wrap thead th{position:sticky;top:0;z-index:1}
+.ci-page .ci-rec-wrap table thead th{padding:10px 12px 10px 16px!important;font-size:11px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase;background:#FFE8CC!important;color:#6B360C!important;border-right:1px solid #EAC99A!important;border-bottom:1px solid #EADCC8!important;border-radius:0!important;height:48px}
+.ci-page .ci-rec-wrap table thead th:last-child{border-right:0!important}
+.ci-page .ci-rec-wrap table tbody td{padding:10px 12px 10px 16px!important;font-size:13px;font-weight:700;color:#18191C;border-bottom:1px solid #EADCC8!important}
+html[data-bo-theme="dark"] .ci-page .ci-rec-wrap table thead th{background:#1F2128!important;color:#E7E5E4!important;border-right-color:rgba(255,255,255,.12)!important;border-bottom-color:rgba(255,255,255,.12)!important}
+html[data-bo-theme="dark"] .ci-page .ci-rec-wrap table tbody td{color:#F5F5F4;border-bottom-color:rgba(255,255,255,.12)!important}
 .ci-page .ci-rec-wrap tbody tr:not(.ci-rec-empty) > td{height:var(--ci-row-h,auto)}
 .ci-page .ci-rec-wrap th,.ci-page .ci-rec-wrap tbody tr:not(.ci-rec-empty) > td{white-space:nowrap}
 .ci-page .ci-rec-wrap tbody td .clean-btn + .clean-btn{margin-left:6px}
@@ -101,7 +114,8 @@ html[data-bo-theme="dark"] .ci-page .ci-rec-wrap tbody tr:nth-child(even):not(.c
 .ci-page .ci-rec-empty-box{display:flex;flex-direction:column;align-items:center;gap:6px;padding:48px 12px;color:var(--t1-mut);text-align:center}
 .ci-page .ci-rec-empty-box i{font-size:26px;color:#D97706;opacity:.75}
 .ci-page .ci-rec-empty-box b{font-size:14px;color:var(--t1-ink)}
-.ci-page .ci-rec-empty-box span{font-size:12.5px}
-.ci-page .ci-rec-footer{flex:0 0 auto}
-.ci-page .ci-records .ci-evidence{flex:0 0 auto}
-@media (max-width:900px){.ci-page .ci-rec-filters{grid-template-columns:1fr 1fr}}
+.ci-page .ci-rec-empty-box span{font-size:12.5px;font-weight:500}
+html body .ci-page .ci-records > .ci-rec-footer{flex:0 0 auto;min-height:64px!important;padding:12px 16px!important;border-top:1px solid #EADCC8!important}
+html[data-bo-theme="dark"] body .ci-page .ci-records > .ci-rec-footer{border-top-color:rgba(255,255,255,.12)!important}
+.ci-page .ci-records .ci-evidence{flex:0 0 auto;margin:0;padding:12px 16px;border-top:1px solid var(--t1-line)}
+@media (max-width:900px){.ci-page .ci-rec-filters .bo-range-field,.ci-page .ci-rec-filters .ci-rec-search{width:100%}}

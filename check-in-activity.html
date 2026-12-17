@@ -27,7 +27,7 @@
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/t1-manager-dark.css?v=616cf738" rel="stylesheet"><link href="assets/css/t1-manager-fit.css?v=e54e2160" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/table-pagination-horizontal.css?v=a6eeec5b">
-<link rel="stylesheet" href="assets/css/check-in-activity.css?v=8e36380b"></head>
+<link rel="stylesheet" href="assets/css/check-in-activity.css?v=7f679cad"></head>
   <body class="report-body standardized-listing-page bo-charcoal bo-account-chip t1-engagement-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -63,11 +63,12 @@
  <div class="ci-actions"><button id="ciClose" type="button" class="clean-btn" disabled>Close activity</button><button id="ciNew" type="button" class="clean-btn" disabled>New activity</button><span class="ci-spacer"></span><button type="submit" form="ciForm" id="ciSave" class="clean-btn" data-bo-ui-skip="1" disabled>Save draft</button><button id="ciPublish" type="button" class="clean-btn primary" disabled>Publish activity</button></div>
  <div class="ci-notes"><div class="ci-note"><i class="bi bi-layout-text-window"></i><p>To display this activity, open Design → Layout Section → Home: Check-in Activity or Promotion: Check-in Activity, choose Desktop and Mobile display positions for Home, then save the HTML/CSS template. Use Hide Check-in to remove that placement. Publishing a campaign does not publish a layout.</p></div>
  <div class="ci-note"><i class="bi bi-lock"></i><p>Published day amounts are locked to protect earned rewards. Close the activity and create a new draft to change them. Previous records remain available below.</p></div></div></div></div>
- <div class="ci-card ci-records"><div class="ci-card-head"><span class="ci-ico"><i class="bi bi-list-check"></i></span><div><h3>Check-in records</h3></div><button class="clean-btn ci-head-btn" type="button" id="ciRefreshRecords"><i class="bi bi-arrow-clockwise"></i> Refresh records</button></div>
- <div class="ci-rec-filters bo-filter-row">
+ <div class="ci-card ci-records" aria-label="Check-in records">
+ <div class="ci-rec-filters">
   <div class="field"><label>From</label><input id="ciRecFrom" type="date"/></div>
   <div class="field"><label>To</label><input id="ciRecTo" type="date"/></div>
-  <div class="field ci-rec-search"><label><span>Member</span></label><label class="bo-search-control"><i class="bi bi-search" aria-hidden="true"></i><input id="ciRecSearch" placeholder="Username or member ID" aria-label="Search member"/></label></div>
+  <div class="field ci-rec-search"><label class="bo-search-control"><i class="bi bi-search" aria-hidden="true"></i><input id="ciRecSearch" placeholder="Search member" aria-label="Search member"/></label></div>
+  <button class="clean-btn ci-rec-refresh" type="button" id="ciRefreshRecords"><i class="bi bi-arrow-clockwise"></i> Refresh records</button>
  </div>
  <div class="table-responsive t1-table-container ci-rec-wrap"><table class="table align-middle mb-0"><thead><tr><th>ID</th><th>Campaign</th><th>Member</th><th>Day / date</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div>
  <div id="ciEvidence" class="ci-evidence" hidden><h4 class="h6" id="ciEvidenceTitle"></h4><ul id="ciEvidenceList"></ul><p class="small">Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.</p><button type="button" class="clean-btn" id="ciEvidenceClose">Close evidence</button></div>
