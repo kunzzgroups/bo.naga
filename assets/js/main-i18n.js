@@ -8,7 +8,7 @@
   var busy=false, observer=null;
   /* attributes: scripts re-set title/data-tip on timers (topbar profile, action icons) without any
      childList change, so attribute writes are watched too. */
-  var OBSERVER_OPTIONS={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','data-tip']};
+  var OBSERVER_OPTIONS={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','data-tip','data-placeholder']};
   function lang(){ try{return localStorage.getItem(STORAGE_KEY)||DEFAULT_LANG;}catch(e){return DEFAULT_LANG;} }
   function dict(){return (window.MAIN_I18N_TRANSLATIONS||{})[lang()]||{};}
   function translated(value){
@@ -394,12 +394,17 @@
     renderedText.set(n,next);
   }
   /* data-tip: hover tooltips drawn by CSS content:attr(data-tip) on the Main action icons. */
-  var attrs=['placeholder','title','aria-label','data-tip'];
+  /* data-placeholder: the hint a rich editor (contenteditable) draws with CSS content:attr(data-placeholder). */
+  var attrs=['placeholder','title','aria-label','data-tip','data-placeholder'];
   function element(el){
     /* A textarea's text is what the user typed and stays untouched (textNode skips it), but its
        own placeholder/title is UI copy - so the textarea itself is not a reason to skip here. */
-    if(!el || el.closest('[data-main-i18n-skip],script,style,code,pre,[contenteditable="true"]'))return;
-    attrs.forEach(function(a){
+    if(!el || el.closest('[data-main-i18n-skip],script,style,code,pre'))return;
+    /* Inside an editor everything is the user's content. The editor element itself keeps one piece of UI
+       copy - its data-placeholder hint - so that attribute alone is translated there. */
+    var editor=el.closest('[contenteditable="true"]');
+    if(editor && editor!==el)return;
+    (editor?['data-placeholder']:attrs).forEach(function(a){
       if(!el.hasAttribute(a))return;
       var rec=originalAttrs.get(el)||{}, renderedRec=renderedAttrs.get(el)||{};
       var current=el.getAttribute(a);
