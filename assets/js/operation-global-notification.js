@@ -13,12 +13,12 @@
   var LEADER_TTL_MS = 3500;
   var TAB_ID = 'bo-' + Date.now() + '-' + Math.random().toString(36).slice(2);
   var wakeWorker = null;
-  var REPEAT_INTERVAL_MS = 5000;
+  var REPEAT_SCAN_MS = 500;
+  function repeatMs(kind){return window.BO_NOTIFICATION_SOUNDS?.repeatMs(kind)||5000;}
   var LOGIN_MARKER_KEY = 'bo_operation_login_marker';
   var STATE_KEY = 'bo_operation_notification_state_v5_b' + BRAND_ID;
   var PENDING_KEY = 'bo_operation_notification_pending_v5_b' + BRAND_ID;
   var SESSION_KEY = 'bo_operation_notification_session_v5_b' + BRAND_ID;
-  var PLAY_LOCK_KEY = 'bo_operation_notification_play_lock_v5_b' + BRAND_ID;
 
   var audioMap = {};
   var queued = [];
@@ -63,7 +63,7 @@
     bindHeaderAcknowledgement();
     check(true);
     startBackgroundPolling();
-    repeatTimer = window.setInterval(repeatPendingSounds, REPEAT_INTERVAL_MS);
+    repeatTimer = window.setInterval(repeatPendingSounds, REPEAT_SCAN_MS);
     window.addEventListener('storage', handleSharedNotificationState);
     try {
       if ('BroadcastChannel' in window) {
@@ -175,9 +175,10 @@
 
   function setPending(kind, value){
     var p = getPending();
+    var wasPending=p[kind];
     p[kind] = !!value;
     writeJson(PENDING_KEY, p);
-    if (!value){removeQueued(kind);delete lastPlayAt[kind];}
+    if (!value){removeQueued(kind);delete lastPlayAt[kind];if(wasPending)window.BO_NOTIFICATION_SOUNDS?.reset(kind);}
   }
 
   function isNewLoginSession(){
@@ -251,10 +252,10 @@
     var source=window.BO_NOTIFICATION_SOUNDS ? BO_NOTIFICATION_SOUNDS.source(kind) : null;
     if(audioMap[kind]&&audioMap[kind].source!==source){stopAudio(kind);delete audioMap[kind];}
     if(!source)return null;
-    if(!audioMap[kind]){var player=new Audio(source);player.preload='auto';player.source=source;audioMap[kind]=player;}
+    if(!audioMap[kind]){var player=new Audio(source);player.preload='auto';player.source=source;player.playbackRate=window.BO_NOTIFICATION_SOUNDS?.rate(kind)||1;audioMap[kind]=player;}
     return audioMap[kind];
   }
-  document.addEventListener('bo:notification-sounds-changed',function(){stopAudio('wallet');audioMap={};lastPlayAt={};});
+  document.addEventListener('bo:notification-sounds-changed',function(){stopAudio('wallet');audioMap={};});
 
   function installUnlock(){
     var unlock = function(){ unlockAudio(); };
@@ -296,43 +297,23 @@
   }
 
   function queueSound(kind){
-    if (!mayNotify(kind) || Date.now()-Number(lastPlayAt[kind]||0)<REPEAT_INTERVAL_MS || !getAudio(kind)) return;
+    if (!mayNotify(kind) || Date.now()-Number(lastPlayAt[kind]||0)<repeatMs(kind) || !getAudio(kind)) return;
     if (queued.indexOf(kind) === -1) queued.push(kind);
     if (isLeader()) flushQueue();
-  }
-
-  function claimPlay(kind){
-    var now = Date.now();
-    try{
-      var lock = readJson(PLAY_LOCK_KEY, {});
-      if (lock.kind === kind && lock.owner !== TAB_ID && now - Number(lock.time || 0) < REPEAT_INTERVAL_MS - 500) return false;
-      writeJson(PLAY_LOCK_KEY, {kind:kind,time:now,owner:TAB_ID});
-      // localStorage writes are synchronous, but another tab can race between the
-      // read and write. Re-read and only play if this tab still owns the lock.
-      lock = readJson(PLAY_LOCK_KEY, {});
-      if (lock.kind !== kind || lock.owner !== TAB_ID) return false;
-    }catch(e){}
-    return true;
-  }
-
-  function releasePlayLock(kind){
-    try{
-      var lock = readJson(PLAY_LOCK_KEY, {});
-      if (lock.kind === kind && lock.owner === TAB_ID) localStorage.removeItem(PLAY_LOCK_KEY);
-    }catch(e){}
   }
 
   function flushQueue(){
     if (!queued.length || !isLeader() || playing) return;
     if(KINDS.some(function(k){var a=audioMap[k];return a&&!a.paused&&!a.ended;}))return;
     var kind = queued.shift();
-    if (!getPending()[kind]||!mayNotify(kind)||Date.now()-Number(lastPlayAt[kind]||0)<REPEAT_INTERVAL_MS) return flushQueue();
-    if (!isLeader() || !claimPlay(kind)) return;
+    if (!getPending()[kind]||!mayNotify(kind)||Date.now()-Number(lastPlayAt[kind]||0)<repeatMs(kind)) return flushQueue();
+    if (!isLeader()) return;
+    var claim=window.BO_NOTIFICATION_SOUNDS?.claim(kind);if(!claim)return;
     playing=true;
     play(kind).then(function(played){
-      playing=false;if(played){lastPlayed=kind;lastPlayAt[kind]=Date.now();}
+      playing=false;if(played&&getPending()[kind]){lastPlayed=kind;lastPlayAt[kind]=claim.time;}
       // Do not let a background tab that Chrome blocked from autoplay silence all other BO tabs.
-      if (!played) releasePlayLock(kind);
+      if (!played) window.BO_NOTIFICATION_SOUNDS?.release(claim);
       if (queued.length) setTimeout(flushQueue, 350);
     });
   }

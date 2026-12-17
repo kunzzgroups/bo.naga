@@ -57,7 +57,7 @@
     const saveBtn = document.getElementById('acsSave'), cancelBtn = document.getElementById('acsCancel'), barStatus = document.getElementById('acsSaveStatus');
     const sounds = document.getElementById('boNotificationSoundSettings');
     let soundDirty = false, busy = false;
-    sounds?.addEventListener('change', function(e){ if (e.target.closest('[data-sound-fields]')) soundDirty = true; });
+    for(const event of ['input','change'])sounds?.addEventListener(event, function(e){ if (e.target.closest('[data-sound-fields]')) soundDirty = true; });
     const say = function(msg, type){ if (barStatus){ barStatus.textContent = msg || ''; barStatus.className = 'upload-status ' + (type || ''); } };
     saveBtn?.addEventListener('click', async function(){
       if (busy) return;
@@ -68,7 +68,7 @@
       try{
         if (doProfile) ok = (await saveProfile()) && ok;
         if (doPw) ok = (await pw.save()) && ok;
-        if (doSounds){ const b = sounds && sounds.querySelector('[data-sound-save]'); if (b && !b.disabled){ b.click(); soundDirty = false; } else ok = false; }
+        if (doSounds){ const saved=await sounds?.saveSoundSettings?.(); if(saved) soundDirty=false; else ok=false; }
       } finally { busy = false; saveBtn.disabled = false; cancelBtn && (cancelBtn.disabled = false); }
       say(ok ? 'Changes saved.' : 'Some changes were not saved. See the message in that section.', ok ? 'success' : 'error');
     });

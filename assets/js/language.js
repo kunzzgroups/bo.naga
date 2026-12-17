@@ -31,6 +31,7 @@ async function loadTranslation(){
     if(!state.languages.length) await loadLanguages();
     const qs = new URLSearchParams({refType, refId});
     const json = await apiJson(adminApi('TRANSLATION_GET') + '?' + qs.toString());
+    if(refType!==document.getElementById('refType')?.value||refId!==document.getElementById('refId')?.value)return;
     state.translations = json.data || {};
     renderEditor(refType, refId);
     setBox('translationStatus','Ready.','success');
@@ -39,7 +40,7 @@ async function loadTranslation(){
 function renderEditor(refType, refId){
   const editor=document.getElementById('translationEditor');
   const fields=getFields();
-  const langs=state.languages.filter(l=>Number(l.status ?? 1) === 1 && String(l.code).toLowerCase() !== 'en');
+  const langs=refType==='frontend_notice'?[{code:'en',name:'English'},{code:'zh',name:'中文'}]:state.languages.filter(l=>Number(l.status ?? 1) === 1 && String(l.code).toLowerCase() !== 'en');
   editor.innerHTML = langs.map(lang => `<div class="translation-card"><h3>${esc(lang.name)} <small>${esc(lang.code)}</small></h3>${fields.map(field=>{
     const data=(state.translations[lang.code] || {});
     const isImage = /image|icon|logo|favicon|banner|background/i.test(field);
@@ -81,6 +82,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   loadLanguages().catch(e=>setBox('languageStatus',e.message,'error'));
   document.getElementById('languageForm')?.addEventListener('submit', saveLanguage);
   document.getElementById('refreshLangBtn')?.addEventListener('click', loadLanguages);
+  const type=document.getElementById('refType'),id=document.getElementById('refId'),fields=document.getElementById('fieldKeys');
+  function syncNotice(){const notice=type.value==='frontend_notice';id.readOnly=fields.readOnly=notice;if(notice){id.value='1';fields.value="bank_first_setup_note,bank_pending_setup_note,bank_change_disabled,bank_registration_no_session,bank_required_error,bank_account_invalid,bank_saving,bank_saved,bank_save_failed,bank_load_failed,request_failed,game_access_revoked,game_session_closed,game_settlement_pending,game_wallet_refresh";}else{id.value='';fields.value='name,image,title,description';}document.getElementById('translationEditor').replaceChildren();}
+  type.addEventListener('change',syncNotice);syncNotice();
   document.getElementById('loadTranslationBtn')?.addEventListener('click', loadTranslation);
   document.getElementById('languageList')?.addEventListener('click', e=>{ const b=e.target.closest('[data-edit-lang]'); if(!b) return; const l=state.languages.find(x=>x.code===b.dataset.editLang); if(!l) return; langCode.value=l.code; langName.value=l.name; langSort.value=l.sortOrder||0; langStatus.value=String(l.status??1); });
   document.getElementById('translationEditor')?.addEventListener('click', e=>{ const t=e.target.closest('[data-save-text]'); const i=e.target.closest('[data-save-image]'); if(t) saveText(t).catch(err=>setBox('translationStatus',err.message,'error')); if(i) saveImage(i).catch(err=>setBox('translationStatus',err.message,'error')); });

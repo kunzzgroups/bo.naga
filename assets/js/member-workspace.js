@@ -56,15 +56,18 @@
    if(!root.isConnected)throw Error('Page changed');
    const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/member/'+path,{method,cache:'no-store',headers:{...BO_AUTH.authHeader(),...(brand?{'X-Brand-Id':String(brand)}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
    let j=null;try{j=await r.json();}catch(_){}
-   if([404,405,501].includes(r.status)||!j)throw Error('This action is not available yet - the backend has not added it.');
-   if(!r.ok||j.status!=='success')throw Error(j.message||'Request failed');return j.data;}
+   if(!j)throw Error('Invalid server response. Reload before retrying.');
+   if(r.status===404)throw Error('Announcement not found. Reload the list.');
+   if(r.status===405||r.status===501)throw Error('Announcement API update required.');
+   if(!r.ok||j.status!=='success')throw Error(j.message||'Request failed');
+   if(!root.isConnected||Number(j.data?.brandId)!==brand)throw Error('Brand changed. Reload the page.');return j.data;}
  async function saveEdit(){const row=sent.get(viewing);if(!row)return;const title=$('mwaEditTitle').value.trim(),messageText=$('mwaEditMessage').value.trim();if(!title||!messageText)throw Error('Complete title and message');
    if(title===row.title&&messageText===row.message){setEditing(false);return;}
    await change('announcements/'+encodeURIComponent(row.id),'PUT',{brandId:brand,title,message:messageText});
    row.title=title;row.message=messageText;const item=root.querySelector('.mwa-item[data-id="'+viewing+'"]');if(item){item.querySelector('.mwa-item-title').textContent=title;item.querySelector('.mwa-item-text').textContent=messageText;}
    message('Announcement updated.');showView(viewing);}
  async function removeViewing(){const row=sent.get(viewing);if(!row)return;if(!confirm('Delete "'+row.title+'"? Members will no longer see it. This cannot be undone.'))return;
-   await change('announcements/'+encodeURIComponent(row.id),'DELETE');
+   await change('announcements/'+encodeURIComponent(row.id),'DELETE',{brandId:brand});
    const item=root.querySelector('.mwa-item[data-id="'+viewing+'"]');const next=item?.nextElementSibling||item?.previousElementSibling;item?.remove();sent.delete(viewing);
    message('Announcement deleted.');applyFilter();if(next&&next.dataset.id)showView(next.dataset.id);else showCompose();}
  async function loadHistory(replace){if(reset)return;if(replace){historyCursor=0;sent.clear();$('mwHistory').replaceChildren();}const d=await api('announcements?before='+historyCursor);

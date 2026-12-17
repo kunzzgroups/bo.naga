@@ -911,6 +911,8 @@
   }
 
   function installNotificationSoundUnlock(){
+    // The global listener owns all audio (including on the chat page).
+    if(window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__)return;
     /* The unlock handlers remove themselves on the first interaction, but a page entered and
        left without one kept them - and this file re-runs on every entry, so pointerdown /
        keydown / touchstart accumulated (measured on livechat.html). One slot: the previous
@@ -937,7 +939,7 @@
     const source=window.BO_NOTIFICATION_SOUNDS?.source('livechat');
     if(notificationAudio&&notificationAudio.source!==source){notificationAudio.pause();notificationAudio=null;}
     if(!source)return null;
-    if(!notificationAudio){notificationAudio=new Audio(source);notificationAudio.source=source;notificationAudio.preload='auto';}
+    if(!notificationAudio){notificationAudio=new Audio(source);notificationAudio.source=source;notificationAudio.preload='auto';}notificationAudio.playbackRate=window.BO_NOTIFICATION_SOUNDS?.rate('livechat')||1;
     return notificationAudio;
   }
 
@@ -969,7 +971,8 @@
     try{
       const audio = getNotificationAudio();
       if(!audio)return;
-      audio.pause();
+      if(!audio.paused&&!audio.ended)return;
+      const claim=window.BO_NOTIFICATION_SOUNDS?.claim('livechat');if(!claim)return;
       audio.currentTime = 0;
       audio.muted = false;
       const played = audio.play();
@@ -978,6 +981,7 @@
           notificationAudioUnlocked = true;
           notificationSoundQueued = false;
         }).catch(function(){
+          window.BO_NOTIFICATION_SOUNDS?.release(claim);
           notificationSoundQueued = true;
         });
       }
@@ -985,6 +989,7 @@
   }
 
   function notifyIncoming(c){
+    if(window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__)return;
     playIncomingMessageSound();
     try{
       if('Notification' in window && Notification.permission === 'granted'){

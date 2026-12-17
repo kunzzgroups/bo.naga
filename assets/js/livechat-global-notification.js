@@ -4,8 +4,8 @@
   if (window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__) return;
   window.__BO_LIVECHAT_GLOBAL_NOTIFICATION__ = true;
 
-  var REMINDER_INTERVAL_MS = 8000;
-  var REMINDER_LOCK_MS = 6500;
+  var REMINDER_SCAN_MS = 500;
+  var attemptPending = false;
   var audio = null;
   var audioUnlocked = false;
   var queuedSound = false;
@@ -133,7 +133,6 @@
       latestUnreadConversation = null;
       queuedSound = false;
       stopCurrentSound();
-      clearReminderClaim();
       updatePageIndicators(0);
       if(unsubscribe){ try{ unsubscribe(); }catch(e){} unsubscribe = null; }
       return;
@@ -155,14 +154,15 @@
       }
     });
 
+    var wasUnread=currentUnreadTotal>0;
     currentUnreadTotal = total;
     latestUnreadConversation = latestIncoming;
     updatePageIndicators(total);
 
     if (!total){
+      if(wasUnread)window.BO_NOTIFICATION_SOUNDS?.reset('livechat');
       queuedSound = false;
       stopCurrentSound();
-      clearReminderClaim();
     }
 
     if (firstSnapshot){
@@ -196,30 +196,14 @@
         currentUnreadTotal = 0;
         queuedSound = false;
         stopCurrentSound();
-        clearReminderClaim();
         updatePageIndicators(0);
         if(unsubscribe){ try{ unsubscribe(); }catch(e){} unsubscribe = null; }
         if(reminderTimer){ clearInterval(reminderTimer); reminderTimer = null; }
         return;
       }
       if (currentUnreadTotal <= 0) return;
-      if (!claimReminderSound()) return;
       playSound();
-    }, REMINDER_INTERVAL_MS);
-  }
-
-  function claimReminderSound(){
-    var now = Date.now();
-    try{
-      var previous = Number(localStorage.getItem(stateKey('reminder_sound_at')) || 0);
-      if (previous && now - previous < REMINDER_LOCK_MS) return false;
-      localStorage.setItem(stateKey('reminder_sound_at'), String(now));
-    }catch(e){}
-    return true;
-  }
-
-  function clearReminderClaim(){
-    try{ localStorage.removeItem(stateKey('reminder_sound_at')); }catch(e){}
+    }, REMINDER_SCAN_MS);
   }
 
   function persistState(total, incomingMs){
@@ -262,7 +246,7 @@
     var source=window.BO_NOTIFICATION_SOUNDS ? BO_NOTIFICATION_SOUNDS.source('livechat') : null;
     if(audio&&audio.source!==source){stopCurrentSound();audio=null;audioUnlocked=false;}
     if(!source)return null;
-    if(!audio){audio=new Audio(source);audio.source=source;audio.preload='auto';}
+    if(!audio){audio=new Audio(source);audio.source=source;audio.preload='auto';audio.playbackRate=window.BO_NOTIFICATION_SOUNDS?.rate('livechat')||1;}
     return audio;
   }
   document.addEventListener('bo:notification-sounds-changed',function(){stopCurrentSound();audio=null;audioUnlocked=false;});
@@ -296,25 +280,29 @@
   }
 
   function playSound(){
+    if(attemptPending)return;
     if(!hasLivechatPermission()){
       queuedSound = false;
       stopCurrentSound();
       return;
     }
     if (currentUnreadTotal <= 0) return;
+    var claim=null;
     try{
       var player = getAudio();
       if(!player)return;
       if(!player.paused&&!player.ended)return;
+      claim=window.BO_NOTIFICATION_SOUNDS?.claim('livechat');if(!claim)return;
+      attemptPending=true;
       player.muted = false;
       player.pause();
       player.currentTime = 0;
       var played = player.play();
       if (played && typeof played.then === 'function'){
-        played.then(function(){ audioUnlocked = true; queuedSound = false; })
-          .catch(function(){ queuedSound = currentUnreadTotal > 0; });
-      }
-    }catch(e){ queuedSound = currentUnreadTotal > 0; }
+        played.then(function(){ attemptPending=false;if(!hasLivechatPermission()||currentUnreadTotal<=0||player!==audio){player.pause();return;}audioUnlocked = true; queuedSound = false; })
+          .catch(function(){ attemptPending=false;window.BO_NOTIFICATION_SOUNDS?.release(claim);queuedSound = currentUnreadTotal > 0; });
+      }else{attemptPending=false;audioUnlocked=true;queuedSound=false;}
+    }catch(e){ attemptPending=false;window.BO_NOTIFICATION_SOUNDS?.release(claim);queuedSound = currentUnreadTotal > 0; }
   }
 
   function notifyIncoming(conversation){
