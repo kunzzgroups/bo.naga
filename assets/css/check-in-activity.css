@@ -74,7 +74,7 @@ html[data-bo-theme="dark"] .ci-page .ci-toast.is-error{background:#3B1F22;color:
 }
 
 /* Campaign card collapses to its head; the head line then carries a one-line summary. */
-.ci-page .ci-collapse-btn{width:36px;min-width:36px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+.ci-page #ciConfigToggle.ci-collapse-btn{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
 .ci-page .ci-card-head .ci-head-btn + .ci-collapse-btn{margin-left:0}
 .ci-page .ci-summary{display:none}
 .ci-page .ci-card.is-collapsed .ci-summary{display:inline}
