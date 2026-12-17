@@ -7393,5 +7393,11 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Configured on server (saving moves this brand to BO settings)": "已在服务器配置（保存后此品牌改用后台设置）",
   "Not configured": "未配置",
   "IP Whitelist": "IP 白名单",
+  "Only BO administrator login is affected; Naga player login and Agent Portal login are not changed.": "只影响后台管理员登录，不会改变 Naga 玩家登录和代理门户登录。",
+  "In whitelist": "在白名单内",
+  "Not in whitelist": "不在白名单内",
+  "Search IP or label": "搜索 IP 或标签",
+  "No rules match this filter.": "没有符合筛选条件的规则。",
+  "Current admin IP": "当前管理员 IP",
   "Username or member ID": "用户名或会员 ID"
 });

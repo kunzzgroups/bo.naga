@@ -232,6 +232,7 @@
     /* Promotion form: provider cards ("391 games") and its data-check errors. */
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    [/^([\d,]+) (?:rules?|Rules)$/, '$1 条规则'],
     /* Frontend Display: SMS registration credit line. */
     [/^Available SMS credit: ([\d,]+) — top up required\. Existing verification policy is retained\.$/, '可用短信额度：$1 — 需要充值。现有验证设置保持不变。'],
     [/^Available SMS credit: ([\d,]+)$/, '可用短信额度：$1'],
