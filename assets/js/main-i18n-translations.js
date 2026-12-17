@@ -7187,5 +7187,9 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Cumulative reward": "累计奖励",
   "Fill right →": "向右填充 →",
   "Click a day cell first, then Fill right.": "请先点选一个日期格，再按向右填充。",
-  "scroll sideways": "可左右滑动"
+  "scroll sideways": "可左右滑动",
+  "Schedule": "活动期间",
+  "By date": "按日期",
+  "Always on": "长期有效",
+  "No date range: the activity starts on the day you save and runs for up to 2 years (the longest the system allows).": "不设日期：活动从保存当天开始，最长持续 2 年（系统允许的上限）。"
 });
