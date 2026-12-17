@@ -232,6 +232,14 @@
     /* Promotion form: provider cards ("391 games") and its data-check errors. */
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    /* Rebate schedule summary (rebate-management.js): "Daily 00:01 · Weekly Mon 00:15 · Monthly day 1 00:20 · <zone>". */
+    [/^(Daily \S+|Daily off) · (Weekly \S+ \S+|Weekly off) · (Monthly day \d+ \S+|Monthly off) · (.+)$/, function(m,d){
+      var WD={Mon:'一',Tue:'二',Wed:'三',Thu:'四',Fri:'五',Sat:'六',Sun:'日'};
+      var day=/^Daily off$/.test(m[1])?(known(d,'Daily off')||m[1]):(known(d,'Daily')||'Daily')+' '+m[1].slice(6);
+      var wk=/^Weekly off$/.test(m[2])?(known(d,'Weekly off')||m[2]):(function(p){ return WD[p[1]]?(known(d,'Weekly')||'Weekly')+WD[p[1]]+' '+p[2]:(known(d,'Weekly')||'Weekly')+' '+p[1]+' '+p[2]; })(m[2].split(' '));
+      var mo=/^Monthly off$/.test(m[3])?(known(d,'Monthly off')||m[3]):(function(p){ return (known(d,'Monthly day')||'Monthly day')+' '+p[2]+' 日 '+p[3]; })(m[3].split(' '));
+      return day+' · '+wk+' · '+mo+' · '+(ZONE_CN[m[4]]?ZONE_CN[m[4]]+'时间':m[4]); }],
+    [/^Automatic settlement off · (.+)$/, function(m,d){ return (known(d,'Automatic settlement off')||'Automatic settlement off')+' · '+(ZONE_CN[m[1]]?ZONE_CN[m[1]]+'时间':m[1]); }],
     /* Rebate schedule worker results (backend text in the Last run line). */
     [/^(Settled|Finalized) (daily|weekly|monthly) rebate (?:for )?(\S+) to (\S+)$/i, function(m){ return '已'+(/^settled$/i.test(m[1])?'结算':'确认')+' '+m[3]+' 至 '+m[4]+' 的'+{daily:'每日',weekly:'每周',monthly:'每月'}[m[2].toLowerCase()]+'返水'; }],
     [/^(Settled|Finalized) (daily|weekly|monthly) rebate (?:for )?(\S+)$/i, function(m){ return '已'+(/^settled$/i.test(m[1])?'结算':'确认')+' '+m[3]+' 的'+{daily:'每日',weekly:'每周',monthly:'每月'}[m[2].toLowerCase()]+'返水'; }],
