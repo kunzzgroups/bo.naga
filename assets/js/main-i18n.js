@@ -232,6 +232,11 @@
     /* Promotion form: provider cards ("391 games") and its data-check errors. */
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    /* VIP EXP log references (LOGIN-<member>-<day>, DEPOSIT-<deposit ref>, FIRST-DEPOSIT-<member>, REGISTRATION-<member>). */
+    [/^LOGIN-(\d+)-(\d{4}-\d{2}-\d{2})$/, '每日登录-$1-$2'],
+    [/^FIRST-DEPOSIT-(\d+)$/, '首次存款-$1'],
+    [/^DEPOSIT-(DP-\d+)$/, '存款-$1'],
+    [/^REGISTRATION-(\d+)$/, '注册-$1'],
     /* VIP EXP log remarks written by the backend. */
     [/^First approved deposit VIP EXP \((.+)\)$/, '首次存款审批通过 VIP 经验值（$1）'],
     [/^EXP from approved deposit \((.+)\)$/, '存款审批通过获得的经验值（$1）'],

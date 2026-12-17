@@ -215,6 +215,21 @@
   body.addEventListener('scroll',()=>{ head.scrollLeft=body.scrollLeft; },{passive:true});
  }
 
+ /* Member column: one line, the member's display name (falls back to username, then ID). */
+ function memberName(x){for(const k of ['displayName','fullName','name','nickname','username']){const v=x&&x[k];if(v!=null&&String(v).trim())return String(v).trim();}return '';}
+ /* Date cell shows the day; the time is a hover tip (the listing pattern, .bo-tx-datetime[data-tip] + #umTimeTip).
+    Window slot so a page swap re-binds once instead of stacking. */
+ function vipTip(){
+  const tip=()=>{let t=document.getElementById('umTimeTip');if(!t){t=document.createElement('div');t.id='umTimeTip';t.className='um-time-tip';t.setAttribute('role','tooltip');t.setAttribute('aria-hidden','true');document.body.appendChild(t);}return t;};
+  const hide=()=>{const t=document.getElementById('umTimeTip');if(t)t.classList.remove('is-on','is-below');};
+  const show=el=>{const t=tip(),text=el.getAttribute('data-tip')||'';if(!text){hide();return;}t.textContent=text;t.classList.add('is-on');t.classList.remove('is-below');const r=el.getBoundingClientRect(),tr=t.getBoundingClientRect();let top=r.top-tr.height-8,below=false;if(top<8){below=true;top=r.bottom+8;}t.classList.toggle('is-below',below);const left=Math.max(8,Math.min(r.left+r.width/2-tr.width/2,innerWidth-tr.width-8));t.style.left=Math.round(left)+'px';t.style.top=Math.round(top)+'px';};
+  const find=e=>e.target&&e.target.closest&&e.target.closest('.vip-log-day[data-tip]');
+  const old=window.__vipExpTip;if(old){document.removeEventListener('mouseover',old.over);document.removeEventListener('mouseout',old.out);document.removeEventListener('focusin',old.over);document.removeEventListener('focusout',old.out);window.removeEventListener('scroll',old.hide,true);}
+  const h={over:e=>{const el=find(e);if(el)show(el);},out:e=>{const el=find(e);if(!el)return;if(e.relatedTarget&&el.contains(e.relatedTarget))return;hide();},hide};
+  document.addEventListener('mouseover',h.over);document.addEventListener('mouseout',h.out);document.addEventListener('focusin',h.over);document.addEventListener('focusout',h.out);window.addEventListener('scroll',h.hide,true);
+  window.__vipExpTip=h;
+ }
+ vipTip();
  function splitDate(v){
   if(!v) return {day:'—',time:'',title:''};
   const d=new Date(v);
@@ -260,10 +275,9 @@
     const dt=splitDate(x.createdAt);
     const change=Number(x.experienceChange||0);
     const pos=change>=0;
-    const mobile=x.mobile?`<small>${esc(x.mobile)}</small>`:'';
     return `<tr>
-      <td><span class="vip-log-datetime" title="${dt.title}"><span class="vip-log-date">${dt.day}</span><span class="vip-log-time">${dt.time}</span></span></td>
-      <td class="vip-log-member"><b>${x.username?esc(x.username):`<span>ID</span> ${esc(x.memberId)}`}</b>${mobile}</td>
+      <td>${dt.time?`<span class="bo-tx-datetime vip-log-day" tabindex="0" data-tip="${dt.time}">${dt.day}</span>`:`<span class="bo-tx-datetime vip-log-day">${dt.day}</span>`}</td>
+      <td class="vip-log-member"><b>${memberName(x)?esc(memberName(x)):`<span>ID</span> ${esc(x.memberId)}`}</b></td>
       <td><span class="vip-source-pill" data-i18n-code>${esc(x.sourceType||'—')}</span></td>
       <td class="${pos?'vip-exp-positive':'vip-exp-negative'}">${pos?'+':''}${change.toLocaleString()}</td>
       <td class="vip-log-num">${Number(x.balanceBefore||0).toLocaleString()}</td>

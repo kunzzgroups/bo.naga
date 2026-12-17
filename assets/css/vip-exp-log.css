@@ -613,6 +613,9 @@ html body.vip-exp-log-page .vip-log-date{color:#18191C;font-weight:700}
 html body.vip-exp-log-page .vip-log-time{color:#57534E;font-size:12px;font-weight:600}
 html[data-bo-theme="dark"] body.vip-exp-log-page .vip-log-date{color:#F5F5F4}
 html[data-bo-theme="dark"] body.vip-exp-log-page .vip-log-time{color:#D4D4D8}
+/* Date cell: the day only; the time is the hover tip (.bo-tx-datetime[data-tip] -> #umTimeTip). */
+html body.vip-exp-log-page .vip-log-day{color:#18191C;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:default}
+html[data-bo-theme="dark"] body.vip-exp-log-page .vip-log-day{color:#F5F5F4}
 
 html body.vip-exp-log-page .vip-log-member b{
   display:block;
