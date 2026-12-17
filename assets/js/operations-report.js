@@ -247,7 +247,8 @@
   async function prLocalize(rows){
     if(!PR_IS||!rows.length||!window.MAIN_I18N_TRANSLATIONS)return;
     const api=k=>(window.API_CONFIG?.BASE_URL||'')+(window.API_CONFIG?.ENDPOINTS?.[k]||'');
-    const cache=window.__prNameZh||(window.__prNameZh={});
+    const PR_ZH_KEY='bo_pr_name_zh';
+    const cache=window.__prNameZh||(window.__prNameZh=(()=>{try{const c=JSON.parse(sessionStorage.getItem(PR_ZH_KEY)||'null');return c&&Date.now()-c.at<600000?c.map:{};}catch(e){return {};}})());
     const brand=String(localStorage.getItem('bo_active_brand_id')||'');
     let byCode=null;
     const idOf=async x=>{
@@ -281,6 +282,7 @@
         if(zh&&zh!==en&&dict[en]!==zh){dict[en]=zh;added++;}
       }));
     }
+    try{sessionStorage.setItem(PR_ZH_KEY,JSON.stringify({at:(JSON.parse(sessionStorage.getItem(PR_ZH_KEY)||'null')||{}).at||Date.now(),map:cache}));}catch(e){}
     if(added&&window.MainI18n&&typeof window.MainI18n.refresh==='function')window.MainI18n.refresh();
   }
   function prTotals(){

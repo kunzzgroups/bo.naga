@@ -100,6 +100,18 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
     render();
     return true;
   }
+  /* Any visit: the provider list takes ~1.3 s (681 KB) on live, so the last list this tab drew is shown at once
+     (dimmed, buttons held) while load() fetches the live one. */
+  function paintFromSnapshotAny(){
+    if(!isListPage || rows.length) return false;
+    var snap = readListSnapshot();
+    if(!snap) return false;
+    rows = snap.rows;
+    if(Array.isArray(snap.categories) && snap.categories.length) categories = snap.categories;
+    render();
+    if(window.BO_SWR && list) BO_SWR.stale(list, true);
+    return true;
+  }
   const RETURN_KEY = 'bo_gp_list_return';
   /* A return to this list is positioned by us, not by the browser's own restore - the two would otherwise
      both run and the second one is visible as a jump. */
@@ -793,6 +805,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
         setStatus('Latest provider and category data loaded.', 'success');
       }
     }catch(err){ setStatus(err.message || 'Failed to load.', 'error'); if(isListPage) render(); }
+    if(window.BO_SWR && list) BO_SWR.stale(list, false);
     /* the refresh above re-renders; a snapshot-painted page must not move under the operator */
     if(isListPage && keepY >= 0){
       var restore = function(){
@@ -1460,7 +1473,7 @@ const CALLBACK_API = { previewBase: API_CONFIG.BASE_URL + API_CONFIG.ENDPOINTS.P
   }); document.querySelectorAll('[data-wallet-action]').forEach(btn => btn.addEventListener('click', () => wallet(btn.dataset.walletAction))); const syncBtn=document.getElementById('syncSelectedProviderBtn'); if(syncBtn) syncBtn.addEventListener('click', syncGames); const debugBtn=document.getElementById('debugSelectedProviderBtn'); if(debugBtn) debugBtn.addEventListener('click', debugGames); const cbBtn=document.getElementById('callbackPreviewBtn'); if(cbBtn) cbBtn.addEventListener('click', callbackPreview); const reportBtn=document.getElementById('ledgerSummaryBtn'); if(reportBtn) reportBtn.addEventListener('click', ledgerSummary); if(form) reset();
   // Never allow a stale edit snapshot to submit provider configuration before scoped data loads.
   if(form && saveBtn) saveBtn.disabled=true;
-  ensureTenantContext().then(()=>{paintFromSnapshotIfReturn();return load();}).catch(e=>setStatus(e.message||"Unable to verify brand context.","error"));
+  ensureTenantContext().then(()=>{paintFromSnapshotIfReturn()||paintFromSnapshotAny();return load();}).catch(e=>setStatus(e.message||"Unable to verify brand context.","error"));
 })();
 
 (function(){

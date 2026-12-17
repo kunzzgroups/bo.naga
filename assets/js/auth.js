@@ -691,7 +691,7 @@
       if(rebuildRail || !window.__boRailPainted) this.renderSidebar(user);
       else this.mountSidebarToggle();
     },
-    logout: function(){ try{ localStorage.removeItem('bo_member_list_cache'); localStorage.removeItem('bo_game_catalog_cache'); }catch(e){} try{ const t=localStorage.getItem(this.tokenKey); if(t) fetch(API_CONFIG.BASE_URL + '/auth/admin/logout',{method:'POST',headers:{'Authorization':'Bearer '+t},keepalive:true}).catch(()=>{}); }catch(e){} localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); try{ localStorage.removeItem('bo_shell_nav_v1'); localStorage.removeItem('bo_shell_nav_user_v1'); localStorage.removeItem(GROUP_META_CACHE); for(var _i=localStorage.length-1;_i>=0;_i--){var _k=localStorage.key(_i);if(_k&&_k.indexOf('bo_shell_nav_v1_')===0){try{localStorage.removeItem(_k);}catch(e){}}} }catch(e){} try{ sessionStorage.removeItem('bo_operation_login_marker'); sessionStorage.removeItem('bo_operation_login_played'); sessionStorage.removeItem('bo_admin_me_refreshed_at'); sessionStorage.removeItem('bo_brand_context_cache_v3'); }catch(e){} window.location.href = 'login.html'; },
+    logout: function(){ try{ localStorage.removeItem('bo_member_list_cache'); localStorage.removeItem('bo_game_catalog_cache'); if(window.BO_SWR) BO_SWR.clear(); }catch(e){} try{ const t=localStorage.getItem(this.tokenKey); if(t) fetch(API_CONFIG.BASE_URL + '/auth/admin/logout',{method:'POST',headers:{'Authorization':'Bearer '+t},keepalive:true}).catch(()=>{}); }catch(e){} localStorage.removeItem(this.tokenKey); localStorage.removeItem(this.userKey); try{ localStorage.removeItem('bo_shell_nav_v1'); localStorage.removeItem('bo_shell_nav_user_v1'); localStorage.removeItem(GROUP_META_CACHE); for(var _i=localStorage.length-1;_i>=0;_i--){var _k=localStorage.key(_i);if(_k&&_k.indexOf('bo_shell_nav_v1_')===0){try{localStorage.removeItem(_k);}catch(e){}}} }catch(e){} try{ sessionStorage.removeItem('bo_operation_login_marker'); sessionStorage.removeItem('bo_operation_login_played'); sessionStorage.removeItem('bo_admin_me_refreshed_at'); sessionStorage.removeItem('bo_brand_context_cache_v3'); }catch(e){} window.location.href = 'login.html'; },
     requireLogin: function(){
       if(!this.token() && pageName() !== 'login.html'){
         // Preserve the BO page the admin explicitly requested. Previously a direct
@@ -2518,6 +2518,53 @@
       clearInterval(timer);
     };
   }catch(e){}
+})();
+
+/* BO_SWR: "show the last answer, then refresh" for the slow list requests (Referral ~0.9 s, Member Wallet
+   ~0.6 s, Win/Lose provider names ~1.3 s on live). A page reads the saved answer for a URL only when its list is
+   still empty (first paint of the visit), draws it at once, marks the list as updating, then draws the live
+   answer and saves it. Answers live in sessionStorage (this tab only), bound to BO_AUTH.cacheScope() (login
+   token / brand / API base) and dropped after 10 minutes. BO_SWR.stale(el,true) dims the list, shows a thin
+   moving bar and blocks its buttons until the live answer replaces it. */
+(function(){
+  if(window.BO_SWR) return;
+  var PREFIX='bo_swr:', TTL=10*60*1000, MAX_BYTES=1500000;
+  function scope(){ try{ return window.BO_AUTH&&BO_AUTH.cacheScope ? BO_AUTH.cacheScope() : ''; }catch(e){ return ''; } }
+  function norm(url){ return String(url||'').replace(/([?&])(_ts|_t|_verify|_boNotifyTs)=[^&]*&?/g,'$1').replace(/[?&]$/,''); }
+  function key(url){ return PREFIX+norm(url); }
+  function entries(){ var out=[]; try{ for(var i=0;i<sessionStorage.length;i++){ var k=sessionStorage.key(i); if(k&&k.indexOf(PREFIX)===0){ var at=0; try{ at=JSON.parse(sessionStorage.getItem(k)).at||0; }catch(e){} out.push({k:k,at:at}); } } }catch(e){} return out; }
+  function evictOldest(){ var list=entries().sort(function(a,b){return a.at-b.at;}); if(list.length){ try{ sessionStorage.removeItem(list[0].k); }catch(e){} return true; } return false; }
+  function ensureStyle(){
+    if(document.getElementById('boSwrStyle')) return;
+    var st=document.createElement('style'); st.id='boSwrStyle';
+    st.textContent='.bo-swr-stale{position:relative}'
+      +'.bo-swr-stale::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:5;pointer-events:none;'
+      +'background:linear-gradient(90deg,transparent,#F59E0B,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:boSwrBar 1.1s linear infinite}'
+      +'.bo-swr-stale tbody,.bo-swr-stale .ref-mobile-card{opacity:.72;transition:opacity .2s}'
+      +'.bo-swr-stale tbody button,.bo-swr-stale tbody a,.bo-swr-stale tbody input,.bo-swr-stale tbody select{pointer-events:none}'
+      +'@keyframes boSwrBar{from{background-position:-40% 0}to{background-position:140% 0}}'
+      +'@media (prefers-reduced-motion:reduce){.bo-swr-stale::before{animation:none;background:#F59E0B;opacity:.5}}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  window.BO_SWR={
+    read:function(url){
+      try{
+        var raw=sessionStorage.getItem(key(url)); if(!raw) return null;
+        var c=JSON.parse(raw);
+        if(!c||c.scope!==scope()||Date.now()-Number(c.at||0)>TTL){ sessionStorage.removeItem(key(url)); return null; }
+        return c.data;
+      }catch(e){ return null; }
+    },
+    write:function(url,data){
+      try{
+        var raw=JSON.stringify({scope:scope(),at:Date.now(),data:data});
+        if(raw.length>MAX_BYTES) return;
+        for(var i=0;i<8;i++){ try{ sessionStorage.setItem(key(url),raw); return; }catch(e){ if(!evictOldest()) return; } }
+      }catch(e){}
+    },
+    clear:function(){ entries().forEach(function(x){ try{ sessionStorage.removeItem(x.k); }catch(e){} }); },
+    stale:function(el,on){ if(!el) return; if(on) ensureStyle(); el.classList.toggle('bo-swr-stale',!!on); if(on) el.setAttribute('aria-busy','true'); else el.removeAttribute('aria-busy'); }
+  };
 })();
 
 /* Background prefetch of the two slow lists (User Management ~3 s, Game catalogue ~3 s on live), so the first

@@ -340,10 +340,13 @@
      the page on screen. */
   let allTimeRows = null;
   async function loadAllTimeTotals(){
+    const allUrl = url('MEMBER_WALLET_LIST') + '?' + query({all:true});
+    const rowsOf = json => { const data = (json && json.data) || {}; return sortRows(Array.isArray(data.content) ? data.content : (Array.isArray(data) ? data : [])); };
+    if(!allTimeRows && window.BO_SWR){ const saved = window.BO_SWR.read(allUrl); if(saved) updateMetrics(rowsOf(saved)); }
     try{
-      const json = await api(url('MEMBER_WALLET_LIST') + '?' + query({all:true}));
-      const data = json.data || {};
-      allTimeRows = sortRows(Array.isArray(data.content) ? data.content : (Array.isArray(data) ? data : []));
+      const json = await api(allUrl);
+      if(window.BO_SWR) window.BO_SWR.write(allUrl, json);
+      allTimeRows = rowsOf(json);
       updateMetrics(allTimeRows);
     }catch(e){
       /* Leave the tiles as they are rather than show a total that is only part of the list. */
@@ -490,12 +493,24 @@
         render(slice, {totalElements: total, totalPages, number: page - 1, size: pageSize});
         return;
       }
-      const json = await api(url('MEMBER_WALLET_LIST') + '?' + query());
+      const listUrl = url('MEMBER_WALLET_LIST') + '?' + query();
+      /* ~0.6 s on live: the first paint of a visit draws the last answer for this exact query, then the live one. */
+      const swr = !embedded && !hasRows ? window.BO_SWR : null;
+      const saved = swr ? swr.read(listUrl) : null;
+      if(saved){
+        const sd = saved.data || {};
+        render(sortRows(Array.isArray(sd.content) ? sd.content : []), sd.pagination || {});
+        swr.stale(body && body.closest('table'), true);
+      }
+      let json;
+      try{ json = await api(listUrl); }
+      finally{ if(saved) swr.stale(body && body.closest('table'), false); }
+      if(window.BO_SWR) window.BO_SWR.write(listUrl, json);
       const data = json.data || {};
       render(sortRows(Array.isArray(data.content) ? data.content : []), data.pagination || {});
     }catch(e){
       if (allTimeRows) updateMetrics(allTimeRows);
-      if(body) body.innerHTML='<tr><td colspan="16" class="text-danger">'+esc(e.message || 'Load failed')+'</td></tr>';
+      if(body && !body.querySelector('tr[data-member-wallet-row]')) body.innerHTML='<tr><td colspan="16" class="text-danger">'+esc(e.message || 'Load failed')+'</td></tr>';
       notifyDashboardReady();
     }finally{
       if(card){card.classList.remove('is-tx-busy');card.setAttribute('aria-busy','false');}

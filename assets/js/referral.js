@@ -223,17 +223,24 @@
   }
   async function loadMembers(){
     const body=document.getElementById('refMemberBody');
-    body.innerHTML='<tr><td colspan="7" class="ref-loading">Loading...</td></tr>';
-    document.getElementById('refMemberCards').innerHTML='<div class="ref-mobile-card"><h3>Loading...</h3></div>';
     const kw=document.getElementById('refKeyword').value.trim();
     const url=endpoint('REFERRAL_LIST')+(kw?'?keyword='+encodeURIComponent(kw):'');
+    /* The full list takes ~0.9 s on live: draw the last one this tab loaded at once, then the live answer. */
+    const swr=window.BO_SWR, staleBox=body.closest('table')||body;
+    const saved=(!kw&&swr&&!(state.members&&state.members.length))?swr.read(url):null;
+    if(saved){ state.members=getRows(saved); renderMembers(); swr.stale(staleBox,true); }
+    else{
+      body.innerHTML='<tr><td colspan="7" class="ref-loading">Loading...</td></tr>';
+      document.getElementById('refMemberCards').innerHTML='<div class="ref-mobile-card"><h3>Loading...</h3></div>';
+    }
     try{
       const json=await api(url);
+      if(!kw&&swr) swr.write(url,json);
       state.members=getRows(json);
       renderMembers();
     }catch(e){
-      body.innerHTML='<tr><td colspan="7" class="text-danger">'+esc(e.message)+'</td></tr>';
-    }
+      if(!saved) body.innerHTML='<tr><td colspan="7" class="text-danger">'+esc(e.message)+'</td></tr>';
+    }finally{ if(swr) swr.stale(staleBox,false); }
   }
   async function loadDownline(id,name){
     state.selected={id,name};
