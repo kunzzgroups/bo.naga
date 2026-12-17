@@ -2162,3 +2162,13 @@ html.gp-restoring body{
 html.gp-restoring-frame .report-content{
   visibility:hidden !important;
 }
+
+/* API Action Config toolbar (Wallet Launch Flow / Game Open Mode / Verified LOGOUT / Format JSON).
+   It was bottom-aligned, so when one help text wraps longer (the LOGOUT note runs to three lines in Chinese)
+   that field's label and select rose above the other two. Top-align the fields; the button drops by the
+   label row (18px label + 7px gap = 25px) so it sits on the same line as the three selects. */
+html body.page-game-provider-create .gpc-toolbar{align-items:flex-start}
+html body.page-game-provider-create .gpc-toolbar-actions{padding-top:25px;padding-bottom:0}
+@media (max-width:767.98px){
+  html body.page-game-provider-create .gpc-toolbar-actions{padding-top:0}
+}
