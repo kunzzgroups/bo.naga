@@ -229,6 +229,17 @@
     [/^View (.+) transactions$/, '查看 $1 交易'],
     [/^View (.+) detail$/, '查看 $1 明细'],
     /* Check-in Activity (check-in-activity.js): day headers, cell labels, points, summary line. */
+    /* Promotion form: provider cards ("391 games") and its data-check errors. */
+    [/^([\d,]+) games?$/, '$1 个游戏'],
+    [/^([\d,]+) Accounts?$/, '$1 个账户'],
+    [/^([\d,]+) selected \(maximum ([\d,]+)\)$/, '已选 $1 个（最多 $2 个）'],
+    [/^([\d,]+) records on this page\. Exact order confirmation required\.$/, '本页 $1 条记录。需要确认准确的订单。'],
+    [/^([\d,]+) records on this page\. ROOT direct recovery enabled\.$/, '本页 $1 条记录。已启用 ROOT 直接恢复。'],
+    [/^Admin \/ Merchant (\S+) · ([\d,]+)\/([\d,]+) custom sounds\.$/, '管理员 / 商户 $1 · 自定义声音 $2/$3。'],
+    [/^Brand (\d+) only · Changes are drafts until Save Section\.$/, '仅限品牌 $1 · 保存区块前的修改都是草稿。'],
+    [/^Latest API data is missing (.+)$/, '缺少最新的接口数据：$1'],
+    [/^Unsupported database value for ([^:]+): (.+)$/, '$1 的数据库值不受支持：$2'],
+    [/^Exact promotion detail is missing database fields: (.+)$/, '优惠活动详情缺少数据库字段：$1'],
     [/^Day (\d+)$/, '第 $1 天'],
     [/^Day (\d+) minimum deposit$/, '第 $1 天最低充值'],
     [/^Day (\d+) reward$/, '第 $1 天奖励'],
