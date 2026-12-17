@@ -26,7 +26,7 @@
   <link href="assets/css/t1-manager.css?v=79866e7f" rel="stylesheet"/>
   <link href="assets/css/bo-shell.css?v=e209b307" rel="stylesheet" />
 <link href="assets/css/bo-global-quicknav.css?v=5b519596" rel="stylesheet" data-bo-quicknav-css="1"/><link href="assets/css/t1-manager-dark.css?v=616cf738" rel="stylesheet"><link href="assets/css/t1-manager-fit.css?v=e54e2160" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/check-in-activity.css?v=90619e77"></head>
+<link rel="stylesheet" href="assets/css/check-in-activity.css?v=9424dacf"></head>
   <body class="report-body standardized-listing-page bo-charcoal bo-account-chip t1-engagement-page">
     <div class="report-shell">
       <aside class="report-sidebar" id="reportSidebar">
@@ -47,7 +47,8 @@
  <p id="ciBrand" hidden></p>
  <div id="ciStatus" class="ci-toast" role="status" aria-live="polite" hidden></div>
  <div class="ci-card">
- <div class="ci-card-head"><span class="ci-ico"><i class="bi bi-calendar-check"></i></span><div><h3>Campaign configuration</h3><p><span id="ciCampaignState">Loading…</span></p></div><span id="ciStatePill" class="t1-status" hidden></span><button type="button" id="ciReload" class="clean-btn ci-head-btn"><i class="bi bi-arrow-clockwise"></i> Reload</button></div>
+ <div class="ci-card-head"><span class="ci-ico"><i class="bi bi-calendar-check"></i></span><div><h3>Campaign configuration</h3><p><span id="ciCampaignState">Loading…</span><span id="ciConfigSummary" class="ci-summary"></span></p></div><span id="ciStatePill" class="t1-status" hidden></span><button type="button" id="ciReload" class="clean-btn ci-head-btn"><i class="bi bi-arrow-clockwise"></i> Reload</button><button type="button" id="ciConfigToggle" class="clean-btn ci-collapse-btn" aria-expanded="true" aria-controls="ciConfigBody" aria-label="Collapse campaign configuration" title="Collapse" data-bo-ui-skip="1"><i class="bi bi-chevron-up"></i></button></div>
+ <div class="ci-card-body" id="ciConfigBody">
  <form id="ciForm"><fieldset id="ciFields" disabled>
  <div class="ci-fields"><div><label class="form-label" for="ciTitle">Activity title</label><input class="form-control" id="ciTitle" required maxlength="120"></div>
  <div><label class="form-label" for="ciCount">Number of days (1–366)</label><input class="form-control" type="number" id="ciCount" min="1" max="366" step="1" value="15" required></div>
@@ -60,7 +61,7 @@
  </fieldset></form>
  <div class="ci-actions"><button id="ciClose" type="button" class="clean-btn" disabled>Close activity</button><button id="ciNew" type="button" class="clean-btn" disabled>New activity</button><span class="ci-spacer"></span><button type="submit" form="ciForm" id="ciSave" class="clean-btn" data-bo-ui-skip="1" disabled>Save draft</button><button id="ciPublish" type="button" class="clean-btn primary" disabled>Publish activity</button></div>
  <div class="ci-notes"><div class="ci-note"><i class="bi bi-layout-text-window"></i><p>To display this activity, open Design → Layout Section → Home: Check-in Activity or Promotion: Check-in Activity, choose Desktop and Mobile display positions for Home, then save the HTML/CSS template. Use Hide Check-in to remove that placement. Publishing a campaign does not publish a layout.</p></div>
- <div class="ci-note"><i class="bi bi-lock"></i><p>Published day amounts are locked to protect earned rewards. Close the activity and create a new draft to change them. Previous records remain available below.</p></div></div></div>
+ <div class="ci-note"><i class="bi bi-lock"></i><p>Published day amounts are locked to protect earned rewards. Close the activity and create a new draft to change them. Previous records remain available below.</p></div></div></div></div>
  <div class="ci-card"><div class="ci-card-head"><span class="ci-ico"><i class="bi bi-list-check"></i></span><div><h3>Check-in records</h3></div><button class="clean-btn ci-head-btn" type="button" id="ciRefreshRecords">Refresh records</button></div>
  <div class="table-responsive t1-table-container"><table class="table table-hover align-middle mb-0"><thead><tr><th>ID</th><th>Campaign</th><th>Member</th><th>Day / date</th><th>Deposit</th><th>Reward</th><th>Status</th><th>Actions</th></tr></thead><tbody id="ciRecords"></tbody></table></div><p id="ciEmpty" class="ci-empty" hidden>No check-in records.</p><button id="ciMore" type="button" class="clean-btn ci-more" hidden>More records</button>
  <div id="ciEvidence" class="ci-evidence" hidden><h4 class="h6" id="ciEvidenceTitle"></h4><ul id="ciEvidenceList"></ul><p class="small">Recorded system deposit evidence. For legacy pending records only, verify each reference with the bank or payment gateway before approval.</p><button type="button" class="clean-btn" id="ciEvidenceClose">Close evidence</button></div></div>
@@ -74,7 +75,7 @@
     <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
     <script src="assets/js/reports.js?v=26ae7299"></script>
     <script src="assets/js/auth.js?v=43be3df0"></script>
-    <script src="assets/js/check-in-activity.js?v=406b15aa"></script>
+    <script src="assets/js/check-in-activity.js?v=7882a8e6"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
     <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -84,7 +85,7 @@
     <script src="assets/js/operation-global-notification.js?v=1bea1bcb"></script>
     <script src="assets/js/bo-theme.js?v=87ef5578"></script>
     <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-  <script src="assets/js/main-i18n-translations.js?v=2463032b"></script>
+  <script src="assets/js/main-i18n-translations.js?v=8778fc8d"></script>
 <script src="assets/js/main-i18n.js?v=136392d5"></script>
 <script src="assets/js/bo-spa-manifest.js?v=5deeb8f1"></script>
 </body>
