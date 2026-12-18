@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=40b13365" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=00983b21" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -195,8 +195,8 @@
     </aside>
     <div class="md-points-main">
       <div class="md-table-card md-points-card">
-        <div class="md-points-head"><div><h3>Recent Bonus Records</h3><p>latest 100 ledger entries</p></div></div>
-        <div class="table-wrap"><table class="wallet-mini-table md-points-table md-bonus-table"><colgroup><col class="c-date"><col class="c-src"><col class="c-num"><col class="c-num"><col></colgroup><thead><tr><th>Date</th><th>Type</th><th class="is-num">Amount</th><th class="is-num">Balance After</th><th class="is-admin">Reference</th></tr></thead><tbody id="memberBonusHistory"><tr><td colspan="5">Open this tab to view records.</td></tr></tbody></table></div>
+        <div class="md-points-head"><div><h3>Recent Bonus Records</h3><p>Bonus entries in the latest 100 ledger records</p></div><div class="md-bonus-seg" data-bo-ui-skip role="group" aria-label="Filter bonus records"><button type="button" class="is-on" data-bonus-filter="all">All</button><button type="button" data-bonus-filter="credit">Credited</button><button type="button" data-bonus-filter="debit">Debited</button></div></div>
+        <div class="table-wrap"><table class="wallet-mini-table md-points-table md-bonus-table"><colgroup><col class="c-bdate"><col class="c-btype"><col class="c-bamt"><col class="c-bbal"><col></colgroup><thead><tr><th>Date</th><th>Type / Remark</th><th class="is-num">Amount</th><th class="is-num">Balance</th><th class="is-admin">Reference</th></tr></thead><tbody id="memberBonusHistory"><tr><td colspan="5">Open this tab to view records.</td></tr></tbody></table></div>
       </div>
     </div>
   </div>
@@ -353,7 +353,7 @@
 <script src="assets/js/reports.js?v=26ae7299"></script>
 <script src="assets/js/auth.js?v=2d026cf4"></script>
 <script src="assets/js/t1-member-points.js?v=8cd299ae"></script>
-<script src="assets/js/member-detail-extras.js?v=b7384860"></script>
+<script src="assets/js/member-detail-extras.js?v=71c1f229"></script>
 <script src="assets/js/member-detail.js?v=f88b85e0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -364,7 +364,7 @@
 <script src="assets/js/bo-ui-standard.js?v=192b85d4"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=d63c7325"></script>
+<script src="assets/js/main-i18n-translations.js?v=a54b8d83"></script>
 <script src="assets/js/main-i18n.js?v=09ac17c9"></script>
 <script src="assets/js/bo-spa-manifest.js?v=5deeb8f1"></script><script src="assets/js/bo-spa.js?v=4a23483e"></script>
 </body>

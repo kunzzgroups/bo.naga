@@ -1743,3 +1743,46 @@ html[data-bo-theme="dark"] body .mda-id-head,html[data-bo-theme="dark"] body .md
    the right ("Profile" read lighter than "Bank Info"). */
 @media (min-width:1440px){ html body .md-account-stack.mda-layout{grid-template-columns:400px minmax(0,1fr)} }
 html body .mda-id-head .mda-t{font-weight:900}
+
+/* ---- Recent Bonus Records, option A ---- */
+.md-bonus-seg{display:inline-flex;padding:3px;border-radius:999px;background:#F5EBDC;border:1px solid #EADCC8}
+.md-bonus-seg button{border:0;background:transparent;padding:5px 13px;border-radius:999px;font:inherit;font-size:12px;font-weight:700;color:#78716C;cursor:pointer;line-height:1.2}
+.md-bonus-seg button.is-on{background:#FFFCF7;color:#18191C;box-shadow:0 1px 2px rgba(60,48,32,.14)}
+.md-bonus-table{min-width:700px}
+.md-bonus-table col.c-bdate{width:108px}
+.md-bonus-table col.c-btype{width:30%}
+.md-bonus-table col.c-bamt{width:100px}
+.md-bonus-table col.c-bbal{width:146px}
+.md-bonus-table col:last-child{width:auto}
+/* bo-ui-standard / control-height paint every button as a 36px bordered control; these are segment chips */
+html:not(#md-bs-1) body.member-detail-page .md-bonus-seg button{height:28px!important;min-height:28px!important;padding:0 13px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:999px!important;font-size:12px!important;font-weight:700!important;color:#78716C!important;transform:none!important}
+html:not(#md-bs-1) body.member-detail-page .md-bonus-seg button.is-on{background:#FFFCF7!important;color:#18191C!important;box-shadow:0 1px 2px rgba(60,48,32,.14)!important}
+html[data-bo-theme="dark"]:not(#md-bs-1) body.member-detail-page .md-bonus-seg button{color:#A8A29E!important}
+html[data-bo-theme="dark"]:not(#md-bs-1) body.member-detail-page .md-bonus-seg button.is-on{background:#40424E!important;color:#F5F5F4!important;box-shadow:0 1px 2px rgba(0,0,0,.35)!important}
+html:not(#md-pts-1) body.member-detail-page:not(#md-pts-2) .md-points-card:not(#md-pts-3) table.md-bonus-table:not(#md-pts-4) tbody td{padding-top:11px;padding-bottom:11px;vertical-align:middle}
+.md-bonus-table tbody tr:nth-child(even) td{background:rgba(245,235,220,.45)}
+.md-bonus-when{display:inline-block;cursor:help;font-weight:700;font-variant-numeric:tabular-nums;border-bottom:1px dotted #DCC9A8}
+.md-bonus-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.md-bonus-pill.is-credit{background:#DCFCE7;color:#15803D}
+.md-bonus-pill.is-debit{background:#FEE2E2;color:#B91C1C}
+.md-bonus-note{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:#78716C;overflow:hidden;text-overflow:ellipsis}
+.md-bonus-table td.md-bonus-amt{font-weight:800}
+.md-bonus-amt.is-credit{color:#15803D}.md-bonus-amt.is-debit{color:#B91C1C}
+.md-bonus-table td.md-bonus-bal{font-weight:700}
+.md-bonus-arrow{color:#A8A29E;margin:0 6px;font-weight:600}
+.md-bonus-ref{display:inline-block;max-width:calc(100% - 22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#78716C}
+html:not(#md-bs-1) body.member-detail-page .md-bonus-copy{display:inline-grid;place-items:center;width:20px!important;height:20px!important;min-height:0!important;margin-left:2px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#A8A29E;cursor:pointer;font-size:12px!important;vertical-align:middle;transform:none!important}
+html:not(#md-bs-1) body.member-detail-page .md-bonus-copy:hover{color:#D97706}html:not(#md-bs-1) body.member-detail-page .md-bonus-copy.is-done{color:#15803D}
+.md-bonus-copy.is-done i::before{content:"\F26E"}
+html[data-bo-theme="dark"] .md-bonus-seg{background:#2A2C36;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] .md-bonus-seg button{color:#A8A29E}
+html[data-bo-theme="dark"] .md-bonus-seg button.is-on{background:#40424E;color:#F5F5F4;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+/* solid: a shared light zebra paints the <tr> cream, a see-through cell would show it */
+html[data-bo-theme="dark"] body.member-detail-page .md-bonus-table tbody tr:nth-child(even) td{background:#32343F!important}
+html[data-bo-theme="dark"] body.member-detail-page .md-bonus-table tbody tr:nth-child(odd) td{background:#3A3C48!important}
+html[data-bo-theme="dark"] .md-bonus-when{border-bottom-color:rgba(255,255,255,.25)}
+html[data-bo-theme="dark"] .md-bonus-pill.is-credit{background:rgba(74,222,128,.14);color:#4ADE80}
+html[data-bo-theme="dark"] .md-bonus-pill.is-debit{background:rgba(248,113,113,.14);color:#F87171}
+html[data-bo-theme="dark"] .md-bonus-amt.is-credit{color:#4ADE80}
+html[data-bo-theme="dark"] .md-bonus-amt.is-debit{color:#F87171}
+html[data-bo-theme="dark"] .md-bonus-note,html[data-bo-theme="dark"] .md-bonus-ref{color:#A8A29E}

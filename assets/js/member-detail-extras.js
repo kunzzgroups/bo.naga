@@ -78,6 +78,64 @@
     }catch(e){ promotions = []; sel.innerHTML = '<option value="">Unable to load promotions</option>'; say('memberBonusStatus', e.message, 'error'); }
     promotionHelp();
   }
+  /* Recent Bonus Records (owner picked option A): day with the time in the cream hover tip, a readable type pill
+     with the remark / operator under it, balance before -> after, reference with a copy button, All / Credit / Debit. */
+  let bonusRows = [], bonusFilter = 'all';
+  const bonusLabel = r => {
+    const t = String(r.ledgerType || r.type || '').toUpperCase();
+    if(Number(r.amount) < 0) return 'Bonus debit';
+    if(t === 'PROMOTION_BONUS') return 'Promotion bonus';
+    if(t.includes('REBATE')) return 'Rebate bonus';
+    return t ? t.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase()) : 'Bonus entry';
+  };
+  function drawBonusRows(){
+    const body = by('memberBonusHistory'); if(!body) return;
+    const rows = bonusRows.filter(r => bonusFilter === 'all' || (bonusFilter === 'debit' ? Number(r.amount) < 0 : Number(r.amount) >= 0));
+    if(!bonusRows.length){ tableMessage('memberBonusHistory', 5, 'No bonus record in the latest 100 ledger entries.'); return; }
+    if(!rows.length){ tableMessage('memberBonusHistory', 5, bonusFilter === 'debit' ? 'No bonus debit in these records.' : 'No bonus credit in these records.'); return; }
+    body.innerHTML = rows.map(r => {
+      const full = when(r.createdAt || r.created_at), m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/.exec(full);
+      const day = m ? m[3] + '/' + m[2] + '/' + m[1] : full, time = m ? m[4] : '';
+      const amt = Number(r.amount || 0), neg = amt < 0;
+      const after = r.afterBalance, before = r.beforeBalance != null ? r.beforeBalance : (after != null ? Number(after) - amt : null);
+      const who = r.createdBy || r.adjustedBy || r.approvedBy || '';
+      const note = [r.remark || r.reason || '', who].filter(Boolean).join(' · ');
+      const ref = r.referenceNo || r.externalTxId || '';
+      return '<tr><td><span class="md-bonus-when"' + (time ? ' data-bonus-tip="' + esc(time) + '" tabindex="0"' : '') + '>' + esc(day) + '</span></td>' +
+        '<td><span class="md-bonus-pill ' + (neg ? 'is-debit' : 'is-credit') + '"><i class="bi ' + (neg ? 'bi-dash-circle' : 'bi-gift') + '" aria-hidden="true"></i>' + esc(tr(bonusLabel(r))) + '</span>' +
+        (note ? '<span class="md-bonus-note" title="' + esc(note) + '">' + esc(note) + '</span>' : '') + '</td>' +
+        '<td class="md-bonus-amt ' + (neg ? 'is-debit' : 'is-credit') + '">' + (amt > 0 ? '+' : neg ? '−' : '') + money(Math.abs(amt)) + '</td>' +
+        '<td class="md-bonus-bal">' + (before != null ? money(before) + '<span class="md-bonus-arrow">→</span>' : '') + (after != null ? money(after) : '-') + '</td>' +
+        '<td>' + (ref ? '<span class="md-bonus-ref" title="' + esc(ref) + '">' + esc(ref) + '</span><button type="button" class="md-bonus-copy" data-bo-ui-skip data-bonus-copy="' + esc(ref) + '" aria-label="' + esc(tr('Copy reference')) + '"><i class="bi bi-copy" aria-hidden="true"></i></button>' : '-') + '</td></tr>';
+    }).join('');
+  }
+  function bonusTip(el){
+    let tip = document.getElementById('umTimeTip');
+    if(!tip){ tip = document.createElement('div'); tip.id = 'umTimeTip'; tip.className = 'um-time-tip'; tip.setAttribute('role','tooltip'); document.body.appendChild(tip); }
+    if(!el){ tip.classList.remove('is-on'); return; }
+    tip.textContent = el.getAttribute('data-bonus-tip') || ''; tip.classList.add('is-on');
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    let top = r.top - t.height - 8; if(top < 8) top = r.bottom + 8;
+    tip.style.left = Math.round(Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 8))) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+  /* document-level, one window slot (SPA re-runs this script) */
+  if(window.__mdBonusUi){ ['click','mouseover','mouseout','focusin','focusout'].forEach(t => document.removeEventListener(t, window.__mdBonusUi)); }
+  window.__mdBonusUi = e => {
+    const t = e.target;
+    if(e.type === 'click'){
+      const f = t.closest && t.closest('[data-bonus-filter]');
+      if(f){ bonusFilter = f.getAttribute('data-bonus-filter'); document.querySelectorAll('[data-bonus-filter]').forEach(b => b.classList.toggle('is-on', b === f)); drawBonusRows(); return; }
+      const c = t.closest && t.closest('[data-bonus-copy]');
+      if(c){ const v = c.getAttribute('data-bonus-copy'); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { c.classList.add('is-done'); setTimeout(() => c.classList.remove('is-done'), 1200); }).catch(() => {}); }
+      return;
+    }
+    const w = t.closest && t.closest('[data-bonus-tip]');
+    if(e.type === 'mouseover' || e.type === 'focusin'){ if(w) bonusTip(w); }
+    else if(w && !(e.relatedTarget && w.contains(e.relatedTarget))) bonusTip(null);
+  };
+  ['click','mouseover','mouseout','focusin','focusout'].forEach(t => document.addEventListener(t, window.__mdBonusUi));
+
   async function loadBonusHistory(){
     const id = memberIdOf(member); if(!id) return;
     tableMessage('memberBonusHistory', 5, 'Loading bonus records...');
@@ -87,10 +145,8 @@
       if(!isCurrent(id)) return;
       const rows = all.filter(r => /BONUS/i.test(String(r.ledgerType || r.type || '') + ' ' + String(r.referenceNo || '')))
         .sort((a, b) => String(b.createdAt || b.created_at || '').localeCompare(String(a.createdAt || a.created_at || ''))).slice(0, 10);
-      if(!rows.length){ tableMessage('memberBonusHistory', 5, 'No bonus record in the latest 100 ledger entries.'); return; }
-      by('memberBonusHistory').innerHTML = rows.map(r => '<tr><td>' + esc(when(r.createdAt || r.created_at)) + '</td><td><span class="status-pill">' + esc(r.ledgerType || r.type || '-') +
-        '</span></td><td><b class="' + (Number(r.amount) < 0 ? 'text-danger' : 'text-success') + '">' + (Number(r.amount) > 0 ? '+' : '') + money(r.amount) + '</b></td><td>' + money(r.afterBalance) +
-        '</td><td><small>' + esc(r.referenceNo || r.externalTxId || '-') + '</small></td></tr>').join('');
+      bonusRows = rows;
+      drawBonusRows();
     }catch(e){ if(isCurrent(id)) tableMessage('memberBonusHistory', 5, e.message); }
   }
   async function releaseBonus(){
