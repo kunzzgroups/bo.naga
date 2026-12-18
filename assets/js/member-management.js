@@ -317,22 +317,22 @@
     if(!body||body.dataset.tipBound==='1') return;
     body.dataset.tipBound='1';
     body.addEventListener('mouseover',e=>{
-      const el=e.target.closest?.('.bo-tx-datetime[data-tip]');
+      const el=e.target.closest?.('.bo-tx-datetime[data-tip],.um-tp[data-tip]');
       if(el) placeTimeTip(el);
     });
     body.addEventListener('mouseout',e=>{
-      const el=e.target.closest?.('.bo-tx-datetime[data-tip]');
+      const el=e.target.closest?.('.bo-tx-datetime[data-tip],.um-tp[data-tip]');
       if(!el) return;
       const next=e.relatedTarget;
       if(next&&el.contains(next)) return;
       hideTimeTip();
     });
     body.addEventListener('focusin',e=>{
-      const el=e.target.closest?.('.bo-tx-datetime[data-tip]');
+      const el=e.target.closest?.('.bo-tx-datetime[data-tip],.um-tp[data-tip]');
       if(el) placeTimeTip(el);
     });
     body.addEventListener('focusout',e=>{
-      const el=e.target.closest?.('.bo-tx-datetime[data-tip]');
+      const el=e.target.closest?.('.bo-tx-datetime[data-tip],.um-tp[data-tip]');
       if(!el) return;
       const next=e.relatedTarget;
       if(next&&el.contains(next)) return;
@@ -635,10 +635,10 @@
     const g=claimProgress(m, kind);
     const rc=kind==='rollover'?' is-roll':'';
     if(g.state==='loading'||g.state==='error')return `<span class="small">${esc(mmTr(g.state==='loading'?'Loading…':'Unavailable'))}</span>`;
-    if(g.state==='none') return `<div class="um-tp" title="${esc(mmTr('No promotion'))}"><span class="um-tp-ring is-none"><b>—</b></span><div class="um-tp-txt"><small>${esc(mmTr('No promotion'))}</small></div></div>`;
-    if(g.state==='done') return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring is-done"><i class="bi bi-check-lg" aria-hidden="true"></i></span><div class="um-tp-txt"><b class="is-ok">${esc(mmTr('Reached'))}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.claimStatus||'')} · ${esc(g.promo)}</small></div></div>`;
+    if(g.state==='none') return `<div class="um-tp"><span class="um-tp-ring is-none"><b>—</b></span><div class="um-tp-txt"><small>${esc(mmTr('No promotion'))}</small></div></div>`;
+    if(g.state==='done') return `<div class="um-tp" data-tip="${esc(g.promo)}"><span class="um-tp-ring is-done"><i class="bi bi-check-lg" aria-hidden="true"></i></span><div class="um-tp-txt"><b class="is-ok">${esc(mmTr('Reached'))}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.claimStatus||'')} · ${esc(g.promo)}</small></div></div>`;
     const p=Math.floor(g.p);
-    return `<div class="um-tp" title="${esc(g.promo)}"><span class="um-tp-ring${rc}" style="--p:${g.p.toFixed(1)}" role="img" aria-label="${p}%"><b>${p}%</b></span><div class="um-tp-txt"><b class="is-left${rc}"><span>${esc(mmTr('Need'))}</span> ${money(g.left)}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.promo)}${g.more>0?` <span class="um-tp-more">+${g.more}</span>`:''}</small></div></div>`;
+    return `<div class="um-tp" data-tip="${esc(g.promo)}"><span class="um-tp-ring${rc}" style="--p:${g.p.toFixed(1)}" role="img" aria-label="${p}%"><b>${p}%</b></span><div class="um-tp-txt"><b class="is-left${rc}"><span>${esc(mmTr('Need'))}</span> ${money(g.left)}</b><small>${money(g.current)} / ${money(g.required)}</small><small>${esc(g.promo)}${g.more>0?` <span class="um-tp-more">+${g.more}</span>`:''}</small></div></div>`;
   }
   function claimProgressText(m, kind){
     const g=claimProgress(m, kind);
