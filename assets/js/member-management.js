@@ -609,8 +609,8 @@
   /* Progress of one member towards withdrawal, per requirement: kind 'turnover' (Turnover column) or 'rollover'
      (Rollover column, right of it - owner: "再Turnover 右边添加一个Rollover"). Of the running (ACTIVE) claims the
      one furthest from its requirement is shown (+N for the others still short); "Need X" = required - current.
-     Every running claim past the requirement, or no running claim and the latest COMPLETED, reads "Reached";
-     nothing (or only forfeited claims) reads "No promotion". */
+     Every running claim past the requirement reads "Reached"; no running claim (none, or only completed / reset /
+     forfeited ones) reads "No promotion". */
   function claimProgress(m, kind){
     if(memberClaimsState!=='ready')return {state:memberClaimsState,p:-1,left:0,promo:'',more:0};
     const id=String(first(m,['id','memberId','userId'],''));
@@ -624,9 +624,9 @@
       const w=active[0];
       return {state:'run',p:w.p,left:w.left,promo:name(w.c),current:num(w.c[cur]),required:num(w.c[req]),more:active.filter(x=>x.p<100).length-1};
     }
-    const latest=claims.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0))[0];
-    if(active.length || (latest && String(latest.status||'').toUpperCase()==='COMPLETED')){
-      const c=active.length?active[0].c:latest;
+    /* A finished claim (COMPLETED - also what a turnover Reset leaves) no longer counts: owner "Reset 了之后要变成 No promotion". */
+    if(active.length){
+      const c=active[0].c;
       return {state:'done',p:100,left:0,promo:name(c),current:num(c[cur]),required:num(c[req]),more:0,claimStatus:String(c.status||'')};
     }
     return {state:'none', p:-1, left:0, promo:'', more:0};
