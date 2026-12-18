@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=e23b5480" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=d2b40c0e" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -278,9 +278,9 @@
 <div class="mdb-grid">
 <div class="field"><div class="mdb-lab"><label for="editBankName">Bank Name</label></div><input id="editBankName" placeholder="e.g. Maybank / CommBank / HSBC"/></div>
 <div class="field"><div class="mdb-lab"><label for="editBankAccountName">Account Name</label></div><input id="editBankAccountName" placeholder="Account holder name"/></div>
-<div class="field"><div class="mdb-lab"><label for="editBankAccountNumber">Account Number</label><button class="mdb-copy" type="button" data-mdb-copy="editBankAccountNumber" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></div><input id="editBankAccountNumber" placeholder="Account number"/></div>
-<div class="field"><div class="mdb-lab"><label for="editBankBsb">Bank Code</label><span class="mdb-tools"><button class="mdb-switch" type="button" role="switch" aria-checked="true" data-mdb-show="editShowBankBsb"><i aria-hidden="true"></i><span>Show to player</span></button><button class="mdb-copy" type="button" data-mdb-copy="editBankBsb" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></span></div><input id="editBankBsb" placeholder="BSB / SWIFT / IBAN / Routing / IFSC"/></div>
-<div class="field"><div class="mdb-lab"><label for="editPayId">Payment ID</label><span class="mdb-tools"><button class="mdb-switch" type="button" role="switch" aria-checked="true" data-mdb-show="editShowPayId"><i aria-hidden="true"></i><span>Show to player</span></button><button class="mdb-copy" type="button" data-mdb-copy="editPayId" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></span></div><input id="editPayId" placeholder="PayID / DuitNow / UPI / email / mobile"/></div>
+<div class="field"><div class="mdb-lab"><label for="editBankAccountNumber">Account Number</label></div><span class="mdb-input-wrap"><input id="editBankAccountNumber" placeholder="Account number"/><button class="mdb-copy" type="button" data-bo-ui-skip data-mdb-copy="editBankAccountNumber" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></span></div>
+<div class="field"><div class="mdb-lab"><label for="editBankBsb">Bank Code</label><span class="mdb-tools"><button class="mdb-switch" type="button" role="switch" aria-checked="true" data-mdb-show="editShowBankBsb"><i aria-hidden="true"></i><span>Show to player</span></button></span></div><span class="mdb-input-wrap"><input id="editBankBsb" placeholder="BSB / SWIFT / IBAN / Routing / IFSC"/><button class="mdb-copy" type="button" data-bo-ui-skip data-mdb-copy="editBankBsb" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></span></div>
+<div class="field"><div class="mdb-lab"><label for="editPayId">Payment ID</label><span class="mdb-tools"><button class="mdb-switch" type="button" role="switch" aria-checked="true" data-mdb-show="editShowPayId"><i aria-hidden="true"></i><span>Show to player</span></button></span></div><span class="mdb-input-wrap"><input id="editPayId" placeholder="PayID / DuitNow / UPI / email / mobile"/><button class="mdb-copy" type="button" data-bo-ui-skip data-mdb-copy="editPayId" title="Copy" aria-label="Copy"><i class="bi bi-copy" aria-hidden="true"></i></button></span></div>
 </div>
 <div class="mdb-hidden-selects" hidden>
 <select id="editShowBankBsb" aria-label="Show Bank Code In Frontend"><option value="1">Show</option><option value="0">Hide</option></select>

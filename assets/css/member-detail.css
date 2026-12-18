@@ -1628,6 +1628,12 @@ html body .mdb-note{margin:9px 2px 0;font-size:11px;font-weight:600;color:#78716
 @media (max-width:767.98px){ html body .mdb-grid{grid-template-columns:minmax(0,1fr)} }
 html[data-bo-theme="dark"] body .mdb-copy{color:#A8A29E}
 html[data-bo-theme="dark"] body .mdb-copy:hover{background:rgba(255,255,255,.08);color:#F5F5F4}
+/* Copy sits inside the field, at the right edge, instead of next to the label. */
+html body .mdb-input-wrap{position:relative;display:block}
+html body.member-detail-page .mdb-input-wrap>input{padding-right:44px!important}
+html body .mdb-input-wrap>.mdb-copy{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px!important;height:30px!important;min-height:0!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important}
+html body .mdb-input-wrap>.mdb-copy:hover{background:#F5EBDC!important;color:#18191C}
+html[data-bo-theme="dark"] body .mdb-input-wrap>.mdb-copy:hover{background:rgba(255,255,255,.08)!important;color:#F5F5F4}
 html[data-bo-theme="dark"] body .mdb-switch{color:#A8A29E}
 html[data-bo-theme="dark"] body .mdb-switch>i{background:rgba(255,255,255,.18)}
 html[data-bo-theme="dark"] body .mdb-switch.is-on{color:#FBBF24}
