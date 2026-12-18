@@ -1524,7 +1524,8 @@
       // Obtain scoped brand before confirmation. The server rejects a changed brand at submission.
       const h=await api(API_CONFIG.BASE_URL+'/admin/member/reset-turnover/context',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
       const brandId=h.data?.brandId;if(!brandId)throw new Error('Brand unavailable');
-      const reason=window.prompt('Reset remaining promotion turnover and rollover for '+ids.length+' member(s). Actual bet history and balances will be kept. Enter reason (required):','');
+      const resetAsk='Reset remaining promotion turnover and rollover for '+ids.length+' member(s). Actual bet history and balances will be kept. Enter reason (required):';
+      const reason=window.BO_DIALOG?.prompt?await BO_DIALOG.prompt(resetAsk,'',{title:'Reset Turnover',confirmText:'Next',inputLabel:'Reason',placeholder:'Why is this reset needed?'}):window.prompt(resetAsk,'');
       if(reason===null)return;
       if(!reason.trim()||reason.length>500)throw new Error('Reason (1-500 characters) is required');
       const confirmed=window.BO_DIALOG?.confirm?await BO_DIALOG.confirm('Reset turnover and rollover for '+ids.length+' member(s) in brand #'+brandId+'?',{title:'Confirm Reset',confirmText:'Reset'}):window.confirm('Confirm turnover and rollover reset?');

@@ -233,6 +233,8 @@
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
     [/^([\d,]+) (?:rules?|Rules)$/, '$1 条规则'],
+    [/^Reset remaining promotion turnover and rollover for ([\d,]+) member\(s\)\. Actual bet history and balances will be kept\. Enter reason \(required\):$/, '重置 $1 位会员剩余的优惠流水和 Rollover。实际投注记录和余额会保留。请输入原因（必填）：'],
+    [/^Reset turnover and rollover for ([\d,]+) member\(s\) in brand #(\d+)\?$/, '确定重置品牌 #$2 的 $1 位会员的流水和 Rollover？'],
     [/^Delete "(.+)"\? Members will no longer see it\. This cannot be undone\.$/, '删除“$1”？会员将不再看到这则公告，且无法撤销。'],
     [/^Publish to all members of brand #(\d+)\?$/, '发布给品牌 #$1 的所有会员？'],
     [/^Publish to ([\d,]+) selected members of brand #(\d+)\?$/, '发布给品牌 #$2 的 $1 位已选会员？'],
