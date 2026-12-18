@@ -521,7 +521,9 @@ body.bo-wallet-tx.bulk-bonus-adjustment-page .member-picker-grid{
   display:grid;
   /* 280, not 200: a card needs ~290px for avatar + ID/mobile line + VIP chip + balance; at 200-250 the
      member line was cut to 'Member 1 · 011000…' at every width. One column below that. */
-  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  /* auto-fill, not auto-fit: auto-fit collapses empty tracks, so one search result stretched across the
+     whole panel. auto-fill keeps the empty columns, so a card is the same width for 1 or 50 results. */
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
   gap:8px;
   align-content:start;
   width:100%;
