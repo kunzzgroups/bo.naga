@@ -2908,6 +2908,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "DELETE": "删除",
   "Delete \"": "删除 \"",
   "Delete Announcement": "删除公告",
+  "Promotion bonus adjustment": "优惠红利调整",
   "Bonus entries in the latest 100 ledger records": "最近 100 条账本里的红利记录",
   "Type / Remark": "类型 / 备注",
   "Bonus debit": "红利扣回",

@@ -1749,11 +1749,12 @@ html body .mda-id-head .mda-t{font-weight:900}
 .md-bonus-seg button{border:0;background:transparent;padding:5px 13px;border-radius:999px;font:inherit;font-size:12px;font-weight:700;color:#78716C;cursor:pointer;line-height:1.2}
 .md-bonus-seg button.is-on{background:#FFFCF7;color:#18191C;box-shadow:0 1px 2px rgba(60,48,32,.14)}
 .md-bonus-table{min-width:700px}
-.md-bonus-table col.c-bdate{width:108px}
-.md-bonus-table col.c-btype{width:30%}
-.md-bonus-table col.c-bamt{width:100px}
-.md-bonus-table col.c-bbal{width:146px}
-.md-bonus-table col:last-child{width:auto}
+/* percentages so the five columns share the card evenly at any width (owner: "这里要铺匀") */
+.md-bonus-table col.c-bdate{width:11%}
+.md-bonus-table col.c-btype{width:33%}
+.md-bonus-table col.c-bamt{width:12%}
+.md-bonus-table col.c-bbal{width:17%}
+.md-bonus-table col:last-child{width:27%}
 /* bo-ui-standard / control-height paint every button as a 36px bordered control; these are segment chips */
 html:not(#md-bs-1) body.member-detail-page .md-bonus-seg button{height:28px!important;min-height:28px!important;padding:0 13px!important;border:0!important;box-shadow:none!important;background:transparent!important;border-radius:999px!important;font-size:12px!important;font-weight:700!important;color:#78716C!important;transform:none!important}
 html:not(#md-bs-1) body.member-detail-page .md-bonus-seg button.is-on{background:#FFFCF7!important;color:#18191C!important;box-shadow:0 1px 2px rgba(60,48,32,.14)!important}
