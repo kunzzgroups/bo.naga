@@ -233,6 +233,11 @@
     [/^([\d,]+) games?$/, '$1 个游戏'],
     [/^([\d,]+) Accounts?$/, '$1 个账户'],
     [/^([\d,]+) (?:rules?|Rules)$/, '$1 条规则'],
+    [/^Delete "(.+)"\? Members will no longer see it\. This cannot be undone\.$/, '删除“$1”？会员将不再看到这则公告，且无法撤销。'],
+    [/^Publish to all members of brand #(\d+)\?$/, '发布给品牌 #$1 的所有会员？'],
+    [/^Publish to ([\d,]+) selected members of brand #(\d+)\?$/, '发布给品牌 #$2 的 $1 位已选会员？'],
+    [/^Waive remaining turnover and rollover for ([\d,]+) selected members of brand #(\d+)\?$/, '为品牌 #$2 的 $1 位已选会员免除剩余流水和 Rollover？'],
+    [/^Waive remaining turnover only for ([\d,]+) selected members of brand #(\d+)\?$/, '只为品牌 #$2 的 $1 位已选会员免除剩余流水？'],
     /* Frontend Display: SMS registration credit line. */
     [/^Available SMS credit: ([\d,]+) — top up required\. Existing verification policy is retained\.$/, '可用短信额度：$1 — 需要充值。现有验证设置保持不变。'],
     [/^Available SMS credit: ([\d,]+)$/, '可用短信额度：$1'],
