@@ -1793,3 +1793,20 @@ html[data-bo-theme="dark"] .md-bonus-pill.is-debit{background:rgba(248,113,113,.
 html[data-bo-theme="dark"] .md-bonus-amt.is-credit{color:#4ADE80}
 html[data-bo-theme="dark"] .md-bonus-amt.is-debit{color:#F87171}
 html[data-bo-theme="dark"] .md-bonus-note,html[data-bo-theme="dark"] .md-bonus-ref{color:#A8A29E}
+
+/* Funding / receiving bank menu (member-detail.js decorateWalletBankMenu): two lines per bank —
+   name + account, then usage and an INSUFFICIENT pill — instead of one long line cut at the edge. */
+html body #walletBankField .rounded-select-option.rbo-item{display:flex!important;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:3px;white-space:normal!important;height:auto!important;min-height:0!important;padding-top:8px!important;padding-bottom:8px!important;line-height:1.3!important;text-align:left}
+html body #walletBankField .rbo-item .rbo-sep{display:none}
+html body #walletBankField .rbo-item .rbo-br{flex-basis:100%;height:0}
+html body #walletBankField .rbo-item .rbo-name{font-weight:800;color:#18191C}
+html body #walletBankField .rbo-item .rbo-acct{font-weight:600;color:#78716C;font-variant-numeric:tabular-nums}
+html body #walletBankField .rbo-item .rbo-usage{font-size:12px;font-weight:600;color:#57534E;font-variant-numeric:tabular-nums}
+html body #walletBankField .rbo-item .rbo-bad{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:999px;background:#FEE2E2;color:#B91C1C;font-size:10.5px;font-weight:800;letter-spacing:.02em}
+html body #walletBankField .rounded-select-option.rbo-item:disabled{opacity:.6;cursor:not-allowed}
+html body #walletBankField .rounded-select-option.rbo-item.active .rbo-name{color:#B45309}
+html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-name{color:#F5F5F4}
+html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-acct{color:#A8A29E}
+html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-usage{color:#D6D3D1}
+html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-bad{background:rgba(239,68,68,.18);color:#FCA5A5}
+html[data-bo-theme="dark"] body #walletBankField .rounded-select-option.rbo-item.active .rbo-name{color:#F59E0B}

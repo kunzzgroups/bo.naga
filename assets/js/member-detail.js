@@ -399,10 +399,41 @@
       ? 'Counts toward bank usage for this topup.'
       : 'Deducts from bank usage. Zero / insufficient banks are disabled.';
   }
+  /* The bank menu is drawn by the shared rounded-select in reports.js, which rebuilds an item only when
+     its textContent stops matching the <option>. So each item is re-laid out as spans whose combined text
+     is exactly the option text (the " · " separators stay, hidden by CSS): name / account on line one,
+     usage and an INSUFFICIENT pill on line two. Only this field's menu, and only its direct children are
+     observed, so decorating an item never retriggers the observer. Window slot: SPA re-entry. */
+  function decorateWalletBankMenu(){
+    const menu=document.querySelector('#walletBankField .rounded-select-menu');
+    if(!menu)return;
+    const usageWord=tr('Usage'),badWord=tr('INSUFFICIENT');
+    menu.querySelectorAll('.rounded-select-option').forEach(item=>{
+      if(!item.dataset.value||item.querySelector('.rbo-name'))return;
+      const parts=String(item.textContent||'').split(' · ');
+      if(parts.length<2)return;
+      const html=parts.map((t,i)=>{
+        const cls=i===0?'rbo-name':t===badWord?'rbo-bad':t.indexOf(usageWord+' ')===0?'rbo-usage':'rbo-acct';
+        return (i?'<span class="rbo-sep"> · </span>':'')+(cls==='rbo-usage'?'<span class="rbo-br"></span>':'')+'<span class="'+cls+'">'+esc(t)+'</span>';
+      }).join('');
+      item.innerHTML=html;
+      item.classList.add('rbo-item');
+    });
+  }
+  function watchWalletBankMenu(tries=0){
+    const menu=document.querySelector('#walletBankField .rounded-select-menu');
+    window.__mdWalletBankMenuObs?.disconnect();
+    if(!menu){ if(tries<20) setTimeout(()=>watchWalletBankMenu(tries+1),150); return; }
+    const obs=new MutationObserver(()=>decorateWalletBankMenu());
+    obs.observe(menu,{childList:true});
+    window.__mdWalletBankMenuObs=obs;
+    decorateWalletBankMenu();
+  }
   async function loadWalletBankOptions(){
     const json=await api(MEMBER_WALLET_API.bankOptions,{headers:{...BO_AUTH.authHeader()}});
     walletBankOptions=Array.isArray(json.data)?json.data:[];
     renderWalletBankOptions();
+    queueMicrotask(()=>setTimeout(watchWalletBankMenu,0));
   }
   function updateWalletPreview(){
     const type = document.getElementById('walletAdjustType')?.value || 'DEPOSIT';
