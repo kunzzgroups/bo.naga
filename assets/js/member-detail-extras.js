@@ -11,22 +11,25 @@
   const when = v => String(v || '-').replace('T', ' ').replace(/\.\d+.*$/, '').replace(/Z$/, '');
   const memberIdOf = m => m ? (m.id ?? m.memberId ?? m.userId ?? '') : '';
 
-  function menuFiles(){
-    const u = (window.BO_AUTH && BO_AUTH.user && BO_AUTH.user()) || {};
+  function menuAccess(){
+    const u = (window.BO_AUTH && BO_AUTH.user && BO_AUTH.user()) || {}, menus = Array.isArray(u.menus) ? u.menus : [];
     return {
       root: u.rootAdmin === true || Number(u.rootAdmin) === 1 || String(u.roleType || '').toUpperCase() === 'ROOT',
-      files: (Array.isArray(u.menus) ? u.menus : []).map(m => String((m && m.url) || '').split('/').pop().split('?')[0].toLowerCase())
+      files: menus.map(m => String((m && m.url) || '').split('/').pop().split('?')[0].toLowerCase()),
+      keys: menus.map(m => String((m && (m.menuKey || m.key)) || '').toLowerCase())
     };
   }
-  function holds(list){ const x = menuFiles(); return x.root || list.some(f => x.files.indexOf(f) !== -1); }
+  function holds(files,keys=[]){ const x = menuAccess(); return x.root || keys.some(k => x.keys.includes(k)) || files.some(f => x.files.includes(f)); }
   function allowed(tab){
-    if(tab === 'bonus') return holds(['bulk-bonus-adjustment.html','bulk-adjustment.html']);
-    if(tab === 'vip') return holds(['vip-management.html','vip-exp-log.html','vip-reward-log.html']);
+    if(tab === 'bonus') return holds(['bulk-bonus-adjustment.html'],['bulk_bonus_adjustment']);
+    if(tab === 'points') return holds(['t1-points-report.html'],['t1_points_report']);
+    if(tab === 'vip') return holds(['vip-management.html'],['vip_management']);
+    if(tab === 'fund') return holds(['provider-fund-integrity.html']);
     return false;
   }
-  const canAdjustExp = () => holds(['vip-exp-log.html','vip-management.html']);
+  const canAdjustExp = () => allowed('vip');
   function applyAccess(){
-    ['bonus','vip'].forEach(tab => {
+    ['bonus','points','vip'].forEach(tab => {
       const btn = document.querySelector('[data-wallet-tab="' + tab + '"]');
       if(btn) btn.hidden = !allowed(tab);
     });

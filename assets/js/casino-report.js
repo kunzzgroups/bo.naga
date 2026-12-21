@@ -61,7 +61,8 @@
      real <thead> widths of the page that carries the body; a loading / empty / error
      row that claims a different colspan tears the table apart. */
   const COLS = {
-    crBreakdownBody: 12,
+    crBreakdownBody: 15,
+    crTopReferralBody: 10,
     crProviderBody: 10,
     crStatusBody: 14,
     crDepositStatusBody: 8,
@@ -235,6 +236,9 @@
     mountRows('crBreakdownBody', rows.map(r=>`<tr>
       <td data-sort-value="${esc(String(r.date||r.label||'').replace(/-/g,''))}"><b>${esc(r.date || r.label)}</b> <span class="bd-dow">${bdDay(r.date)}</span></td>
       <td>${bdN(r.newMembers,'bd-new')}</td>
+      <td>${bdN(r.newMemberDepositors,'bd-new')}</td>
+      <td>${bdN(r.newMemberDepositCount,'bd-new')}</td>
+      <td>${bdA(r.firstDepositAmount,'bd-new')}</td>
       <td>${bdN(r.depositMembers)}</td>
       <td>${bdN(r.depositCount)}</td>
       <td>${bdA(r.depositAmount,'bd-in')}</td>
@@ -251,10 +255,15 @@
       if(!rows.length){foot.hidden=true;foot.innerHTML='';}
       else{
         const W=k=>whole(sumField(rows,k)),M=k=>money(sumField(rows,k));
-        foot.innerHTML=`<tr><td>Total</td><td>${W('newMembers')}</td><td>${W('depositMembers')}</td><td>${W('depositCount')}</td><td>${M('depositAmount')}</td><td>${W('withdrawMembers')}</td><td>${W('withdrawCount')}</td><td>${M('withdrawAmount')}</td><td>${W('activeBetMembers')}</td><td>${M('validBetAmount')}</td><td>${M('memberWinLoss')}</td><td>${bdP(sumField(rows,'companyWinLoss'))}</td></tr>`;
+        foot.innerHTML=`<tr><td>Total</td><td>${W('newMembers')}</td><td>${W('newMemberDepositors')}</td><td>${W('newMemberDepositCount')}</td><td>${M('firstDepositAmount')}</td><td>${W('depositMembers')}</td><td>${W('depositCount')}</td><td>${M('depositAmount')}</td><td>${W('withdrawMembers')}</td><td>${W('withdrawCount')}</td><td>${M('withdrawAmount')}</td><td>${W('activeBetMembers')}</td><td>${M('validBetAmount')}</td><td>${M('memberWinLoss')}</td><td>${bdP(sumField(rows,'companyWinLoss'))}</td></tr>`;
         foot.hidden=false;
       }
     }
+  }
+  function renderTopReferrals(rows){
+    const body=document.getElementById('crTopReferralBody');if(!body)return;
+    const list=(rows||[]).filter(r=>num(r.registrations)>0);
+    mountRows('crTopReferralBody',list.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.sourceType||'-')}</b></td><td><span class="pw-code">${esc(r.referralCode||'-')}</span></td><td>${esc(r.sourceName||'-')}</td><td>${whole(r.registrations)}</td><td>${whole(r.depositingMembers)}</td><td>${num(r.conversionRate).toFixed(2)}%</td><td>${whole(r.depositCount)}</td><td>${money(r.firstDepositAmount)}</td><td>${money(r.depositAmount)}</td></tr>`),'No referral / campaign registrations in this date range.');
   }
   /* Two things this table has to be, in one place (owner: "选择了 date range后 获取...从最旧至12号的
      全部的total", "点选action 眼睛后 就能查看provider的明细 像main的页面一样").
@@ -475,6 +484,7 @@
     const dw = data.depositWithdraw || {};
     renderOverview(data, {skipTiles:true});
     renderBreakdown(data.breakdown || []);
+    renderTopReferrals(data.topReferrals || []);
     renderProvider(data.providerDaily || data.provider || []);
     renderStatus(data.depositWithdrawDaily || []);
     /* Tiles: loadAllTimeTiles (all time). The dated rows still fill every table above. */

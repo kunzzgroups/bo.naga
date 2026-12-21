@@ -103,6 +103,8 @@
         <div class="field"><label for="walletAdjustAmount">Amount</label><input id="walletAdjustAmount" placeholder="0.00" step="0.01" type="number" inputmode="decimal"/></div>
         <div class="field" id="walletBankField"><label for="walletPaymentMethodId" id="walletBankLabel">Receiving bank</label><select id="walletPaymentMethodId"><option value="">Select bank / payment method</option></select><p class="md-points-hint" id="walletBankHint">Counts toward bank usage for this topup.</p></div>
         <div class="field"><label for="walletAdjustRemark">Remark <span class="md-optional">optional</span></label><textarea id="walletAdjustRemark" placeholder="Payment approved, correction…" rows="3"></textarea></div>
+        <p class="md-points-hint" id="walletProviderGuardHint" hidden></p>
+        <p class="md-points-hint" id="walletProviderGuardAction" hidden><a id="walletProviderGuardLink" href="provider-fund-integrity.html">Open Fund Integrity recovery for this member</a></p>
         <div class="upload-status" id="walletModalStatus" role="status"></div>
         <button class="md-btn md-btn-primary md-points-submit" id="walletSubmitBtn" type="button"><i class="bi bi-check2-circle" aria-hidden="true"></i> Process</button>
       </div>
@@ -351,10 +353,10 @@
 <script src="assets/js/main-currency-runtime.js?v=5adf191f"></script>
 <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
 <script src="assets/js/reports.js?v=26ae7299"></script>
-<script src="assets/js/auth.js?v=2d026cf4"></script>
+<script src="assets/js/auth.js?v=20261221a"></script>
 <script src="assets/js/t1-member-points.js?v=8cd299ae"></script>
-<script src="assets/js/member-detail-extras.js?v=71c1f229"></script>
-<script src="assets/js/member-detail.js?v=88d15f3d"></script>
+<script src="assets/js/member-detail-extras.js?v=20261221c"></script>
+<script src="assets/js/member-detail.js?v=20261221c"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>

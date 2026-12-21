@@ -178,7 +178,6 @@
     }
     if(p==='brand-detail.html') return 'brand-management.html';
     if(p==='member-detail.html') return 'index.html';
-    if(p==='t1-points-report.html') return 'wallet-ledger.html';
     if(p==='provider-detail.html'){
       /* BO's provider drill-down, and the Report workspace's: the Win/Lose merchant page's
          provider rows and the Provider Report's own row action both open it. Light whichever
@@ -808,7 +807,6 @@
       if(current === 'brand-detail.html') current = 'brand-management.html';
       // Member Detail / Wallet is a drill-down of User Management (index.html).
       if(current === 'member-detail.html') current = 'index.html';
-      if(current === 't1-points-report.html') current = 'wallet-ledger.html';
       if(current === 'provider-detail.html') current = 'main-accounting-report.html';
       // Create/Edit Banner is a drill-down of Banner Management.
       if(current === 'slider-edit.html') current = 'slider.html';
@@ -918,11 +916,6 @@
       }
       let allowed = menus.some(function(m){ return pageFile(m.url || '') === current; });
       if(delegatedMainReferral) allowed = menus.some(m=>pageFile(m.url||'')==='referral-v2.html');
-      // Points Report is a member/T1 drill-down. Existing member or T1 permission
-      // grants navigation; the dedicated API still restricts adjustments to managers.
-      if(!allowed && currentFile() === 't1-points-report.html'){
-        allowed=menus.some(m=>['index.html','member-wallet.html','wallet-ledger.html','t1-engagement.html'].includes(pageFile(m.url||'')));
-      }
       // Bonus Category Item may be assigned as its own menu row, or only opened via
       // Manage Items from the merged Promotion Bonus page. Allow either permission.
       if(!allowed && currentFile() === 'bonus-category-item.html'){

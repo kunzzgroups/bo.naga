@@ -86,3 +86,8 @@ html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-
 html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(6){width:100px!important}
 html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(7){width:88px!important}
 html:not(#bo-bdt-a):not(#bo-bdt-b):not(#bo-bdt-c):not(#bo-bdt-e) body.bo-report-family:not(#bo-bdt-d) table.bd-table :is(th,td):nth-child(9){width:88px!important}
+
+/* 15-column group boundaries: Date | New Member(4) | Deposit(3) | Withdraw(3) | Betting(4). */
+body.bo-report-family table.bd-table thead tr.bd-grp .bd-lbl{display:none!important}
+body.bo-report-family table.bd-table thead tr.bd-grp th:nth-child(2) .bd-lbl,body.bo-report-family table.bd-table thead tr.bd-grp th:nth-child(6) .bd-lbl,body.bo-report-family table.bd-table thead tr.bd-grp th:nth-child(9) .bd-lbl,body.bo-report-family table.bd-table thead tr.bd-grp th:nth-child(12) .bd-lbl{display:inline!important}
+body.bo-report-family table.bd-table thead tr.bd-grp th:is(:nth-child(1),:nth-child(5),:nth-child(8),:nth-child(11)){border-right:1px solid #EAC99A!important}

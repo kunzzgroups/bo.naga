@@ -60,6 +60,23 @@
     set('walletSumId', w && w.id != null ? String(w.id) : '—');
     set('walletSumCreated', w && w.createdAt ? dt(w.createdAt) : '—');
     set('walletSumUpdated', w && w.updatedAt ? dt(w.updatedAt) : '—');
+    const guard=data && data.providerFundGuard && typeof data.providerFundGuard==='object' ? data.providerFundGuard : null;
+    const hint=document.getElementById('walletProviderGuardHint');
+    if(hint){
+      const reserve=num(guard?.reserve), available=num(guard?.availableForManualDebit);
+      const guarded=!!guard && (guard.processing || reserve>0);
+      hint.hidden=!guarded;
+      hint.textContent=guard?.processing
+        ? 'A provider fund transfer is still processing. Negative wallet operations stay protected until that live transfer finishes; topups and positive adjustments remain available.'
+        : reserve>0 ? 'Provider reconciliation reserve: $'+money(reserve)+' · Manual debit available: $'+money(available)+'. Only the reserved exposure is protected; the rest of the main wallet remains operable.' : '';
+      const action=document.getElementById('walletProviderGuardAction'), link=document.getElementById('walletProviderGuardLink');
+      const canRecover=guarded && !!window.MemberDetailExtras?.allowed('fund');
+      if(action) action.hidden=!canRecover;
+      if(link && canRecover){
+        const id=memberIdOfSelected();
+        link.href='provider-fund-integrity.html'+(id ? '?memberId='+encodeURIComponent(id) : '');
+      }
+    }
   }
   function setWalletType(value){
     const type = value === 'WITHDRAW' || value === 'ADJUSTMENT' ? value : 'DEPOSIT';
@@ -78,7 +95,7 @@
     const oldTab = document.querySelector('[data-wallet-tab].active')?.dataset?.walletTab || 'main';
     /* Bank Info joined Member Info (owner's Option E): old ?tab=bank links land on the merged page. */
     if(name === 'remark' || name === 'password' || name === 'transactionPassword' || name === 'bank') name = 'profile';
-    if((name === 'bonus' || name === 'vip') && !window.MemberDetailExtras?.allowed(name)) name = 'main';
+    if((name === 'bonus' || name === 'points' || name === 'vip') && !window.MemberDetailExtras?.allowed(name)) name = 'main';
     if(name === 'points') window.T1MemberPoints?.activate(memberIdOfSelected());
     if(name === 'main' && oldTab !== 'main' && memberIdOfSelected()) void loadMemberWallet(memberIdOfSelected(),true).catch(()=>{});
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.classList.toggle('active', btn.dataset.walletTab === name));

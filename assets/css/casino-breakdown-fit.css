@@ -118,3 +118,22 @@ html:not(#bo-cbr-w):not(#bo-cbr-w-2):not(#bo-cbr-w-3) body.bo-report-family[data
     border-top-right-radius:0!important;
   }
 }
+
+/* 2026-12-21: Breakdown now has 15 accounting columns. Keep every requested metric reachable; on narrower BO widths the existing .table-wrap scrolls horizontally instead of silently hiding new-member/first-deposit fields. */
+body.bo-report-family[data-report-page="breakdown"] table.bd-table{min-width:1880px!important;width:100%!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table th,body.bo-report-family[data-report-page="breakdown"] table.bd-table td{display:table-cell!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(1){width:106px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(2){width:105px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(3){width:138px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(4){width:125px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(5){width:145px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(6){width:120px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(7){width:105px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(8){width:132px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(9){width:125px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(10){width:110px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(11){width:145px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(12){width:105px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(13){width:120px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(14){width:139px!important}
+body.bo-report-family[data-report-page="breakdown"] table.bd-table :is(th,td):nth-child(15){width:166px!important}

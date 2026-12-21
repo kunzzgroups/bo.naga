@@ -165,5 +165,10 @@ document.addEventListener('DOMContentLoaded',function(){
   $('fundRecoverPage').addEventListener('click',recoverPage);
   $('fundPrevious').addEventListener('click',()=>{if(!busy&&pageStack.length>1){pageStack.pop();load();}});
   $('fundNext').addEventListener('click',()=>{if(!busy&&hasMore&&rows.length){pageStack.push(rows[rows.length-1].id);load();}});
+  // Member Detail links here with ?memberId=... so the operator lands directly on the affected journal.
+  try{
+    const requestedMember=new URLSearchParams(location.search).get('memberId');
+    if(requestedMember && /^\d+$/.test(requestedMember) && Number(requestedMember)>0) $('fundMember').value=requestedMember;
+  }catch(e){}
   load();
 });
