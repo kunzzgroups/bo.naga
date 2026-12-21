@@ -282,6 +282,11 @@
     [/^Remove the last (\d+) day settings\?$/, '删除最后 $1 天的设定？'],
     [/^Enter valid ([A-Z]{2,5}) amounts; each minimum deposit must be greater than zero\.$/, '请输入有效的 $1 金额；每天的最低充值必须大于零。'],
     [/^Confirm you independently reconciled every original deposit with the bank\/payment provider and verified there is no refund or chargeback\. Approve ([A-Z]{2,5}) (\S+) to member #(\d+)\?$/, '请确认已逐笔与银行/支付商核对原始充值，且没有退款或拒付。批准向会员 #$3 发放 $1 $2？'],
+    /* Wallet API errors with numbers in them (MemberWalletService). */
+    [/^Selected casino bank only has (\S+) (\S+) available Bank Usage, insufficient for (\S+) (\S+)$/, '所选平台银行只有 $1 $2 可用银行额度，不足以支付 $3 $4'],
+    [/^Insufficient balance for member (.+)$/, '会员 $1 余额不足'],
+    [/^Insufficient balance at Excel row (\d+) for (.+)$/, 'Excel 第 $1 行的 $2 余额不足'],
+    [/^Unsupported wallet adjustment type: (.+)$/, '不支持的钱包调整类型：$1'],
     [/^(Approval|Rejection) reason \(required\):$/, function(m){ return (m[1]==='Approval'?'批准':'拒绝')+'原因（必填）：'; }]
   ];
   var TIER_CN={bronze:'青铜',silver:'白银',gold:'黄金',platinum:'铂金',diamond:'钻石',normal:'普通',vip:'VIP'};
