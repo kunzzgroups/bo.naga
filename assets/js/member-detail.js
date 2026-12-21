@@ -456,7 +456,10 @@
     const type = document.getElementById('walletAdjustType')?.value || 'DEPOSIT';
     const amount = document.getElementById('walletAdjustAmount')?.value || 0;
     const delta = signedAmount(type, amount);
-    const next = selectedWalletBalance + delta;
+    const rawNext = selectedWalletBalance + delta;
+    // BO displays wallet money to 2dp. Hidden provider/accounting dust must not render as -0.00
+    // when the operator enters the full visible balance (e.g. 118.5996 shown as 118.60).
+    const next = Math.abs(rawNext) < 0.005 ? 0 : rawNext;
     const el=document.getElementById('walletNewBalance'); if(el) el.textContent = '$' + money(next);
     const chip=document.getElementById('walletBalanceDelta');
     if(chip){
