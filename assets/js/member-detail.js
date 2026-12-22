@@ -522,6 +522,7 @@
     selectedWalletMember = member;
     selectedWalletBalance = 0;
     const id = first(member,['id','memberId','userId'], '');
+    window.MemberDetailExtras?.probe?.(id);
     const username = first(member,['username'], '-');
     const status = memberStatus(member);
     document.title = (username || tr('Member')) + ' · ' + tr('Member Detail');

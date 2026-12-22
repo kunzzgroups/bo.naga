@@ -19,10 +19,12 @@
       keys: menus.map(m => String((m && (m.menuKey || m.key)) || '').toLowerCase())
     };
   }
+  // Set once the points API itself answers 401/403: the menu check passed but the server still says no.
+  let pointsDenied = false, pointsProbed = '';
   function holds(files,keys=[]){ const x = menuAccess(); return x.root || keys.some(k => x.keys.includes(k)) || files.some(f => x.files.includes(f)); }
   function allowed(tab){
     if(tab === 'bonus') return holds(['bulk-bonus-adjustment.html'],['bulk_bonus_adjustment']);
-    if(tab === 'points') return holds(['t1-points-report.html'],['t1_points_report']);
+    if(tab === 'points') return !pointsDenied && holds(['t1-points-report.html'],['t1_points_report']);
     if(tab === 'vip') return holds(['vip-management.html'],['vip_management']);
     if(tab === 'fund') return holds(['provider-fund-integrity.html']);
     return false;
@@ -267,6 +269,20 @@
     }
   }
 
+  /* Points & History: ask the points API once per member; if it refuses (401/403) hide the tab and leave it if open. */
+  async function probe(id){
+    if(!id || pointsDenied || pointsProbed === String(id) || !allowed('points')) return;
+    pointsProbed = String(id);
+    try{
+      const res = await fetch(API_CONFIG.BASE_URL + '/admin/t1-points/member/' + encodeURIComponent(id), {headers:{...BO_AUTH.authHeader()}, cache:'no-store'});
+      if(res.status !== 401 && res.status !== 403) return;
+    }catch(e){ return; }
+    pointsDenied = true;
+    applyAccess();
+    const btn = document.querySelector('[data-wallet-tab="points"]');
+    if(btn && btn.classList.contains('active')) document.querySelector('[data-wallet-tab="main"]')?.click();
+  }
+
   applyAccess();
-  window.MemberDetailExtras = {activate, allowed};
+  window.MemberDetailExtras = {activate, allowed, probe};
 })();
