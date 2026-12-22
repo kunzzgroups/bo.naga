@@ -15,13 +15,16 @@
     const u = (window.BO_AUTH && BO_AUTH.user && BO_AUTH.user()) || {}, menus = Array.isArray(u.menus) ? u.menus : [];
     return {
       root: u.rootAdmin === true || Number(u.rootAdmin) === 1 || String(u.roleType || '').toUpperCase() === 'ROOT',
+      any: menus.length > 0,
       files: menus.map(m => String((m && m.url) || '').split('/').pop().split('?')[0].toLowerCase()),
       keys: menus.map(m => String((m && (m.menuKey || m.key)) || '').toLowerCase())
     };
   }
   // Set once the points API itself answers 401/403: the menu check passed but the server still says no.
   let pointsDenied = false, pointsProbed = '';
-  function holds(files,keys=[]){ const x = menuAccess(); return x.root || keys.some(k => x.keys.includes(k)) || files.some(f => x.files.includes(f)); }
+  /* Follow the menus the sidebar is built from. ROOT gets every page anyway, but a brand that doesn't have the
+     module (no menu row) shouldn't show its tab either; ROOT only bypasses when the account has no menu list at all. */
+  function holds(files,keys=[]){ const x = menuAccess(); return (x.root && !x.any) || keys.some(k => x.keys.includes(k)) || files.some(f => x.files.includes(f)); }
   function allowed(tab){
     if(tab === 'bonus') return holds(['bulk-bonus-adjustment.html'],['bulk_bonus_adjustment']);
     if(tab === 'points') return !pointsDenied && holds(['t1-points-report.html'],['t1_points_report']);
