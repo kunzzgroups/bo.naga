@@ -7505,5 +7505,16 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Order saved.": "顺序已保存。",
   "Code and name are required.": "代码和名称为必填项。",
   "This language code already exists.": "此语言代码已存在。",
-  "English is the source language and stays on.": "英文是原文语言，必须保持启用。"
+  "English is the source language and stays on.": "英文是原文语言，必须保持启用。",
+  "Bank details page": "银行资料页面",
+  "All pages": "所有页面",
+  "Just registered": "刚完成注册",
+  "Registration not finished": "注册未完成",
+  "Changes not allowed": "不允许修改",
+  "Required fields missing": "必填栏位未填",
+  "Invalid account number": "账号无效",
+  "Saving": "保存中",
+  "Access revoked": "访问已撤销",
+  "Session closed": "会话已关闭",
+  "Wallet refreshing": "钱包刷新中"
 });

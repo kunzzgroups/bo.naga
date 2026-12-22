@@ -20,26 +20,26 @@ const TYPES = [
   {key:'bonus_category_item', hidden:true, label:'Bonus Item', ep:'BONUS_CATEGORY_ITEM_LIST'},
   {key:'main_layout', hidden:true, label:'Main Layout', single:'Main layout', fields:'name,image,title,description', noSource:true}
 ];
-/* Field keys shown as words staff understand; `def` is the
+/* Field keys shown as words staff understand; `group` puts a heading row above them; `def` is the
    English text the member site shows when nothing is saved (copied from the naga frontend). */
 const FIELD_META = {
   name:{label:'Name'}, title:{label:'Title'}, subtitle:{label:'Subtitle'}, description:{label:'Description'},
   content:{label:'Content'}, buttonText:{label:'Button text'}, image:{label:'Image'}, icon:{label:'Icon'},
-  bank_first_setup_note:{label:'Bank details: just registered', def:'Registration completed. Please fill in your bank details before continuing.'},
-  bank_pending_setup_note:{label:'Bank details: registration not finished', def:'Complete your bank details to finish registration.'},
-  bank_change_disabled:{label:'Bank details: changes not allowed', def:'Bank detail changes are disabled or unavailable. Please contact customer support.'},
-  bank_registration_no_session:{label:'Registered but not signed in', def:'Registration completed without a session. Please sign in.'},
-  bank_required_error:{label:'Bank details: required fields missing', def:'Bank name, account name and account number are required.'},
-  bank_account_invalid:{label:'Bank details: invalid account number', def:'Please enter a valid bank account number.'},
-  bank_saving:{label:'Bank details: saving', def:'Saving bank details...'},
-  bank_saved:{label:'Bank details: saved', def:'Bank details saved successfully.'},
-  bank_save_failed:{label:'Bank details: save failed', def:'Unable to save bank details.'},
-  bank_load_failed:{label:'Bank details: load failed', def:'Unable to load bank details.'},
-  request_failed:{label:'General error', def:'Request failed'},
-  game_access_revoked:{label:'Game: access revoked', def:'Game access revoked'},
-  game_session_closed:{label:'Game: session closed', def:'Game session closed'},
-  game_settlement_pending:{label:'Game: settlement pending', def:'Returning to lobby. Provider settlement is pending.'},
-  game_wallet_refresh:{label:'Game: wallet refreshing', def:'Returning to lobby. Your wallet will refresh.'}
+  bank_first_setup_note:{group:'Bank details page', label:'Just registered', def:'Registration completed. Please fill in your bank details before continuing.'},
+  bank_pending_setup_note:{group:'Bank details page', label:'Registration not finished', def:'Complete your bank details to finish registration.'},
+  bank_change_disabled:{group:'Bank details page', label:'Changes not allowed', def:'Bank detail changes are disabled or unavailable. Please contact customer support.'},
+  bank_registration_no_session:{group:'Bank details page', label:'Registered but not signed in', def:'Registration completed without a session. Please sign in.'},
+  bank_required_error:{group:'Bank details page', label:'Required fields missing', def:'Bank name, account name and account number are required.'},
+  bank_account_invalid:{group:'Bank details page', label:'Invalid account number', def:'Please enter a valid bank account number.'},
+  bank_saving:{group:'Bank details page', label:'Saving', def:'Saving bank details...'},
+  bank_saved:{group:'Bank details page', label:'Saved', def:'Bank details saved successfully.'},
+  bank_save_failed:{group:'Bank details page', label:'Save failed', def:'Unable to save bank details.'},
+  bank_load_failed:{group:'Bank details page', label:'Load failed', def:'Unable to load bank details.'},
+  request_failed:{group:'All pages', label:'General error', def:'Request failed'},
+  game_access_revoked:{group:'Game page, when a game closes', label:'Access revoked', def:'Game access revoked'},
+  game_session_closed:{group:'Game page, when a game closes', label:'Session closed', def:'Game session closed'},
+  game_settlement_pending:{group:'Game page, when a game closes', label:'Settlement pending', def:'Returning to lobby. Provider settlement is pending.'},
+  game_wallet_refresh:{group:'Game page, when a game closes', label:'Wallet refreshing', def:'Returning to lobby. Your wallet will refresh.'}
 };
 const fieldLabel = f => (FIELD_META[f] && FIELD_META[f].label) || String(f).replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 const CANDIDATES = ['name','title','subtitle','description','content','buttonText','image','icon'];
@@ -283,13 +283,15 @@ function renderEditor(){
   const img=itemImage(it);
   const thumb=$('ltItemThumb'); if(thumb) thumb.innerHTML = img?`<img src="${esc(img)}" alt="">`:'<i class="bi bi-file-earmark-text"></i>';
   const name=$('ltItemName'); if(name) name.textContent=itemLabel(it);
-  const sub=$('ltItemSub'); if(sub) sub.textContent=t.label+(it.__single?'':' #'+itemId(it))+' · '+fields.length+' fields';
+  const sub=$('ltItemSub'); if(sub){ sub.hidden=!!it.__single; sub.textContent=it.__single?'':t.label+' #'+itemId(it)+' · '+fields.length+' fields'; }
   const fill=$('ltFill');
   if(fill) fill.innerHTML=langs.map(l=>{ const n=fields.filter(f=>String(transValue(l.code,f)).trim()!=='').length; const cls=n===fields.length?'is-on':(n?'is-part':'is-off'); return `<span class="lt-pill ${cls}">${esc(l.name)} ${n} / ${fields.length}</span>`; }).join('');
   const box=$('ltTable'); if(!box) return;
   if(!langs.length){ box.innerHTML='<div class="lt-placeholder"><i class="bi bi-translate"></i><b>No active extra language</b><span>Open Languages and add or turn on a language first.</span></div>'; return; }
   const th=`<tr><th class="lt-col-field">Field</th>${showSource?'<th>Source</th>':''}${langs.map(l=>`<th>${esc(l.name)} <span class="lt-code">${esc(l.code)}</span></th>`).join('')}</tr>`;
+  const cols=1+(showSource?1:0)+langs.length; let group='';
   const body=fields.map(f=>{
+    const g=(FIELD_META[f] && FIELD_META[f].group)||''; const gRow=g && g!==group ? `<tr class="lt-group-row"><td colspan="${cols}">${esc(g)}</td></tr>` : ''; group=g||group;
     const img=isImageField(f);
     const src=sourceValue(it,f);
     const srcCell=showSource?`<td class="lt-src">${img?(src?`<span class="lt-img"><img src="${esc(src)}" alt=""></span>`:'<span class="lt-muted">—</span>'):(src!==''?esc(src):'<span class="lt-muted">—</span>')}</td>`:'';
@@ -299,9 +301,10 @@ function renderEditor(){
       const def=FIELD_META[f] && FIELD_META[f].def;
       const ph=def ? 'Default: '+def : (showSource && src!=='' && !img ? String(src) : 'Not translated');
       const attrs=`class="form-control" data-lt-text="1" data-lang="${esc(l.code)}" data-field="${esc(f)}" data-orig="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(fieldLabel(f))} (${esc(l.name)})"${ph==='Not translated'?'':' data-main-i18n-skip="1"'}`;
-      return `<td>${isLongField(f)||String(v).length>60||String(src).length>60||String(def||'').length>40?`<textarea ${attrs} rows="${String(def||src||'').length>80?3:2}">${esc(v)}</textarea>`:`<input ${attrs} value="${esc(v)}">`}</td>`;
+      const long=(!def && isLongField(f)) || String(v).length>70 || String(src).length>70 || String(def||'').length>70;
+      return `<td>${long?`<textarea ${attrs} rows="${String(v||def||src||'').length>160?3:2}">${esc(v)}</textarea>`:`<input ${attrs} value="${esc(v)}">`}</td>`;
     }).join('');
-    return `<tr><td class="lt-col-field" title="${esc(f)}"><div class="lt-field-label">${esc(fieldLabel(f))}</div></td>${srcCell}${cells}</tr>`;
+    return gRow+`<tr><td class="lt-col-field" title="${esc(f)}"><div class="lt-field-label">${esc(fieldLabel(f))}</div></td>${srcCell}${cells}</tr>`;
   }).join('');
   box.innerHTML=`<div class="lt-table-wrap"><table><thead>${th}</thead><tbody>${body}</tbody></table></div>`;
   updateSaveBtn();
@@ -347,6 +350,11 @@ async function saveAll(){
 /* ---------- wiring ---------- */
 function init(){
   const page=$('ltPage'); if(!page) return;
+  // One single-entry type only (today: frontend notices): no type row, no item list, the editor takes the width
+  // and the Languages button moves next to Save all.
+  const compact = SHOWN.length===1 && !!SHOWN[0].single;
+  page.classList.toggle('is-compact', compact);
+  if(compact){ const lb=$('ltLangOpen'), sv=$('ltSaveAll'); if(lb && sv && sv.parentNode) sv.parentNode.insertBefore(lb, sv); }
   renderTypes();
   loadLanguages().catch(e=>setBox('languageStatus',e.message,'error'));
   selectType(SHOWN[0].key);
