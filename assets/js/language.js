@@ -69,38 +69,119 @@ function dirtyCount(){
 }
 function confirmDiscard(){ return !dirtyCount() || confirm((window.MainI18n&&MainI18n.translate)?MainI18n.translate('Discard unsaved changes?'):'Discard unsaved changes?'); }
 
-/* ---------- languages ---------- */
+/* ---------- languages (dialog: one card per language, "Add language" first) ----------
+   Every action saves at once through LANGUAGE_SAVE (an upsert by code): the switch turns a language
+   on/off, the pencil renames it, dragging a card rewrites sortOrder (0,1,2... in card order).
+   English is the source language: its switch is locked on. A code can't change once created. */
+const lang = { adding:false, editing:'', busy:false, drag:'' };
+const isSource = l => String(l.code).toLowerCase()==='en';
+const langOn = l => Number(l.status ?? 1)===1;
+function sortLangs(list){ return list.slice().sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0) || String(a.code).localeCompare(String(b.code))); }
 async function loadLanguages(){
   const json = await apiJson(adminApi('LANGUAGE_LIST'));
-  state.languages = rows(json);
+  state.languages = sortLangs(rows(json));
   const count=$('ltLangCount'); if(count) count.textContent=String(state.languages.length);
-  const body=$('languageList');
-  if(body) body.innerHTML = state.languages.map(l=>{
-    const on=Number(l.status ?? 1)===1;
-    return `<tr><td class="lt-b">${esc(l.name)}</td><td><span class="lt-code">${esc(l.code)}</span></td><td>${esc(l.sortOrder ?? 0)}</td><td><span class="lt-pill ${on?'is-on':'is-off'}">${on?'Active':'Inactive'}</span></td><td class="lt-right"><button type="button" class="clean-btn" data-edit-lang="${esc(l.code)}">Edit</button></td></tr>`;
-  }).join('') || '<tr><td colspan="5" class="lt-empty-cell">No language yet</td></tr>';
+  renderLangCards();
 }
-function resetLangForm(){
-  const f=$('languageForm'); if(f) f.reset();
-  const s=$('langSort'); if(s) s.value='0';
-  const t=$('ltLangFormTitle'); if(t) t.textContent='Add language';
-  setBox('languageStatus','','');
+function renderLangCards(){
+  const box=$('languageList'); if(!box) return;
+  const add = lang.adding
+    ? `<form class="lt-lc lt-lc-form" id="ltLangAddForm" role="listitem"><div class="lt-lc-top"><b>Add language</b></div><input class="form-control" name="code" placeholder="Code (e.g. th)" aria-label="Code" maxlength="10" required autocomplete="off"><input class="form-control" name="name" placeholder="Name (e.g. Thai)" aria-label="Name" maxlength="60" required autocomplete="off"><div class="lt-lc-actions"><button type="button" class="clean-btn" data-lt-lang-cancel>Cancel</button><button type="submit" class="clean-btn primary">Add</button></div></form>`
+    : `<button type="button" class="lt-lc lt-lc-add" data-bo-ui-skip="1" data-lt-lang-add role="listitem"><i class="bi bi-plus-lg"></i><span>Add language</span></button>`;
+  const cards = state.languages.map((l,i)=>{
+    const on=langOn(l), src=isSource(l), code=esc(l.code), editing=lang.editing===l.code;
+    const name = editing
+      ? `<form class="lt-lc-rename" data-lt-lang-rename="${code}"><input class="form-control" name="name" value="${esc(l.name)}" aria-label="Name" maxlength="60" required autocomplete="off"><div class="lt-lc-actions"><button type="button" class="clean-btn" data-lt-lang-cancel>Cancel</button><button type="submit" class="clean-btn primary">Save</button></div></form>`
+      : `<div class="lt-lc-name">${esc(l.name)}</div>`;
+    return `<div class="lt-lc${on?'':' is-off'}" role="listitem" draggable="${editing?'false':'true'}" data-lang-code="${code}">
+      <div class="lt-lc-top"><span class="lt-lc-grip" title="Drag to reorder" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>${src?'<span class="lt-lc-src">Source</span>':`<span class="lt-lc-pos">#${i+1}</span>`}</div>
+      <div class="lt-lc-code" data-main-i18n-skip="1">${code}</div>
+      ${name}
+      ${editing?'':`<div class="lt-lc-bottom"><button type="button" role="switch" data-bo-ui-skip="1" class="lt-sw${on?' is-on':''}" aria-checked="${on}" aria-label="Active" data-lt-lang-toggle="${code}"${src?' disabled title="English is the source language and stays on."':''}></button><span class="lt-lc-state">${on?'Active':'Inactive'}</span><button type="button" class="lt-lc-edit" data-bo-ui-skip="1" data-lt-lang-edit="${code}" title="Edit name" aria-label="Edit name"><i class="bi bi-pencil"></i></button></div>`}
+    </div>`;
+  }).join('');
+  box.innerHTML = add + cards;
+  box.querySelector('#ltLangAddForm input[name="code"], .lt-lc-rename input')?.focus();
 }
-async function saveLanguage(e){
-  e.preventDefault();
-  const fd = new FormData();
-  fd.append('code', $('langCode').value.trim());
-  fd.append('name', $('langName').value.trim());
-  fd.append('sortOrder', $('langSort').value || '0');
-  fd.append('status', $('langStatus').value || '1');
-  setBox('languageStatus','Saving...','');
-  try{
-    await apiJson(adminApi('LANGUAGE_SAVE'),{method:'POST',body:fd});
-    await loadLanguages();
-    resetLangForm();
-    setBox('languageStatus','Language saved.','success');
-    if(state.item) await loadTranslation();
-  }catch(err){ setBox('languageStatus',err.message,'error'); }
+async function postLanguage(l){
+  const fd=new FormData();
+  fd.append('code', String(l.code).trim());
+  fd.append('name', String(l.name).trim());
+  fd.append('sortOrder', String(Number(l.sortOrder)||0));
+  fd.append('status', langOn(l)?'1':'0');
+  await apiJson(adminApi('LANGUAGE_SAVE'),{method:'POST',body:fd});
+}
+async function langAction(msg, fn){
+  if(lang.busy) return;
+  lang.busy=true; setBox('languageStatus','Saving...','');
+  try{ await fn(); await loadLanguages(); setBox('languageStatus',msg,'success'); afterLanguagesChanged(); }
+  catch(err){ setBox('languageStatus',err.message,'error'); try{ await loadLanguages(); }catch(e){} }
+  finally{ lang.busy=false; }
+}
+function afterLanguagesChanged(){
+  // The translation table's columns follow the active languages; leave it alone while it holds unsaved edits.
+  if(state.item && !dirtyCount()) renderEditor();
+}
+function addLanguage(form){
+  const code=String(form.code.value||'').trim().toLowerCase(), name=String(form.name.value||'').trim();
+  if(!code || !name){ setBox('languageStatus','Code and name are required.','error'); return; }
+  if(state.languages.some(l=>String(l.code).toLowerCase()===code)){ setBox('languageStatus','This language code already exists.','error'); return; }
+  const next=state.languages.reduce((m,l)=>Math.max(m,Number(l.sortOrder)||0),-1)+1;
+  langAction('Language saved.', async()=>{ await postLanguage({code,name,sortOrder:next,status:1}); lang.adding=false; });
+}
+function toggleLanguage(code){
+  const l=state.languages.find(x=>x.code===code); if(!l || isSource(l)) return;
+  langAction('Language saved.', ()=>postLanguage(Object.assign({},l,{status:langOn(l)?0:1})));
+}
+function renameLanguage(form){
+  const code=form.dataset.ltLangRename, name=String(form.name.value||'').trim();
+  const l=state.languages.find(x=>x.code===code); if(!l) return;
+  if(!name){ setBox('languageStatus','Code and name are required.','error'); return; }
+  if(name===l.name){ lang.editing=''; renderLangCards(); return; }
+  langAction('Language saved.', async()=>{ await postLanguage(Object.assign({},l,{name})); lang.editing=''; });
+}
+function saveOrder(){
+  const box=$('languageList'); if(!box) return;
+  const codes=[...box.querySelectorAll('[data-lang-code]')].map(el=>el.dataset.langCode);
+  const changed=codes.map((c,i)=>({l:state.languages.find(x=>x.code===c), i})).filter(x=>x.l && (Number(x.l.sortOrder)||0)!==x.i);
+  if(!changed.length) return;
+  langAction('Order saved.', async()=>{ for(const x of changed) await postLanguage(Object.assign({},x.l,{sortOrder:x.i})); });
+}
+function bindLanguageCards(){
+  const box=$('languageList'); if(!box) return;
+  box.addEventListener('click', e=>{
+    if(lang.busy) return;
+    if(e.target.closest('[data-lt-lang-add]')){ lang.adding=true; lang.editing=''; setBox('languageStatus','',''); renderLangCards(); return; }
+    if(e.target.closest('[data-lt-lang-cancel]')){ lang.adding=false; lang.editing=''; setBox('languageStatus','',''); renderLangCards(); return; }
+    const t=e.target.closest('[data-lt-lang-toggle]'); if(t){ toggleLanguage(t.dataset.ltLangToggle); return; }
+    const ed=e.target.closest('[data-lt-lang-edit]'); if(ed){ lang.editing=ed.dataset.ltLangEdit; lang.adding=false; setBox('languageStatus','',''); renderLangCards(); }
+  });
+  box.addEventListener('submit', e=>{
+    e.preventDefault(); if(lang.busy) return;
+    if(e.target.id==='ltLangAddForm') addLanguage(e.target);
+    else if(e.target.matches('[data-lt-lang-rename]')) renameLanguage(e.target);
+  });
+  box.addEventListener('keydown', e=>{ if(e.key==='Escape' && (lang.adding||lang.editing)){ e.preventDefault(); e.stopPropagation(); lang.adding=false; lang.editing=''; renderLangCards(); } });
+  box.addEventListener('dragstart', e=>{
+    const card=e.target.closest('[data-lang-code]'); if(!card || lang.busy || lang.editing){ e.preventDefault(); return; }
+    lang.drag=card.dataset.langCode; card.classList.add('is-dragging');
+    if(e.dataTransfer){ e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain', lang.drag); }catch(err){} }
+  });
+  box.addEventListener('dragover', e=>{
+    if(!lang.drag) return;
+    const over=e.target.closest('[data-lang-code]'); e.preventDefault();
+    const dragged=box.querySelector(`[data-lang-code="${CSS.escape(lang.drag)}"]`);
+    if(!over || !dragged || over===dragged) return;
+    const r=over.getBoundingClientRect();
+    const after = (e.clientY>r.bottom) || (e.clientY>=r.top && e.clientX>r.left+r.width/2);
+    over.parentNode.insertBefore(dragged, after?over.nextSibling:over);
+  });
+  box.addEventListener('drop', e=>{ if(lang.drag) e.preventDefault(); });
+  box.addEventListener('dragend', ()=>{
+    if(!lang.drag) return;
+    box.querySelector('.is-dragging')?.classList.remove('is-dragging');
+    lang.drag=''; saveOrder();
+  });
 }
 
 /* ---------- types + items ---------- */
@@ -281,19 +362,11 @@ function init(){
   table?.addEventListener('change', e=>{ const f=e.target.closest('input[type="file"][data-lt-image]'); if(f){ previewImage(f); updateSaveBtn(); } });
 
   const dlg=$('ltLangDialog');
-  $('ltLangOpen')?.addEventListener('click', ()=>{ if(!dlg) return; resetLangForm(); if(typeof dlg.showModal==='function') dlg.showModal(); else dlg.setAttribute('open',''); });
+  $('ltLangOpen')?.addEventListener('click', ()=>{ if(!dlg) return; lang.adding=false; lang.editing=''; setBox('languageStatus','',''); renderLangCards(); if(typeof dlg.showModal==='function') dlg.showModal(); else dlg.setAttribute('open',''); loadLanguages().catch(e=>setBox('languageStatus',e.message,'error')); });
   $('ltLangClose')?.addEventListener('click', ()=>{ if(dlg && dlg.open) dlg.close(); });
   dlg?.addEventListener('click', e=>{ if(e.target===dlg) dlg.close(); });
   $('refreshLangBtn')?.addEventListener('click', ()=>loadLanguages().catch(e=>setBox('languageStatus',e.message,'error')));
-  $('ltLangReset')?.addEventListener('click', resetLangForm);
-  $('languageForm')?.addEventListener('submit', saveLanguage);
-  $('languageList')?.addEventListener('click', e=>{
-    const b=e.target.closest('[data-edit-lang]'); if(!b) return;
-    const l=state.languages.find(x=>x.code===b.dataset.editLang); if(!l) return;
-    $('langCode').value=l.code; $('langName').value=l.name; $('langSort').value=l.sortOrder||0; $('langStatus').value=String(l.status??1);
-    const t=$('ltLangFormTitle'); if(t) t.textContent='Edit language';
-    setBox('languageStatus','','');
-  });
+  bindLanguageCards();
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init, {once:true}); else init();
 })();

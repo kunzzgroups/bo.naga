@@ -7497,5 +7497,13 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Game: access revoked": "游戏：访问已撤销",
   "Game: session closed": "游戏：会话已关闭",
   "Game: settlement pending": "游戏：等待结算",
-  "Game: wallet refreshing": "游戏：钱包刷新中"
+  "Game: wallet refreshing": "游戏：钱包刷新中",
+  "Drag to reorder": "拖动可调整顺序",
+  "Code (e.g. th)": "代码（例如 th）",
+  "Name (e.g. Thai)": "名称（例如 Thai）",
+  "Edit name": "修改名称",
+  "Order saved.": "顺序已保存。",
+  "Code and name are required.": "代码和名称为必填项。",
+  "This language code already exists.": "此语言代码已存在。",
+  "English is the source language and stays on.": "英文是原文语言，必须保持启用。"
 });
