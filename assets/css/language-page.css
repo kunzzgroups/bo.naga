@@ -5,10 +5,11 @@
 .lt-page{margin-top:16px}
 .lt-page .lt-card{background:#FFF8EB;border:1px solid #EADCC8;border-radius:14px;overflow:hidden}
 .lt-page .lt-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px}
-.lt-page .lt-head #ltLangOpen{flex:0 0 auto}
+.lt-page .lt-head #ltLangOpen{flex:0 0 auto;margin-left:auto}
 .lt-page .lt-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#F0E4D0;color:#57534E;font-size:11px;font-weight:800}
 
-.lt-page .lt-types{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:4px;border-radius:10px;background:#F5EBDC;width:fit-content;min-width:0}
+.lt-page .lt-types:not([hidden]){display:flex}
+.lt-page .lt-types{flex-wrap:wrap;gap:4px;margin:0;padding:4px;border-radius:10px;background:#F5EBDC;width:fit-content;min-width:0}
 .lt-page .lt-type{border:0;background:transparent;color:#57534E;font-weight:700;font-size:12.5px;padding:7px 12px;border-radius:7px;cursor:pointer}
 .lt-page .lt-type:hover{color:#18191C}
 .lt-page .lt-type.is-active{background:#FFFCF7;color:#18191C;box-shadow:0 1px 2px rgba(0,0,0,.08)}

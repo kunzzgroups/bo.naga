@@ -189,6 +189,7 @@ function bindLanguageCards(){
 /* ---------- types + items ---------- */
 function renderTypes(){
   const box=$('ltTypes'); if(!box) return;
+  box.hidden = SHOWN.length<2; // one type only: no tab row to pick from
   box.innerHTML = SHOWN.map(t=>`<button type="button" role="tab" data-bo-ui-skip="1" class="lt-type${t===state.type?' is-active':''}" aria-selected="${t===state.type}" data-lt-type="${esc(t.key)}">${esc(t.label)}</button>`).join('');
 }
 async function selectType(key){
