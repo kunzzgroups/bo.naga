@@ -1,5 +1,8 @@
 /* Language & Translation page (language.html) — layout D.
    Colors and boxes for this page only; every light rule has its dark twin below. */
+/* Same 16px gap between the module tab line and the first panel as Timezone / IP Whitelist /
+   Livechat Template (measured on the live site). */
+.lt-page{margin-top:16px}
 .lt-page .lt-card{background:#FFF8EB;border:1px solid #EADCC8;border-radius:14px;overflow:hidden}
 .lt-page .lt-head{display:flex;align-items:flex-start;gap:16px;padding:18px 20px 14px}
 .lt-page .lt-head-text{flex:1;min-width:0}
