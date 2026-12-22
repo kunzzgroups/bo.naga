@@ -3,7 +3,21 @@ const root=document.querySelector('[data-checkin-admin]');if(!root||root.dataset
 const evidenceBox=root.querySelector('#ciEvidence');
 const $=id=>id.startsWith('ciEvidence')?(id==='ciEvidence'?evidenceBox:evidenceBox?.querySelector('#'+id)):root.querySelector('#'+id);let state=null,brand=null,busy=false,draftingNew=false,dirty=false,cursor=0;const records=new Map();
 const status=(s,error=false)=>{const el=$('ciStatus');el.textContent=s;el.hidden=!s;el.className='ci-toast'+(error?' is-error':'');clearTimeout(status.t);if(s)status.t=setTimeout(()=>{if(el.textContent===s)el.hidden=true},error?8000:4000)};;
-async function api(path='',method='GET',body){const pinned=brand;const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/check-in'+path,{method,cache:'no-store',headers:{...BO_AUTH.authHeader(),...(pinned?{'X-Brand-Id':String(pinned)}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json();if(!r.ok||j.status!=='success')throw Error(j.message||'Request failed');if(!root.isConnected)throw Error('Page changed');const id=Number(j.data?.brandId);if(!id||(pinned&&id!==pinned))throw Error('Merchant changed. Reload this page.');brand=id;return j.data;}
+async function api(path='',method='GET',body){
+ const pinned=brand,endpoint='/admin/check-in'+path;
+ let r;
+ try{r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+endpoint,{method,cache:'no-store',headers:{...BO_AUTH.authHeader(),...(pinned?{'X-Brand-Id':String(pinned)}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});}
+ catch(e){throw Error('Network error on '+method+' '+endpoint+'. Check the connection and reload; do not repeat a write until its result is verified.');}
+ let j;
+ try{j=await r.json();}catch(e){throw Error('Invalid API response on '+method+' '+endpoint+' (HTTP '+r.status+').');}
+ if(!r.ok||j.status!=='success'){
+  const detail=String(j.message||'Request failed');
+  const code=j.errorCode?' ['+String(j.errorCode)+']':'';
+  throw Error(detail+' ('+method+' '+endpoint+', HTTP '+r.status+')'+code);
+ }
+ if(!root.isConnected)throw Error('Page changed');
+ const id=Number(j.data?.brandId);if(!id||(pinned&&id!==pinned))throw Error('Merchant changed. Reload this page.');brand=id;return j.data;
+}
 function canEdit(){return state&&(!state.campaignId||state.status==='DRAFT'||draftingNew);}
 function controls(){const edit=canEdit();$('ciFields').disabled=busy||!edit;$('ciSave').disabled=busy||!edit;$('ciPublish').disabled=busy||!state||state.status!=='DRAFT'||dirty||draftingNew;$('ciClose').disabled=busy||!state||!['ACTIVE','DRAFT'].includes(state.status)||dirty||draftingNew;$('ciNew').disabled=busy||!state||state.status!=='CLOSED'||draftingNew;$('ciReload').disabled=busy;$('ciRefreshRecords').disabled=busy;$('ciOlder').disabled=busy||!recMore;root.querySelectorAll('[data-ci-review]').forEach(b=>b.disabled=busy||!state?.canReview);}
 function nextDate(date,delta){const d=new Date(date+'T12:00:00Z');if(!Number.isFinite(d.getTime()))return '';d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);}

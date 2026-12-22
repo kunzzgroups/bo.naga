@@ -2,7 +2,7 @@
 'use strict';
 if(window.BO_LOGIN_AS)return;
 let busy=false;
-function allowed(key){try{return (BO_AUTH.user().menus||[]).some(m=>m.menuKey===key&&Number(m.status)===1);}catch(e){return false;}}
+function allowed(key){try{const u=BO_AUTH.user()||{};const rt=String(u.roleType||u.role||'').toUpperCase();if(u.rootAdmin===true||Number(u.rootAdmin)===1||rt==='ROOT')return true;return (u.menus||[]).some(m=>m.menuKey===key&&Number(m.status)===1);}catch(e){return false;}}
 async function call(path,body){
   const res=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/login-as'+path,{method:body?'POST':'GET',headers:{...BO_AUTH.authHeader(),...(body?{'Content-Type':'application/json'}:{})},cache:'no-store',...(body?{body:JSON.stringify(body)}:{})});
   const json=await res.json().catch(()=>({}));if(!res.ok||json.status!=='success')throw new Error(json.message||'Login As unavailable');return json.data;
