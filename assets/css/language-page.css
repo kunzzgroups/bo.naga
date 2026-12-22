@@ -54,11 +54,14 @@
 .lt-page .lt-table th,.lt-dialog .lt-lang-table th{background:#FFE8CC;color:#6B360C;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 12px;white-space:nowrap}
 .lt-page .lt-table td,.lt-dialog .lt-lang-table td{padding:8px 12px;border-top:1px solid #EADCC8;vertical-align:middle;color:#18191C}
 .lt-page .lt-table td{min-width:200px}
-.lt-page .lt-table .lt-col-field{min-width:0;width:240px}
+.lt-page .lt-table .lt-col-field{min-width:160px;width:240px}
 .lt-page .lt-field-label{font-weight:800;color:#18191C;line-height:1.3}
 
 .lt-page .lt-table td.lt-src{color:#57534E;font-size:12.5px;max-width:280px;word-break:break-word}
-.lt-page .lt-table textarea.form-control{min-height:60px;resize:vertical}
+/* Panel fields use the house type: 36px, 13px/600, 0 12px (DESIGN.md, rebate-rule-edit rung). */
+.lt-page .lt-table .form-control,.lt-page .lt-adv .form-control,.lt-dialog .form-control,.lt-dialog .form-select{font-size:13px;font-weight:600;line-height:1.5}
+.lt-page .lt-table input.form-control,.lt-page .lt-adv input.form-control,.lt-dialog input.form-control,.lt-dialog .form-select{height:36px;padding-top:0;padding-bottom:0}
+.lt-page .lt-table textarea.form-control{min-height:60px;padding:8px 12px;resize:vertical}
 .lt-page .lt-b,.lt-dialog .lt-b{font-weight:800}
 .lt-page .lt-muted{color:#A8A29E}
 .lt-page .lt-code,.lt-dialog .lt-code{font:700 11px ui-monospace,Menlo,monospace;padding:1px 6px;border-radius:5px;background:#F5EBDC;color:#57534E;text-transform:none;letter-spacing:0}
