@@ -20,27 +20,26 @@ const TYPES = [
   {key:'bonus_category_item', label:'Bonus Item', ep:'BONUS_CATEGORY_ITEM_LIST'},
   {key:'main_layout', label:'Main Layout', single:'Main layout', fields:'name,image,title,description', noSource:true}
 ];
-/* Field keys shown as words staff understand. `where` says where members see it; `def` is the
+/* Field keys shown as words staff understand; `def` is the
    English text the member site shows when nothing is saved (copied from the naga frontend). */
-const BANK_PAGE = 'Bank Detail page', GAME_PAGE = 'Game page, when a game closes';
 const FIELD_META = {
   name:{label:'Name'}, title:{label:'Title'}, subtitle:{label:'Subtitle'}, description:{label:'Description'},
   content:{label:'Content'}, buttonText:{label:'Button text'}, image:{label:'Image'}, icon:{label:'Icon'},
-  bank_first_setup_note:{label:'Bank details: just registered', where:BANK_PAGE, def:'Registration completed. Please fill in your bank details before continuing.'},
-  bank_pending_setup_note:{label:'Bank details: registration not finished', where:BANK_PAGE, def:'Complete your bank details to finish registration.'},
-  bank_change_disabled:{label:'Bank details: changes not allowed', where:BANK_PAGE, def:'Bank detail changes are disabled or unavailable. Please contact customer support.'},
-  bank_registration_no_session:{label:'Registered but not signed in', where:BANK_PAGE, def:'Registration completed without a session. Please sign in.'},
-  bank_required_error:{label:'Bank details: required fields missing', where:BANK_PAGE, def:'Bank name, account name and account number are required.'},
-  bank_account_invalid:{label:'Bank details: invalid account number', where:BANK_PAGE, def:'Please enter a valid bank account number.'},
-  bank_saving:{label:'Bank details: saving', where:BANK_PAGE, def:'Saving bank details...'},
-  bank_saved:{label:'Bank details: saved', where:BANK_PAGE, def:'Bank details saved successfully.'},
-  bank_save_failed:{label:'Bank details: save failed', where:BANK_PAGE, def:'Unable to save bank details.'},
-  bank_load_failed:{label:'Bank details: load failed', where:BANK_PAGE, def:'Unable to load bank details.'},
-  request_failed:{label:'General error', where:'Any page, when a request fails', def:'Request failed'},
-  game_access_revoked:{label:'Game: access revoked', where:GAME_PAGE, def:'Game access revoked'},
-  game_session_closed:{label:'Game: session closed', where:GAME_PAGE, def:'Game session closed'},
-  game_settlement_pending:{label:'Game: settlement pending', where:GAME_PAGE, def:'Returning to lobby. Provider settlement is pending.'},
-  game_wallet_refresh:{label:'Game: wallet refreshing', where:GAME_PAGE, def:'Returning to lobby. Your wallet will refresh.'}
+  bank_first_setup_note:{label:'Bank details: just registered', def:'Registration completed. Please fill in your bank details before continuing.'},
+  bank_pending_setup_note:{label:'Bank details: registration not finished', def:'Complete your bank details to finish registration.'},
+  bank_change_disabled:{label:'Bank details: changes not allowed', def:'Bank detail changes are disabled or unavailable. Please contact customer support.'},
+  bank_registration_no_session:{label:'Registered but not signed in', def:'Registration completed without a session. Please sign in.'},
+  bank_required_error:{label:'Bank details: required fields missing', def:'Bank name, account name and account number are required.'},
+  bank_account_invalid:{label:'Bank details: invalid account number', def:'Please enter a valid bank account number.'},
+  bank_saving:{label:'Bank details: saving', def:'Saving bank details...'},
+  bank_saved:{label:'Bank details: saved', def:'Bank details saved successfully.'},
+  bank_save_failed:{label:'Bank details: save failed', def:'Unable to save bank details.'},
+  bank_load_failed:{label:'Bank details: load failed', def:'Unable to load bank details.'},
+  request_failed:{label:'General error', def:'Request failed'},
+  game_access_revoked:{label:'Game: access revoked', def:'Game access revoked'},
+  game_session_closed:{label:'Game: session closed', def:'Game session closed'},
+  game_settlement_pending:{label:'Game: settlement pending', def:'Returning to lobby. Provider settlement is pending.'},
+  game_wallet_refresh:{label:'Game: wallet refreshing', def:'Returning to lobby. Your wallet will refresh.'}
 };
 const fieldLabel = f => (FIELD_META[f] && FIELD_META[f].label) || String(f).replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 const CANDIDATES = ['name','title','subtitle','description','content','buttonText','image','icon'];
@@ -218,8 +217,7 @@ function renderEditor(){
       const attrs=`class="form-control" data-lt-text="1" data-lang="${esc(l.code)}" data-field="${esc(f)}" data-orig="${esc(v)}" placeholder="${esc(ph)}" aria-label="${esc(fieldLabel(f))} (${esc(l.name)})"${ph==='Not translated'?'':' data-main-i18n-skip="1"'}`;
       return `<td>${isLongField(f)||String(v).length>60||String(src).length>60||String(def||'').length>40?`<textarea ${attrs} rows="${String(def||src||'').length>80?3:2}">${esc(v)}</textarea>`:`<input ${attrs} value="${esc(v)}">`}</td>`;
     }).join('');
-    const meta=FIELD_META[f]||{};
-    return `<tr><td class="lt-col-field"><div class="lt-field-label">${esc(fieldLabel(f))}</div>${meta.where?`<div class="lt-field-where">${esc(meta.where)}</div>`:''}<div class="lt-field-key" data-main-i18n-skip="1">${esc(f)}</div></td>${srcCell}${cells}</tr>`;
+    return `<tr><td class="lt-col-field" title="${esc(f)}"><div class="lt-field-label">${esc(fieldLabel(f))}</div></td>${srcCell}${cells}</tr>`;
   }).join('');
   box.innerHTML=`<div class="lt-table-wrap"><table><thead>${th}</thead><tbody>${body}</tbody></table></div>`;
   updateSaveBtn();
