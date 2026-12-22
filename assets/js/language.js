@@ -11,14 +11,14 @@ const $ = id => document.getElementById(id);
 
 const NOTICE_FIELDS = 'bank_first_setup_note,bank_pending_setup_note,bank_change_disabled,bank_registration_no_session,bank_required_error,bank_account_invalid,bank_saving,bank_saved,bank_save_failed,bank_load_failed,request_failed,game_access_revoked,game_session_closed,game_settlement_pending,game_wallet_refresh';
 const TYPES = [
-  {key:'slider', label:'Slider', ep:'SLIDER_LIST'},
+  {key:'slider', hidden:true, label:'Slider', ep:'SLIDER_LIST'},
   {key:'frontend_notice', label:'Frontend warnings / notices', single:'Frontend warnings / notices', fields:NOTICE_FIELDS, noSource:true},
-  {key:'game_category', label:'Game Category', ep:'GAME_CATEGORY_LIST'},
-  {key:'game_sub_category', label:'Game Sub Category', ep:'GAME_SUB_CATEGORY_LIST'},
-  {key:'game', label:'Game', ep:'GAME_LIST'},
-  {key:'bonus_category', label:'Bonus Title', ep:'BONUS_CATEGORY_TITLE_LIST', qs:'?page=1&size=300'},
-  {key:'bonus_category_item', label:'Bonus Item', ep:'BONUS_CATEGORY_ITEM_LIST'},
-  {key:'main_layout', label:'Main Layout', single:'Main layout', fields:'name,image,title,description', noSource:true}
+  {key:'game_category', hidden:true, label:'Game Category', ep:'GAME_CATEGORY_LIST'},
+  {key:'game_sub_category', hidden:true, label:'Game Sub Category', ep:'GAME_SUB_CATEGORY_LIST'},
+  {key:'game', hidden:true, label:'Game', ep:'GAME_LIST'},
+  {key:'bonus_category', hidden:true, label:'Bonus Title', ep:'BONUS_CATEGORY_TITLE_LIST', qs:'?page=1&size=300'},
+  {key:'bonus_category_item', hidden:true, label:'Bonus Item', ep:'BONUS_CATEGORY_ITEM_LIST'},
+  {key:'main_layout', hidden:true, label:'Main Layout', single:'Main layout', fields:'name,image,title,description', noSource:true}
 ];
 /* Field keys shown as words staff understand; `def` is the
    English text the member site shows when nothing is saved (copied from the naga frontend). */
@@ -48,7 +48,9 @@ const MAX_ITEMS = 300;
 const isImageField = f => /image|icon|logo|favicon|banner|background/i.test(f);
 const isLongField = f => /description|content|note|terms|body/i.test(f);
 
-const state = { languages:[], type:TYPES[0], items:[], item:null, fields:[], translations:{}, seq:0, busy:false };
+// Types marked hidden aren't in use yet: drop `hidden:true` to show one again.
+const SHOWN = TYPES.filter(t=>!t.hidden);
+const state = { languages:[], type:SHOWN[0], items:[], item:null, fields:[], translations:{}, seq:0, busy:false };
 
 function setBox(id,msg,type){ const el=$(id); if(!el) return; el.textContent=msg||''; el.className='upload-status '+(type||''); }
 function itemId(it){ return it && (it.id ?? it.categoryId ?? it.subCategoryId ?? it.gameId ?? it.bonusCategoryTitleId); }
@@ -187,10 +189,10 @@ function bindLanguageCards(){
 /* ---------- types + items ---------- */
 function renderTypes(){
   const box=$('ltTypes'); if(!box) return;
-  box.innerHTML = TYPES.map(t=>`<button type="button" role="tab" data-bo-ui-skip="1" class="lt-type${t===state.type?' is-active':''}" aria-selected="${t===state.type}" data-lt-type="${esc(t.key)}">${esc(t.label)}</button>`).join('');
+  box.innerHTML = SHOWN.map(t=>`<button type="button" role="tab" data-bo-ui-skip="1" class="lt-type${t===state.type?' is-active':''}" aria-selected="${t===state.type}" data-lt-type="${esc(t.key)}">${esc(t.label)}</button>`).join('');
 }
 async function selectType(key){
-  const t=TYPES.find(x=>x.key===key); if(!t || (t===state.type && state.items.length)) return;
+  const t=SHOWN.find(x=>x.key===key); if(!t || (t===state.type && state.items.length)) return;
   if(!confirmDiscard()) return;
   state.type=t; state.item=null; state.items=[]; state.translations={};
   renderTypes();
@@ -346,7 +348,7 @@ function init(){
   const page=$('ltPage'); if(!page) return;
   renderTypes();
   loadLanguages().catch(e=>setBox('languageStatus',e.message,'error'));
-  selectType(TYPES[0].key);
+  selectType(SHOWN[0].key);
 
   $('ltTypes')?.addEventListener('click', e=>{ const b=e.target.closest('[data-lt-type]'); if(b) selectType(b.dataset.ltType); });
   $('ltItems')?.addEventListener('click', e=>{ const b=e.target.closest('[data-lt-item]'); if(b) selectItem(b.dataset.ltItem); });
