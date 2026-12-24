@@ -571,7 +571,7 @@
  let creditAction='ADD';
  let creditBalances={player:0,provider:0,byProvider:{}};
  function currentWalletBalance(){
-  const wallet=$('madCreditWallet')?.value||'__WHOLE_PROVIDER__';
+  const wallet=$('madCreditWallet')?.value||'';
   if(!wallet) return Number(creditBalances.player)||0;
   if(wallet==='__WHOLE_PROVIDER__') return Number(creditBalances.provider)||0;
   const per=creditBalances.byProvider[String(wallet).toUpperCase()];
@@ -590,7 +590,10 @@
   const title=$('madCreditTitle');
   if(title) title.textContent=deduct?'Reclaim Credit':'Add Credit';
   const lead=$('madCreditLead');
-  if(lead) lead.textContent=deduct?'Take back merchant provider credit.':'Top up merchant provider credit.';
+  const name=$('madCreditWallet')?.value?'Provider Credit':'Player Credit';
+  setText('madWalletLabel',name);
+  setText('madCreditBalance',money(currentWalletBalance()));
+  if(lead) lead.textContent=(deduct?'Reclaim ':'Top up ')+name+'.';
   const icon=modal?.querySelector('.mad-modal-icon i');
   if(icon) icon.className=deduct?'bi bi-dash-lg':'bi bi-plus-lg';
   const remark=$('madCreditRemark');
@@ -641,15 +644,15 @@
   if(nameEl) nameEl.textContent=row.code||row.name||('#'+row.id);
   if(subEl) subEl.textContent=(row.name||row.code||'')+(row.currency?' · '+row.currency:'');
   if(avatarEl) avatarEl.textContent=String(row.code||'M').slice(0,2).toUpperCase();
-  if(balEl) balEl.textContent=money(row.providerCreditBalance??row.creditBalance);
+  if(balEl) balEl.textContent=money(row.creditBalance);
   if($('madCreditAmount')) $('madCreditAmount').value='';
   if($('madCreditRemark')) $('madCreditRemark').value='';
   setStatus('madCreditStatus','');
   creditAction='ADD';
   creditBalances={player:Number(row.creditBalance||0),provider:Number(row.providerCreditBalance||0),byProvider:{}};
-  syncCreditMode();
   const wallet=$('madCreditWallet');
-  if(wallet) wallet.value='__WHOLE_PROVIDER__';
+  if(wallet){wallet.value='';window.BOSelectSync?.one?.(wallet);}
+  syncCreditMode();
   showCreditModal(modal);
   try{
    const d=await api('/admin/merchants/'+encodeURIComponent(id),{headers:BO_AUTH.authHeader()});
@@ -662,7 +665,7 @@
     if(code) byProvider[code]=Number(p.creditBalance||0);
    });
    creditBalances={player:Number(b.creditBalance||0),provider:Number(b.providerCreditBalance||0),byProvider};
-   if(balEl) balEl.textContent=money(b.providerCreditBalance||0);
+   syncCreditMode();
   }catch(e){
    if(seq!==creditOpenSeq) return;
    setStatus('madCreditStatus',e.message||'Unable to load credit details.','error');
@@ -781,9 +784,10 @@
  function setText(id,val){const el=$(id);if(el) el.textContent=val;}
  async function submitCredit(e){
   e.preventDefault();
+  if($('madCreditSubmit')?.disabled)return;
   const id=$('madCreditId')?.value;
   const amount=Number($('madCreditAmount')?.value||0);
-  const providerCode=$('madCreditWallet')?.value||'__WHOLE_PROVIDER__';
+  const providerCode=$('madCreditWallet')?.value||'';
   const remark=($('madCreditRemark')?.value||'').trim();
   const action=creditAction==='DEDUCT'?'DEDUCT':'ADD';
   if(!id){ setStatus('madCreditStatus','Merchant missing.','error'); return; }
@@ -791,16 +795,17 @@
   if(action==='DEDUCT'){
    const avail=currentWalletBalance();
    if(amount>avail){
-    setStatus('madCreditStatus','Reclaim amount cannot exceed Provider Credit ('+money(avail)+').','error');
+    setStatus('madCreditStatus','Reclaim amount cannot exceed the selected balance ('+money(avail)+').','error');
     return;
    }
   }
   const btn=$('madCreditSubmit');
   try{
    if(btn) btn.disabled=true;
+   const seq=creditOpenSeq;
    setStatus('madCreditStatus',action==='DEDUCT'?'Processing reclaim...':'Processing top up...');
    if(action==='DEDUCT'){
-    await api('/admin/brands/'+encodeURIComponent(id)+'/credit/adjust',{
+    await api('/admin/merchants/'+encodeURIComponent(id)+'/credit/adjust',{
      method:'POST',
      headers:hdr(),
      body:JSON.stringify({amount,action:'DEDUCT',providerCode,remark:remark||'Merchant credit reclaim'})
@@ -814,8 +819,12 @@
    });
    setStatus('madCreditStatus','Top up completed successfully.','success');
    }
-   await load();
-   setTimeout(closeCredit,450);
+   const loaded=await load();
+   if(creditOpenSeq===seq){
+     if($('madCreditAmount'))$('madCreditAmount').value='';
+     if(!loaded){setStatus('madCreditStatus','Transaction posted. Reload the list to verify the balance.','success');return;}
+     setTimeout(()=>{if(creditOpenSeq===seq)closeCredit();},450);
+   }
   }catch(err){
    setStatus('madCreditStatus',err.message||(action==='DEDUCT'?'Reclaim failed.':'Top up failed.'),'error');
   }finally{
@@ -1725,6 +1734,7 @@
   setStatus('madCreditStatus','');
   syncCreditMode();
  });
+ $('madCreditWallet')?.addEventListener('change',syncCreditMode);
  $('madCreditForm')?.addEventListener('submit',submitCredit);
  $('madEditGeneratePassword')?.addEventListener('click',()=>{
   if(!masterEditable)return;

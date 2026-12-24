@@ -2123,7 +2123,7 @@
     headerCountersHtml: function(){
       return '<div class="bo-header-counters" data-bo-header-counters>' +
         /* Merchant credit: the brand's own creditBalance (same number as Credit Balance in the
-           Main merchant list). Hidden until /admin/brands answers, so admins with no brand see nothing. */
+           Main merchant list). Hidden until the active merchant answers, so admins with no brand see nothing. */
         '<span class="bo-header-counter bo-header-credit" data-header-credit hidden title="Merchant credit balance" aria-label="Merchant credit balance">' +
           '<span class="bo-header-counter-icon credit"><i class="bi bi-coin"></i></span>' +
           '<span class="bo-header-counter-text"><small>Credit</small><b data-header-credit-value>0.00</b></span>' +
@@ -2153,48 +2153,36 @@
     loadHeaderCredit: async function(){
       const els=document.querySelectorAll('[data-header-credit]');
       if(!els.length||!this.token()) return;
-      const user=this.user();
-      const brandId=Number(localStorage.getItem('bo_active_brand_id')||0)||Number(user.brandId||0)||0;
-      const key='bo_header_credit_b'+brandId;
-      const paint=function(b){
-        const has=!!b&&b.creditBalance!=null;
-        const v=has?(Number(b.creditBalance)||0):0, low=has?(Number(b.lowCreditThreshold)||0):0;
-        els.forEach(function(el){
-          if(!has){ el.hidden=true; return; }
+      const active=()=>Number(window.BO_BRAND?.activeId?.()||this.user()?.brandId||localStorage.getItem('bo_active_brand_id')||0);
+      const brand=active(),token=this.token();
+      const seq=window.__creditSequence=(window.__creditSequence||0)+1;
+      if(!window.__merchantCreditTimer){
+        const refresh=()=>{if(!document.hidden)window.BO_AUTH?.loadHeaderCredit?.();};
+        window.__merchantCreditTimer=setInterval(refresh,15000);
+        window.addEventListener('focus',refresh);
+        window.addEventListener('bo:brand-context',refresh);
+        document.addEventListener('visibilitychange',refresh);
+      }
+      const current=()=>seq===window.__creditSequence&&this.token()===token&&active()===brand;
+      const paint=(b)=>{
+        if(!current())return;
+        document.querySelectorAll('[data-header-credit]').forEach(el=>{
+          const amount=Number(b?.creditBalance);
+          el.hidden=b?.creditBalance==null||!Number.isFinite(amount);
+          if(el.hidden){el.style.setProperty('display','none','important');return;}
+          el.style.removeProperty('display');
           const out=el.querySelector('[data-header-credit-value]');
-          if(out) out.textContent=v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-          el.classList.toggle('is-low', low>0 && v<=low);
-          el.hidden=false;
+          if(out)out.textContent=amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4});
+          el.classList.toggle('is-low',Number(b.lowCreditThreshold)>0&&amount<=Number(b.lowCreditThreshold));
+          el.title='Player Credit · '+b.currency+' · Merchant #'+b.brandId;
         });
       };
-      let cached=null;
-      try{ cached=JSON.parse(sessionStorage.getItem(key)||'null'); }catch(e){}
-      if(cached) paint(cached.b);
-      // Every page change re-injects the top bar; ask the server at most every 30 seconds.
-      if(cached&&Date.now()-Number(cached.t||0)<30000) return;
-      if(window.__boHeaderCreditPending) return;
-      window.__boHeaderCreditPending=true;
       try{
-        const headers={...this.authHeader()};
-        const get=async function(path){
-          const res=await fetch(API_CONFIG.BASE_URL+path,{headers:headers,cache:'no-store'});
-          const json=await res.json().catch(function(){return {};});
-          return (res.ok&&json.status!=='error')?json.data:undefined;
-        };
-        // /admin/merchants/{id} answers Master accounts (the /admin/brands routes need Branding Management and
-        // return 403 for them); /admin/brands stays as the fallback for accounts that hold only that permission.
-        let hit=null;
-        if(brandId){ const d=await get('/admin/merchants/'+encodeURIComponent(brandId)); hit=d&&(d.brand||d)||null; if(hit&&hit.creditBalance==null) hit=null; }
-        if(!hit){
-          const d=await get('/admin/brands');
-          if(d===undefined&&!brandId) return;
-          const list=Array.isArray(d)?d:(d&&Array.isArray(d.content)?d.content:[]);
-          hit=list.find(function(x){return Number(x&&x.id)===brandId;})||(list.length===1?list[0]:null);
-        }
-        const b=hit?{creditBalance:hit.creditBalance,lowCreditThreshold:hit.lowCreditThreshold}:null;
-        try{ sessionStorage.setItem(key,JSON.stringify({t:Date.now(),b:b})); }catch(e){}
-        paint(b);
-      }catch(e){}finally{ window.__boHeaderCreditPending=false; }
+        const res=await fetch(API_CONFIG.BASE_URL+'/admin/brands/current-credit',{
+          headers:{...this.authHeader(),...(brand?{'X-Brand-Id':String(brand)}:{})},cache:'no-store'});
+        const j=await res.json();
+        paint(res.ok&&j.status==='success'&&(!brand||Number(j.data?.brandId)===brand)?j.data:null);
+      }catch(e){paint(null);}
     },
     loadHeaderCounters: async function(){
       if(!this.token()) return;

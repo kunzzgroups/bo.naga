@@ -288,6 +288,7 @@
     syncStatusTabs();
     render(lastPayload.methods,lastPayload.deposits,lastPayload.withdrawals,lastPayload.manualMovements);
   }
+  const depositType=m=>m.depositType||(String(m.methodType).toUpperCase()==='GATEWAY'?'PAYMENT_GATEWAY':'MANUAL_PAYMENT');
   function render(methods,deposits,withdrawals,manualMovements){
     lastPayload={methods:methods||[],deposits:deposits||[],withdrawals:withdrawals||[],manualMovements:manualMovements||[]};
     methodsById.clear();
@@ -303,6 +304,7 @@
     $('usageCountSuspend')&&($('usageCountSuspend').textContent=String(suspendCount));
     $('usageCountAll')&&($('usageCountAll').textContent=String(lastPayload.methods.length));
     const filtered=lastPayload.methods.filter(m=>{
+      if($('usageType')?.value&&depositType(m)!==$('usageType').value)return false;
       if(statusFilter==='active'&&!isActive(m))return false;
       if(statusFilter==='suspend'&&isActive(m))return false;
       if(kw&&!paymentKeys(m).some(k=>k.includes(kw)))return false;
@@ -326,6 +328,7 @@
       const accountHtml=m.accountName||m.accountNumber?`${m.accountName?`<span class="usage-account-line">${esc(m.accountName)}</span>`:''}${m.accountNumber?`<span class="usage-account-line">${esc(m.accountNumber)}</span>`:''}`:'<span class="usage-account-line">-</span>';
       return `<tr>
         <td><span class="usage-bank-name">${esc(m.bankName||m.displayName||'-')}</span></td>
+        <td><span class="usage-type ${depositType(m)==='PAYMENT_GATEWAY'?'is-gateway':''}">${depositType(m)==='PAYMENT_GATEWAY'?'Payment Gateway':'Manual Payment'}</span></td>
         <td class="usage-account">${accountHtml}</td>
         <td><b>${money(min)}</b> - <b>${max>0?money(max):'No max'}</b></td>
         <td><b>+${money(st.deposit)}</b><br><small>${st.depositCount.toLocaleString()} deposit(s)</small></td>
@@ -335,9 +338,9 @@
         <td>${max>0?`<b>${pct.toFixed(1)}%</b>`:'<span class="usage-muted">No max configured</span>'}</td>
         <td>${statusBtn(m)}</td>
         <td class="usage-show-cell">${showBtn(m)}</td>
-        <td><div class="bo-tx-actions">${qrViewBtn(m)}<a class="bo-tx-action-btn is-edit" href="payment-method-create.html?id=${encodeURIComponent(m.id)}&from=usage" title="Edit" aria-label="Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a><button type="button" class="bo-tx-action-btn is-reject" title="Delete" aria-label="Delete" data-usage-del="${esc(m.id)}"><i class="bi bi-trash" aria-hidden="true"></i></button></div></td>
+        <td><div class="bo-tx-actions">${depositType(m)==='PAYMENT_GATEWAY'?'<a class="bo-tx-action-btn is-edit" href="payment-gateway.html" title="Manage gateway channel" aria-label="Manage gateway channel"><i class="bi bi-gear"></i></a>':`${qrViewBtn(m)}<a class="bo-tx-action-btn is-edit" href="payment-method-create.html?id=${encodeURIComponent(m.id)}&from=usage" title="Edit" aria-label="Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a><button type="button" class="bo-tx-action-btn is-reject" title="Delete" aria-label="Delete" data-usage-del="${esc(m.id)}"><i class="bi bi-trash" aria-hidden="true"></i></button>`}</div></td>
       </tr>`;
-    }).join(''):'<tr><td colspan="11">No payment method found.</td></tr>';
+    }).join(''):'<tr><td colspan="12">No payment method found.</td></tr>';
     const from=filtered.length?((listPage-1)*pageSize+1):0;
     const to=Math.min(listPage*pageSize,filtered.length);
     /* The app-wide sentence, word for word: the footer's middle slot reads exactly
@@ -356,12 +359,12 @@
   }
   async function load(){
     const body=$('usageBody');
-    if(body)body.innerHTML='<tr><td colspan="11">Loading...</td></tr>';
+    if(body)body.innerHTML='<tr><td colspan="12">Loading...</td></tr>';
     try{
       const [methods,deposits,withdrawals,manualMovements]=await Promise.all([loadAllMethods(),loadAll('MEMBER_DEPOSIT_LIST'),loadAll('MEMBER_WITHDRAW_LIST'),loadManualBankMovements()]);
       render(methods,deposits,withdrawals,manualMovements);
     }catch(e){
-      if(body)body.innerHTML='<tr><td colspan="11" class="text-danger">'+esc(e.message)+'</td></tr>';
+      if(body)body.innerHTML='<tr><td colspan="12" class="text-danger">'+esc(e.message)+'</td></tr>';
     }
   }
   async function delMethod(id){
@@ -483,6 +486,7 @@
       },180);
     };
     window.addEventListener('resize',window.__usageResizeHandler);
+    $('usageType')?.addEventListener('change',()=>{listPage=1;rerenderUsage();});
     $('usageKeyword')?.addEventListener('keydown',e=>{if(e.key==='Enter'){listPage=1;render(lastPayload.methods,lastPayload.deposits,lastPayload.withdrawals,lastPayload.manualMovements);}});
     $('usageKeyword')?.addEventListener('input',()=>{clearTimeout(window.__usageKwTimer);window.__usageKwTimer=setTimeout(()=>{listPage=1;render(lastPayload.methods,lastPayload.deposits,lastPayload.withdrawals,lastPayload.manualMovements);},280);});
     setTimeout(load,0);

@@ -402,7 +402,7 @@
   let walletWagerSupported = null, walletWagerProbe = null;
   function wagerValue(id){ const v=String(document.getElementById(id)?.value||'').trim(); return v===''?0:Number(v); }
   function probeWalletWager(){
-    if(walletWagerSupported!==null) return Promise.resolve(walletWagerSupported);
+    if(walletWagerSupported===true) return Promise.resolve(true);
     if(walletWagerProbe) return walletWagerProbe;
     walletWagerProbe=(async()=>{
       try{
@@ -542,6 +542,7 @@
     if(!amount || !Number.isFinite(amountNumber) || (type !== 'ADJUSTMENT' && amountNumber <= 0) || (type === 'ADJUSTMENT' && amountNumber === 0)){ walletStatus(type === 'ADJUSTMENT' ? 'Please enter positive or negative adjustment amount.' : 'Please enter amount greater than 0.', 'error'); return; }
     const turnoverX = type==='ADJUSTMENT' && walletWagerSupported===true ? wagerValue('walletTurnoverX') : 0;
     const rolloverX = type==='ADJUSTMENT' && walletWagerSupported===true ? wagerValue('walletRolloverX') : 0;
+    if([turnoverX,rolloverX].some(v=>Math.abs(v*10000-Math.round(v*10000))>1e-7)){walletStatus('Use up to four decimal places.','error');return;}
     if(!Number.isFinite(turnoverX) || !Number.isFinite(rolloverX) || turnoverX<0 || rolloverX<0 || turnoverX>1000 || rolloverX>1000){ walletStatus('Turnover and rollover must be between 0 and 1000 (times the amount).','error'); return; }
     if((turnoverX>0 || rolloverX>0) && amountNumber<=0){ walletStatus('Turnover / rollover only apply when the adjustment adds money (positive amount).','error'); return; }
     if(type !== 'ADJUSTMENT' && !paymentMethodId){ walletStatus(type==='DEPOSIT'?'Please select the casino receiving bank.':'Please select a casino funding bank with enough Bank Usage.','error'); return; }
@@ -551,6 +552,7 @@
       walletStatus('Processing main wallet...', '');
       const json = await api(MEMBER_WALLET_API.adjust, {method:'POST', headers:{'Content-Type':'application/json', ...BO_AUTH.authHeader()}, body: JSON.stringify({memberId:Number(memberId), type, amount:Number(amount), paymentMethodId:type==='ADJUSTMENT'?null:Number(paymentMethodId), externalTxId:'BO-MEMBER-' + Date.now(), remark, ...((turnoverX>0||rolloverX>0)?{turnoverMultiplier:turnoverX, rolloverMultiplier:rolloverX}:{})})});
       walletStatus(json.message || 'Main wallet updated.', 'success');
+      window.BO_AUTH?.loadHeaderCredit?.();
       walletResult(json.data);
       document.getElementById('walletAdjustAmount').value = '';
       document.getElementById('walletAdjustRemark').value = '';

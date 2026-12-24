@@ -10,6 +10,7 @@
   window.__boMmUnbind=()=>{ unbinds.forEach(fn=>fn()); unbinds.length=0; };
 
   let allMembers = [];
+  let tableUsername=false;
   /* Turnover column = withdrawal progress (owner's Option C): the member's promotion claims from Promotion Log's
      endpoint, keyed by member id. Loaded beside the member list, never cached, and an empty map if it fails (the
      column then reads "No promotion"). */
@@ -240,6 +241,7 @@
      and their username is the mobile number, so a missing name falls back to the username in a quieter style
      instead of an empty cell. The full name + username stay in the title for hover. */
   function memberDisplayName(m){
+    if(tableUsername)return {text:String(first(m,['username'],'-')),isName:false};
     const name=String(first(m,['fullName','name','displayName'],'')).trim();
     if(name && name!=='-') return {text:name, isName:true};
     return {text:String(first(m,['username'],'-')), isName:false};
@@ -952,7 +954,7 @@
     const exportCols=[];
     visible.forEach(c=>{
       if(c.key==='name'){
-        exportCols.push({label:'Name', value:(m)=>first(m,['fullName','name','displayName'],'')});
+        if(!tableUsername)exportCols.push({label:'Name', value:(m)=>first(m,['fullName','name','displayName'],'')});
         exportCols.push({label:'Username', value:(m)=>first(m,['username'],'-')});
         return;
       }
@@ -1223,6 +1225,13 @@
 
   async function loadMembers(){
     const table=document.querySelector('.user-main-table tbody'); if(!table) return;
+    try{
+      const ctx=(await BO_BRAND.context(true)).data;
+      if(!table.isConnected)return;
+      tableUsername=ctx.tableUsername===true;
+      MEMBER_TABLE_COLUMNS.find(c=>c.key==='name').label=tableUsername?'Username':'Name';
+      renderTableHead();buildColumnsMenu();
+    }catch(e){console.warn('Member column settings unavailable',e);}
     const cached = allMembers.length ? null : readMemberCache();
     const showedCache = !!(cached && cached.length);
     if(showedCache){

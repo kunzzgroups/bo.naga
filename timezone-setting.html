@@ -39,7 +39,7 @@
   <article class="tz-panel" aria-labelledby="tzPanelTitle">
     <header class="tz-panel-head">
       <h2 id="tzPanelTitle"><i class="bi bi-clock-history" aria-hidden="true"></i> Backoffice Timezone</h2>
-      <p>Controls how dates and day boundaries appear across reports, dashboards, and settlement views.</p>
+      <p>Save the reporting timezone on this device and the check-in day boundary for this merchant.</p>
     </header>
 
     <div class="tz-panel-body">
@@ -85,7 +85,7 @@
 <script src="assets/js/main-currency-runtime.js?v=5adf191f"></script>
 <script src="assets/js/currency-runtime.js?v=667e5f5f"></script>
 <script src="assets/js/reports.js?v=26ae7299"></script>
-<script src="assets/js/auth.js?v=57e7ced8"></script>
+<script src="assets/js/auth.js?v=40f47265"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var select = document.getElementById('timezonePreference');
@@ -146,16 +146,23 @@ document.addEventListener('DOMContentLoaded', function () {
     renderClock();
   }
 
+  var loadedBrand=0, changed=false;
   select.value = localStorage.getItem('bo_timezone') || 'Asia/Kuala_Lumpur';
+  BO_BRAND.context(true).then(function(j){
+    if(!select.isConnected)return;
+    loadedBrand=Number(j.data.activeBrandId);
+    if(!changed && j.data.checkTimezone){select.value=j.data.checkTimezone;refreshPreview();}
+    statusEl.textContent='Merchant #'+loadedBrand+' · Check-in uses '+j.data.checkTimezone;
+  }).catch(function(){statusEl.textContent='Merchant unavailable. Only local preferences can be saved.';});
   refreshPreview();
   timer = setInterval(renderClock, 1000);
   select.addEventListener('change', function () {
-    statusEl.textContent = '';
+    changed=true;statusEl.textContent = '';
     statusEl.className = 'tz-status';
     refreshPreview();
   });
 
-  document.getElementById('saveTimezone').addEventListener('click', function () {
+  document.getElementById('saveTimezone').addEventListener('click', async function () {
     var opt = select.options[select.selectedIndex];
     localStorage.setItem('bo_timezone', select.value);
     statusEl.className = 'tz-status is-success';
@@ -163,6 +170,17 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       window.dispatchEvent(new StorageEvent('storage', { key: 'bo_timezone', newValue: select.value }));
     } catch (_) {}
+    if(!loadedBrand){statusEl.textContent='Local timezone saved only. Reload merchant settings.';return;}
+    const zone=select.value;
+    this.disabled=true;
+    try{
+      const response=await fetch(API_CONFIG.BASE_URL+'/admin/merchant-timezone',{method:'PUT',headers:{...BO_AUTH.authHeader(),'Content-Type':'application/json'},body:JSON.stringify({brandId:loadedBrand,timezone:zone})});
+      const j=await response.json();
+      if(!response.ok||j.status!=='success')throw Error(j.message||'Cannot update merchant timezone');
+      statusEl.textContent='Saved · Merchant #'+loadedBrand+' · '+zone;
+      BO_BRAND.context(true).catch(()=>{});
+    }catch(e){statusEl.className='tz-status';statusEl.textContent='Local setting saved. Check-in not changed. '+e.message;}
+    finally{this.disabled=false;}
   });
 
   window.addEventListener('beforeunload', function () {

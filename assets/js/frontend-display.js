@@ -186,6 +186,50 @@
     return h;
   }
 
+  const optionEl=id=>document.getElementById(id);
+  let optionState=null,optionSeq=0;
+  async function memberOptions(brand,currency,body){
+    const fields=optionEl('memberOptionFields'),note=optionEl('optMessage');
+    if(!fields||!note)return;
+    const seq=++optionSeq;
+    fields.disabled=true;note.textContent=body?'Saving…':'Loading…';
+    try{
+      const url=String(API_CONFIG.BASE_URL).replace(/\/$/,'')+'/admin/frontend-display/member-options';
+      const r=await fetch(url+(currency?'?currency='+encodeURIComponent(currency):''),{
+        method:body?'PUT':'GET',cache:'no-store',headers:headers(!!body),body:body?JSON.stringify(body):undefined});
+      const j=await r.json(),d=j.data;
+      if(!fields.isConnected||seq!==optionSeq||brand!==selectedTargetBrandId)return;
+      if(!r.ok||j.status!=='success'||Number(d?.brandId)!==brand)throw Error(j.message||'Merchant settings unavailable');
+      optionState=d;
+      optionEl('optRegister').value=d.registerUsername?'1':'0';
+      optionEl('optTable').value=d.tableUsername?'1':'0';
+      optionEl('optCurrency').replaceChildren(...d.currencies.map(c=>new Option(c,c)));
+      optionEl('optCurrency').value=d.currency;
+      optionEl('optBanks').value=d.banks.join('\n');
+      fields.disabled=false;
+      note.textContent=(body?'Saved · ':'')+'Merchant #'+brand+' · '+d.currency+' · '+d.banks.length+' banks';
+      if(body)window.BO_BRAND?.invalidate?.();
+    }catch(e){
+      if(seq!==optionSeq)return;
+      note.textContent=e.message;fields.disabled=!body||brand!==selectedTargetBrandId;
+    }
+  }
+  optionEl('optCurrency')?.addEventListener('change',function(){
+    if(optionState&&(optionEl('optBanks').value!==optionState.banks.join('\n')||
+      (optionEl('optRegister').value==='1')!==optionState.registerUsername||
+      (optionEl('optTable').value==='1')!==optionState.tableUsername)&&!confirm('Discard unsaved member settings?')){
+      this.value=optionState.currency;return;
+    }
+    memberOptions(selectedTargetBrandId,this.value);
+  });
+  optionEl('optSave')?.addEventListener('click',()=>{
+    if(!optionState||Number(optionState.brandId)!==selectedTargetBrandId)return;
+    const banks=optionEl('optBanks').value.split(/[\n,，;；]+/).map(v=>v.trim()).filter(Boolean);
+    if(optionState.banks.length&&!banks.length&&!confirm('Clear the bank list and allow manual entry?'))return;
+    memberOptions(selectedTargetBrandId,null,{brandId:selectedTargetBrandId,currency:optionState.currency,
+      registerUsername:optionEl('optRegister').value==='1',tableUsername:optionEl('optTable').value==='1',banks});
+  });
+
   const selfEditFields=['bankChangeEnabled','mobileChangeEnabled'];
   const selfEditStatus=document.getElementById('memberSelfEditPolicyStatus');
   let loadedSelfEdit=null;
@@ -1040,6 +1084,7 @@
     setSmsControl(null,false);
     setDisplayBusy(true);
     const requestedBrand=selectedTargetBrandId;
+    void memberOptions(requestedBrand);
     try {
     setMessage('Loading...');
     const response=await fetch(endpoint+(endpoint.includes('?')?'&':'?')+'_cfg='+Date.now(),{headers:headers(false),cache:'no-store'});
