@@ -7516,5 +7516,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Saving": "保存中",
   "Access revoked": "访问已撤销",
   "Session closed": "会话已关闭",
-  "Wallet refreshing": "钱包刷新中"
+  "Wallet refreshing": "钱包刷新中",
+  "Merchant credit balance": "商户额度余额"
 });

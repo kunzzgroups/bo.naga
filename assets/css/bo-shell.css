@@ -958,6 +958,13 @@ body.report-body.topup-reward-page .report-content{
      16x16 number. One badge: the plain one, in each theme's ink. */
   .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-counter-text b{background:transparent!important;border:0!important;box-shadow:none!important;color:#18191C!important}
   html[data-bo-theme="dark"] .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-counter-text b{color:#F5F5F4!important}
+  /* The merchant credit chip carries an amount, not a count: a corner badge would be a long clipped number. It stays
+     icon + number (label hidden) at this width. */
+  .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-counter.bo-header-credit{width:auto!important;min-width:48px!important;padding:5px 12px 5px 5px!important;gap:8px!important;justify-content:flex-start!important}
+  .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-credit .bo-header-counter-text{position:static!important;display:flex!important}
+  .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-credit .bo-header-counter-text b{display:block!important;min-width:0!important;height:auto!important;padding:0!important;border-radius:0!important;font-size:14px!important;line-height:1.1!important}
+  .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-credit.is-low .bo-header-counter-text b{color:#B91C1C!important}
+  html[data-bo-theme="dark"] .report-shell .report-main .report-topbar[data-bo-topbar] .report-actions [data-bo-profile] .bo-header-credit.is-low .bo-header-counter-text b{color:#F87171!important}
 }
 
 /* 2d. Deposit / Withdraw Approval on a tablet (<=1100px): the content frame scrolls (member-approval-tablet.css) and the

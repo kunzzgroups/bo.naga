@@ -5478,3 +5478,19 @@ html[data-bo-theme="dark"] body #bankApprovalPopup .bank-approval-head button[da
 #bankApprovalPopup .bas-amount b{font-size:28px!important;line-height:1.1!important;white-space:nowrap!important}
 #bankApprovalPopup .player-bank-detail{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px 20px!important;margin-top:14px!important;padding-top:12px!important}
 @media(max-width:560px){#bankApprovalPopup .bas-key>div:first-child{grid-column:auto}}
+
+/* Merchant credit chip (auth.js headerCountersHtml) on the wallet-transaction pages: same colours as the charcoal
+   twin in bo-charcoal-shell.css. Read-only (no hover lift); red at or under the brand's lowCreditThreshold. */
+body.bo-wallet-tx .report-actions .bo-header-counter[hidden]{display:none!important}
+body.bo-wallet-tx .report-actions .bo-header-credit:hover{border-color:#EADCC8!important;background:#FFFCF7!important;box-shadow:none!important;cursor:default!important}
+body.bo-wallet-tx .report-actions .bo-header-counter-icon.credit{background:rgba(22,163,74,.14)!important;color:#15803D!important;border-color:rgba(22,163,74,.28)!important}
+body.bo-wallet-tx .report-actions .bo-header-credit .bo-header-counter-text small{color:#15803D!important}
+body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-icon.credit{background:rgba(220,38,38,.12)!important;color:#B91C1C!important;border-color:rgba(220,38,38,.28)!important}
+body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-text small,
+body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-text b{color:#B91C1C!important}
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-credit:hover{border-color:rgba(255,255,255,.16)!important;background:#2A2C36!important;box-shadow:none!important}
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-counter-icon.credit{background:rgba(74,222,128,.16)!important;color:#4ADE80!important;border-color:rgba(74,222,128,.28)!important}
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-credit .bo-header-counter-text small{color:#4ADE80!important}
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-icon.credit{background:rgba(248,113,113,.16)!important;color:#F87171!important;border-color:rgba(248,113,113,.28)!important}
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-text small,
+html[data-bo-theme="dark"] body.bo-wallet-tx .report-actions .bo-header-credit.is-low .bo-header-counter-text b{color:#F87171!important}

@@ -1550,6 +1550,36 @@ body.report-body.bo-charcoal .report-actions .bo-header-counter-icon.withdraw{
   background:rgba(180,83,9,.14)!important;
   color:#B45309!important;
 }
+/* Merchant credit chip (auth.js headerCountersHtml): read-only, so no hover lift; red once the
+   balance is at or under the brand's lowCreditThreshold. */
+body.report-body.bo-charcoal .report-actions .bo-header-counter[hidden]{display:none!important}
+body.report-body.bo-charcoal .report-actions .bo-header-credit:hover{
+  border-color:#EADCC8!important;
+  background:#FFFCF7!important;
+  box-shadow:none!important;
+  cursor:default!important;
+}
+body.report-body.bo-charcoal .report-actions .bo-header-counter-icon.credit{
+  background:rgba(22,163,74,.14)!important;
+  color:#15803D!important;
+}
+body.report-body.bo-charcoal .report-actions .bo-header-credit .bo-header-counter-text small{color:#15803D!important}
+body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-icon.credit{background:rgba(220,38,38,.12)!important;color:#B91C1C!important}
+body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-text small,
+body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-text b{color:#B91C1C!important}
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-credit:hover{
+  border-color:rgba(255,255,255,.16)!important;
+  background:#2A2C36!important;
+  box-shadow:none!important;
+}
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-counter-icon.credit{
+  background:rgba(74,222,128,.16)!important;
+  color:#4ADE80!important;
+}
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-credit .bo-header-counter-text small{color:#4ADE80!important}
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-icon.credit{background:rgba(248,113,113,.16)!important;color:#F87171!important}
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-text small,
+html[data-bo-theme="dark"] body.report-body.bo-charcoal .report-actions .bo-header-credit.is-low .bo-header-counter-text b{color:#F87171!important}
 body.report-body.bo-charcoal .report-actions .bo-header-counter-icon i{
   font-size:18px!important;
   line-height:1!important;
