@@ -159,6 +159,7 @@
   if(form){
     form.addEventListener('submit', async function(e){
       e.preventDefault();
+      if(btn.disabled)return;
       btn.disabled = true;
       setStatus('Logging in...', '');
       try{
@@ -185,7 +186,7 @@
         const host = String(window.location.hostname || '').toLowerCase();
         const roleType = String(loginUser.roleType || '').toUpperCase();
         const isMain = BO_AUTH.isMainPortalAccount(loginUser);
-        const mainPortal = host === 'main.titanx7.com' || host === 'www.main.titanx7.com';
+        const mainPortal = ['main.titanx7.com','www.main.titanx7.com','main.titanx7.site','www.main.titanx7.site'].includes(host);
         const boPortal = host === 'bo.titanx7.com';
         if ((mainPortal && !isMain) || (boPortal && isMain)) {
           // Do not persist a token issued for an account that belongs to the other portal.
@@ -197,22 +198,21 @@
           throw new Error('Invalid password');
         }
 
-        BO_AUTH.save(json);
+        const previousToken=BO_AUTH.token();
+        const meRes=await fetch(BO_AUTH.adminMeUrl(),{headers:{Authorization:'Bearer '+json.token},cache:'no-store'});
+        const identity=await meRes.json().catch(()=>({}));
+        const user=identity.data;
+        if(!meRes.ok||identity.status!=='success'||!user?.id||Number(user.id)!==Number(loginUser.id)||
+           Number(user.brandId||0)!==Number(loginUser.brandId||0)||BO_AUTH.isMainPortalAccount(user)!==isMain)
+          throw Error('Session verification failed. Check merchant and role assignment or retry sign-in.');
+        if(previousToken!==BO_AUTH.token())throw Error('Account changed in another tab. Please refresh.');
+        BO_AUTH.save({...json,data:user});
         try {
           const loginMarker = Date.now() + '-' + Math.random().toString(36).slice(2);
           sessionStorage.setItem('bo_operation_login_marker', loginMarker);
           localStorage.setItem('bo_operation_login_marker', loginMarker);
           sessionStorage.removeItem('bo_operation_login_played');
         } catch(ignore){}
-        let user = json.data || {};
-        try{
-          const meRes = await fetch(BO_AUTH.adminMeUrl(), {headers: {...BO_AUTH.authHeader()}});
-          const meJson = await meRes.json().catch(() => ({}));
-          if(meRes.ok && meJson.status !== 'error' && meJson.data){
-            user = meJson.data;
-            BO_AUTH.saveUser(user);
-          }
-        }catch(ignore){}
         // Make the just-authenticated tenant brand authoritative before the landing page
         // starts loading. This prevents a previous BO session's active brand from being
         // observed by early page scripts during the first paint/refresh.
@@ -220,7 +220,7 @@
           const role=String(user.roleType||'').toUpperCase();
           const platform=!!(user.rootAdmin||user.masterAdmin||role==='ROOT'||role==='MASTER'||role==='MAIN');
           const brandId=Number(user.brandId||user.adminBrandId||0);
-          if(!platform&&Number.isFinite(brandId)&&brandId>0){
+          if(Number.isFinite(brandId)&&brandId>0&&!(role==='ROOT'&&Number(user.id)===1)){
             localStorage.setItem('bo_active_brand_id',String(brandId));
           }else if(platform){
             // A fresh platform-account login must never inherit another session's tenant.

@@ -1054,7 +1054,8 @@
       }catch(e){return [];}
     },
     refreshMe: async function(force){
-      if(!this.token()) return null;
+      const sessionToken=this.token();
+      if(!sessionToken) return null;
       const cached=this.user();
       try{
         // Always re-read the authoritative DB-backed menu assignment. Menu parent/order/permission
@@ -1064,13 +1065,15 @@
           this.loadMenuGroups()
         ]);
         const json = await res.json().catch(() => ({}));
+        if(sessionToken!==this.token())return null;
         if(res.ok && json.status !== 'error' && json.data){
           this.saveUser(json.data);
           this.enforcePageAccess(json.data);
           return json.data;
         }
-        if(json.message === 'Unauthorized') this.logout();
+        if(res.status===401||json.message==='Unauthorized'){this.logout();return null;}
       }catch(e){}
+      if(sessionToken!==this.token())return null;
       // Keep profile/session usable on a transient request failure. Still paint the last
       // DB-backed menus from localStorage �?do not invent menus, but do not leave .report-nav blank.
       if(cached && cached.username){
@@ -2172,7 +2175,7 @@
           if(el.hidden){el.style.setProperty('display','none','important');return;}
           el.style.removeProperty('display');
           const out=el.querySelector('[data-header-credit-value]');
-          if(out)out.textContent=amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:4});
+          if(out)out.textContent=amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
           el.classList.toggle('is-low',Number(b.lowCreditThreshold)>0&&amount<=Number(b.lowCreditThreshold));
           el.title='Player Credit · '+b.currency+' · Merchant #'+b.brandId;
         });

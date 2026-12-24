@@ -54,6 +54,16 @@
     // Tenant/auth headers must never leak to Firebase, Google APIs or CDNs.
     // Firestore uses fetch internally and custom BO headers can break CORS.
     if(isBoApiRequest(input)){
+      // A new login and its identity check cannot inherit another tenant's headers.
+      const path=new URL(input.url||input,location.href).pathname;
+      if(['/api/auth/admin/login','/api/auth/admin/mfa/verify','/api/auth/admin/me'].includes(path)){
+        const clean=new Headers(init.headers||input.headers||{});
+        clean.delete('X-Brand-Id');
+        if(!path.endsWith('/me'))clean.delete('Authorization');
+        else if(!clean.has('Authorization')&&token())clean.set('Authorization','Bearer '+token());
+        init.headers=clean;
+        return originalFetch(input,init);
+      }
       const headers=new Headers(init.headers||(input&&input.headers)||{});
       const pinned=tenantBrandId();const id=pinned||Number(localStorage.getItem(KEY)||0);if(id&&(pinned||!headers.has('X-Brand-Id')))headers.set('X-Brand-Id',String(id));
       if(String(url).indexOf('/api/auth/admin/login')===-1){const t=token();const currentAuth=String(headers.get('Authorization')||'').trim();if(t&&(!currentAuth||/^Bearer\s*$/i.test(currentAuth)))headers.set('Authorization','Bearer '+t);}
