@@ -2175,12 +2175,22 @@
       if(window.__boHeaderCreditPending) return;
       window.__boHeaderCreditPending=true;
       try{
-        const res=await fetch(API_CONFIG.BASE_URL+'/admin/brands',{headers:{...this.authHeader()},cache:'no-store'});
-        const json=await res.json().catch(function(){return {};});
-        if(!res.ok||json.status==='error') return;
-        const d=json&&json.data;
-        const list=Array.isArray(d)?d:(d&&Array.isArray(d.content)?d.content:[]);
-        const hit=list.find(function(x){return Number(x&&x.id)===brandId;})||(list.length===1?list[0]:null);
+        const headers={...this.authHeader()};
+        const get=async function(path){
+          const res=await fetch(API_CONFIG.BASE_URL+path,{headers:headers,cache:'no-store'});
+          const json=await res.json().catch(function(){return {};});
+          return (res.ok&&json.status!=='error')?json.data:undefined;
+        };
+        // /admin/merchants/{id} answers Master accounts (the /admin/brands routes need Branding Management and
+        // return 403 for them); /admin/brands stays as the fallback for accounts that hold only that permission.
+        let hit=null;
+        if(brandId){ const d=await get('/admin/merchants/'+encodeURIComponent(brandId)); hit=d&&(d.brand||d)||null; if(hit&&hit.creditBalance==null) hit=null; }
+        if(!hit){
+          const d=await get('/admin/brands');
+          if(d===undefined&&!brandId) return;
+          const list=Array.isArray(d)?d:(d&&Array.isArray(d.content)?d.content:[]);
+          hit=list.find(function(x){return Number(x&&x.id)===brandId;})||(list.length===1?list[0]:null);
+        }
         const b=hit?{creditBalance:hit.creditBalance,lowCreditThreshold:hit.lowCreditThreshold}:null;
         try{ sessionStorage.setItem(key,JSON.stringify({t:Date.now(),b:b})); }catch(e){}
         paint(b);
