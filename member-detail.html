@@ -19,7 +19,7 @@
 <link href="assets/css/bo-charcoal-legacy.css?v=8fced50e" rel="stylesheet"/>
 <link href="assets/css/bo-charcoal-primitives.css?v=292c8b34" rel="stylesheet"/>
 <link href="assets/css/bo-input-fill.css?v=1ab80f49" rel="stylesheet"/>
-<link href="assets/css/member-detail.css?v=c94f5a71" rel="stylesheet"/>
+<link href="assets/css/member-detail.css?v=b39aadf7" rel="stylesheet"/>
 <link href="assets/css/bo-scrollbar.css?v=39f413e5" rel="stylesheet"/>
 <link href="assets/css/main-i18n.css?v=252a00bb" rel="stylesheet"/>
 <link href="assets/css/bo-control-height.css?v=ff703846" rel="stylesheet">
@@ -101,6 +101,11 @@
           </div>
         </div>
         <div class="field"><label for="walletAdjustAmount">Amount</label><input id="walletAdjustAmount" placeholder="0.00" step="0.01" type="number" inputmode="decimal"/></div>
+        <div class="md-wager-row" id="walletWagerField" hidden>
+          <div class="field"><label for="walletTurnoverX">Turnover <span class="md-optional">× amount</span></label><input id="walletTurnoverX" placeholder="e.g. 3" min="0" step="0.1" type="number" inputmode="decimal"/></div>
+          <div class="field"><label for="walletRolloverX">Rollover <span class="md-optional">× amount</span></label><input id="walletRolloverX" placeholder="e.g. 3" min="0" step="0.1" type="number" inputmode="decimal"/></div>
+          <p class="md-points-hint md-wager-hint" id="walletWagerHint" hidden></p>
+        </div>
         <div class="field" id="walletBankField"><label for="walletPaymentMethodId" id="walletBankLabel">Receiving bank</label><select id="walletPaymentMethodId"><option value="">Select bank / payment method</option></select><p class="md-points-hint" id="walletBankHint">Counts toward bank usage for this topup.</p></div>
         <div class="field"><label for="walletAdjustRemark">Remark <span class="md-optional">optional</span></label><textarea id="walletAdjustRemark" placeholder="Payment approved, correction…" rows="3"></textarea></div>
         <p class="md-points-hint" id="walletProviderGuardHint" hidden></p>
@@ -356,7 +361,7 @@
 <script src="assets/js/auth.js?v=57e7ced8"></script>
 <script src="assets/js/t1-member-points.js?v=8cd299ae"></script>
 <script src="assets/js/member-detail-extras.js?v=34cc560b"></script>
-<script src="assets/js/member-detail.js?v=927c4dd9"></script>
+<script src="assets/js/member-detail.js?v=6a542fa0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="assets/js/firebase-config.js?v=c41fc3b0"></script>
@@ -366,7 +371,7 @@
 <script src="assets/js/bo-ui-standard.js?v=192b85d4"></script>
 <script src="assets/js/bo-theme.js?v=87ef5578"></script>
 <script src="assets/js/bo-account-chip.js?v=a285ba5a"></script>
-<script src="assets/js/main-i18n-translations.js?v=5702525d"></script>
+<script src="assets/js/main-i18n-translations.js?v=f42bf103"></script>
 <script src="assets/js/main-i18n.js?v=b725195d"></script>
 <script src="assets/js/bo-spa-manifest.js?v=09528ad0"></script><script src="assets/js/bo-spa.js?v=4a23483e"></script>
 </body>

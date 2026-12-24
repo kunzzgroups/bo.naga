@@ -7517,5 +7517,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Access revoked": "访问已撤销",
   "Session closed": "会话已关闭",
   "Wallet refreshing": "钱包刷新中",
-  "Merchant credit balance": "商户额度余额"
+  "Merchant credit balance": "商户额度余额",
+  "× amount": "× 金额",
+  "e.g. 3": "例如 3",
+  "Required turnover": "所需流水",
+  "Required rollover": "所需流水要求",
+  "The server does not support turnover / rollover on adjustments yet.": "服务器暂不支持在调整时设置流水 / 流水要求。",
+  "Turnover and rollover must be between 0 and 1000 (times the amount).": "流水和流水要求的倍数必须在 0 到 1000 之间。",
+  "Turnover / rollover only apply when the adjustment adds money (positive amount).": "只有加钱（正数金额）的调整才能设置流水 / 流水要求。"
 });

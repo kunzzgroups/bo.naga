@@ -395,6 +395,44 @@
     const acct=first(b,['accountNumber'],'');
     return [name, display && display!==name ? display : '', acct].filter(Boolean).join(' · ');
   }
+  /* Turnover / Rollover on a manual Adjust (owner: "Amount 下方要添加 Turnover 和 rollover 的输入框"). Both are
+     multipliers of the amount (3 = 3x), like a promotion's. The wallet API only applies them once the backend ships
+     WALLET_ADJUST_TURNOVER_API.md; until /admin/member-wallet/adjust/capabilities says {wagering:true} the two
+     inputs stay disabled with a note, and nothing extra is sent. */
+  let walletWagerSupported = null, walletWagerProbe = null;
+  function wagerValue(id){ const v=String(document.getElementById(id)?.value||'').trim(); return v===''?0:Number(v); }
+  function probeWalletWager(){
+    if(walletWagerSupported!==null) return Promise.resolve(walletWagerSupported);
+    if(walletWagerProbe) return walletWagerProbe;
+    walletWagerProbe=(async()=>{
+      try{
+        const res=await fetch(API_CONFIG.BASE_URL+'/admin/member-wallet/adjust/capabilities',{headers:{...BO_AUTH.authHeader()},cache:'no-store'});
+        const json=await res.json().catch(()=>({}));
+        walletWagerSupported = !!(res.ok && json.status!=='error' && json.data && json.data.wagering===true);
+      }catch(e){ walletWagerSupported=false; }
+      walletWagerProbe=null; renderWalletWager(); return walletWagerSupported;
+    })();
+    return walletWagerProbe;
+  }
+  function renderWalletWager(){
+    const box=document.getElementById('walletWagerField'); if(!box) return;
+    const type=document.getElementById('walletAdjustType')?.value||'DEPOSIT';
+    box.hidden = type!=='ADJUSTMENT';
+    if(box.hidden) return;
+    if(walletWagerSupported===null) void probeWalletWager();
+    const off = walletWagerSupported!==true;
+    ['walletTurnoverX','walletRolloverX'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.disabled=off; if(off) el.value=''; } });
+    const hint=document.getElementById('walletWagerHint'); if(!hint) return;
+    if(off){
+      hint.textContent = walletWagerSupported===false ? tr('The server does not support turnover / rollover on adjustments yet.') : '';
+      hint.hidden = walletWagerSupported!==false; hint.classList.toggle('is-off', true); return;
+    }
+    hint.classList.remove('is-off');
+    const amount=Number(document.getElementById('walletAdjustAmount')?.value||0), t=wagerValue('walletTurnoverX'), r=wagerValue('walletRolloverX');
+    if(!(amount>0) || !(t>0 || r>0)){ hint.hidden=true; hint.textContent=''; return; }
+    hint.textContent = tr('Required turnover')+' '+money(amount*(t>0?t:0))+' · '+tr('Required rollover')+' '+money(amount*(r>0?r:0));
+    hint.hidden=false;
+  }
   function renderWalletBankOptions(){
     const type=document.getElementById('walletAdjustType')?.value||'DEPOSIT';
     const amount=Math.abs(Number(document.getElementById('walletAdjustAmount')?.value||0));
@@ -502,16 +540,21 @@
     const paymentMethodId = document.getElementById('walletPaymentMethodId')?.value || '';
     const amountNumber = Number(amount);
     if(!amount || !Number.isFinite(amountNumber) || (type !== 'ADJUSTMENT' && amountNumber <= 0) || (type === 'ADJUSTMENT' && amountNumber === 0)){ walletStatus(type === 'ADJUSTMENT' ? 'Please enter positive or negative adjustment amount.' : 'Please enter amount greater than 0.', 'error'); return; }
+    const turnoverX = type==='ADJUSTMENT' && walletWagerSupported===true ? wagerValue('walletTurnoverX') : 0;
+    const rolloverX = type==='ADJUSTMENT' && walletWagerSupported===true ? wagerValue('walletRolloverX') : 0;
+    if(!Number.isFinite(turnoverX) || !Number.isFinite(rolloverX) || turnoverX<0 || rolloverX<0 || turnoverX>1000 || rolloverX>1000){ walletStatus('Turnover and rollover must be between 0 and 1000 (times the amount).','error'); return; }
+    if((turnoverX>0 || rolloverX>0) && amountNumber<=0){ walletStatus('Turnover / rollover only apply when the adjustment adds money (positive amount).','error'); return; }
     if(type !== 'ADJUSTMENT' && !paymentMethodId){ walletStatus(type==='DEPOSIT'?'Please select the casino receiving bank.':'Please select a casino funding bank with enough Bank Usage.','error'); return; }
     if(walletAdjustmentPending) return;
     walletAdjustmentPending = true;
     try{
       walletStatus('Processing main wallet...', '');
-      const json = await api(MEMBER_WALLET_API.adjust, {method:'POST', headers:{'Content-Type':'application/json', ...BO_AUTH.authHeader()}, body: JSON.stringify({memberId:Number(memberId), type, amount:Number(amount), paymentMethodId:type==='ADJUSTMENT'?null:Number(paymentMethodId), externalTxId:'BO-MEMBER-' + Date.now(), remark})});
+      const json = await api(MEMBER_WALLET_API.adjust, {method:'POST', headers:{'Content-Type':'application/json', ...BO_AUTH.authHeader()}, body: JSON.stringify({memberId:Number(memberId), type, amount:Number(amount), paymentMethodId:type==='ADJUSTMENT'?null:Number(paymentMethodId), externalTxId:'BO-MEMBER-' + Date.now(), remark, ...((turnoverX>0||rolloverX>0)?{turnoverMultiplier:turnoverX, rolloverMultiplier:rolloverX}:{})})});
       walletStatus(json.message || 'Main wallet updated.', 'success');
       walletResult(json.data);
       document.getElementById('walletAdjustAmount').value = '';
       document.getElementById('walletAdjustRemark').value = '';
+      ['walletTurnoverX','walletRolloverX'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); renderWalletWager();
       await loadMemberWallet(memberId);
       await loadWalletBankOptions().catch(()=>{});
     }catch(err){ walletStatus(err.message || 'Wallet adjustment failed', 'error'); }
@@ -541,6 +584,7 @@
     securityStatus('memberPasswordStatus','',''); securityStatus('memberTransactionPasswordStatus','','');
     const amountEl=document.getElementById('walletAdjustAmount'); if(amountEl) amountEl.value='';
     const remarkEl=document.getElementById('walletAdjustRemark'); if(remarkEl) remarkEl.value='';
+    ['walletTurnoverX','walletRolloverX'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
     const bankSelect=document.getElementById('walletPaymentMethodId'); if(bankSelect) bankSelect.value='';
     loadWalletBankOptions().catch(err=>walletStatus(err.message || 'Load casino banks failed','error'));
     walletStatus('', ''); walletResult(null); renderWalletSummary(null);
@@ -654,12 +698,13 @@
       if(activeWalletTab()==='main' && memberIdOfSelected())void loadMemberWallet(memberIdOfSelected(),true).catch(()=>{});
     });
     document.getElementById('walletSubmitBtn')?.addEventListener('click', submitWalletAdjust);
-    document.getElementById('walletAdjustType')?.addEventListener('change', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
+    document.getElementById('walletAdjustType')?.addEventListener('change', ()=>{ updateWalletPreview(); renderWalletBankOptions(); renderWalletWager(); });
     renderProviderFooter(0, 0, 0, 1, 1);
     document.getElementById('walletProviderPageSize')?.addEventListener('change', ()=>{ providerPage = 1; renderProviderPage(); });
     document.getElementById('walletProviderPager')?.addEventListener('click', e=>{ const b=e.target.closest('[data-provider-page]'); if(!b||b.disabled) return; providerPage=Number(b.getAttribute('data-provider-page'))||1; renderProviderPage(); });
     document.querySelectorAll('[data-wallet-type]').forEach(btn=>btn.addEventListener('click', ()=>setWalletType(btn.getAttribute('data-wallet-type'))));
-    document.getElementById('walletAdjustAmount')?.addEventListener('input', ()=>{ updateWalletPreview(); renderWalletBankOptions(); });
+    document.getElementById('walletAdjustAmount')?.addEventListener('input', ()=>{ updateWalletPreview(); renderWalletBankOptions(); renderWalletWager(); });
+    ['walletTurnoverX','walletRolloverX'].forEach(id=>document.getElementById(id)?.addEventListener('input', renderWalletWager));
     document.querySelectorAll('[data-wallet-tab]').forEach(btn=>btn.addEventListener('click', ()=>setWalletTab(btn.dataset.walletTab)));
     document.getElementById('saveBankProfileBtn')?.addEventListener('click', saveBankProfile);
     bindBankInfo();

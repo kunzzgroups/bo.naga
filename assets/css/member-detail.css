@@ -1811,3 +1811,9 @@ html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-acct{color:#A8A2
 html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-usage{color:#D6D3D1}
 html[data-bo-theme="dark"] body #walletBankField .rbo-item .rbo-bad{background:rgba(239,68,68,.18);color:#FCA5A5}
 html[data-bo-theme="dark"] body #walletBankField .rounded-select-option.rbo-item.active .rbo-name{color:#F59E0B}
+
+/* Turnover / Rollover multipliers under Amount on a manual Adjust (member-detail.js renderWalletWager). */
+.md-points-form .md-wager-row:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.md-points-form .md-wager-row .md-wager-hint{grid-column:1/-1;margin:0}
+.md-points-form .md-wager-row .md-wager-hint.is-off{color:#B45309}
+html[data-bo-theme="dark"] .md-points-form .md-wager-row .md-wager-hint.is-off{color:#FBBF24}
