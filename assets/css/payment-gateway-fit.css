@@ -17,3 +17,25 @@
   html:not(#bo-pg-1):not(#bo-pg-2) body:not(#bo-pg-3).payment-gateway-page .filter-card .bo-tx-toolbar > .user-toolbar-actions > .field{flex:1 1 100%!important}
   html:not(#bo-pg-1):not(#bo-pg-2) body:not(#bo-pg-3).payment-gateway-page .filter-card .bo-tx-toolbar > .user-toolbar-actions{justify-content:flex-start!important}
 }
+
+/* Edit Gateway → Gateway tab: setting rows (owner chose layout E). Each field is one row: name and help on the left,
+   the control on the right. Only the Gateway tab form (#pgGatewayForm); Endpoints and Channels keep their grids. */
+#pgGatewayForm .pg-section .pg-form-grid,
+#pgGatewayForm .pg-advanced-fields{display:block!important}
+#pgGatewayForm .pg-field{display:grid!important;grid-template-columns:minmax(220px,300px) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"l c" "n c";column-gap:28px;align-items:center;padding:14px 0;border-top:1px solid #EADCC8;margin:0!important}
+#pgGatewayForm .pg-form-grid > .pg-field:first-child,
+#pgGatewayForm .pg-advanced-fields > .pg-field:first-child{border-top:0;padding-top:4px}
+#pgGatewayForm .pg-field:not(:has(> .pg-note)){grid-template-rows:auto;grid-template-areas:"l c"}
+#pgGatewayForm .pg-field > label{grid-area:l;margin:0!important;align-self:end;font-weight:800}
+#pgGatewayForm .pg-field:not(:has(> .pg-note)) > label{align-self:center}
+#pgGatewayForm .pg-field > .pg-note{grid-area:n;align-self:start;margin:3px 0 0!important}
+#pgGatewayForm .pg-field > :not(label):not(.pg-note){grid-area:c;min-width:0}
+#pgGatewayForm .pg-field:has(> textarea){align-items:start}
+#pgGatewayForm .pg-field:has(> textarea) > label,#pgGatewayForm .pg-field:not(:has(> .pg-note)):has(> textarea) > label{align-self:start;padding-top:8px}
+#pgGatewayForm .pg-field > select{max-width:420px}
+#pgGatewayForm .pg-field .pg-caps{min-height:40px}
+html[data-bo-theme="dark"] #pgGatewayForm .pg-field{border-top-color:rgba(255,255,255,.1)}
+@media (max-width:767.98px){
+  #pgGatewayForm .pg-field,#pgGatewayForm .pg-field:not(:has(> .pg-note)){grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"l" "c" "n";row-gap:6px}
+  #pgGatewayForm .pg-field > select{max-width:none}
+}
