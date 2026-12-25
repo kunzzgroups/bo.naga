@@ -7551,5 +7551,6 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Pick a country. Its currency is enabled for this merchant (and set up in Currency Management first if it is new), then you can add its banks.": "选择一个国家。它的币种会为这个商户开通（如果是新币种，会先在 Currency Management 建立），之后就可以添加它的银行。",
   "Turnover / Rollover values cannot be negative": "流水数值不能是负数",
   "Turnover & Rollover": "流水与流水要求",
-  "Multiplier on each deposit, e.g. 1 = turnover equal to the deposit.": "每笔存款的倍数，例如 1 = 流水等于存款金额。"
+  "Multiplier on each deposit, e.g. 1 = turnover equal to the deposit.": "每笔存款的倍数，例如 1 = 流水等于存款金额。",
+  "Copy to new activity": "复制为新活动"
 });
