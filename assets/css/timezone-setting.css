@@ -316,3 +316,10 @@ html[data-bo-theme="dark"] body.timezone-setting-page .tz-status.is-success {
     font-size: 26px;
   }
 }
+
+/* The Region dropdown list must not be cut off by the card: the card no longer clips, and its head/foot
+   carry the rounded corners themselves. */
+body.timezone-setting-page .tz-panel { overflow: visible; }
+body.timezone-setting-page .tz-panel-head { border-radius: 15px 15px 0 0; }
+body.timezone-setting-page .tz-panel-foot { border-radius: 0 0 15px 15px; }
+body.timezone-setting-page .tz-panel .rounded-select-wrap { position: relative; z-index: 30; }
