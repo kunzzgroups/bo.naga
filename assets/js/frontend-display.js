@@ -223,6 +223,19 @@
      with its number, drag to reorder, x to remove. The hidden #optBanks textarea stays the value that
      load / dirty check / save already read, so this editor only reads and writes that one field. */
   const splitBanks=v=>String(v||'').split(/[\n,，;；]+/).map(x=>x.trim()).filter(Boolean);
+  /* Common banks per currency (owner: "MYR → Malaysian banks, SGD → Singapore banks"). An empty list loads
+     prefilled (kept only after Save Setting); "Common banks" adds any that are missing. */
+  const COMMON_BANKS=Object.fromEntries(Object.entries({"MYR":"MAYBANK|CIMB|PUBLIC BANK|RHB|HONG LEONG|AMBANK|BANK ISLAM|BANK RAKYAT|AFFIN|ALLIANCE|BSN|OCBC|UOB|HSBC|STANDARD CHARTERED|AGROBANK|BANK MUAMALAT|MBSB|AL RAJHI|CITIBANK","SGD":"DBS|POSB|OCBC|UOB|MAYBANK|CIMB|HSBC|STANDARD CHARTERED|CITIBANK|BANK OF CHINA|ICBC|RHB|TRUST BANK|GXS BANK","THB":"KASIKORNBANK|BANGKOK BANK|SIAM COMMERCIAL BANK|KRUNGTHAI BANK|KRUNGSRI|TTB|GOVERNMENT SAVINGS BANK|CIMB THAI|UOB THAILAND|KIATNAKIN PHATRA|TISCO|LAND AND HOUSES BANK|BAAC|GH BANK","IDR":"BCA|BANK MANDIRI|BRI|BNI|CIMB NIAGA|BANK DANAMON|PERMATA BANK|BTN|BANK MEGA|OCBC NISP|PANIN BANK|MAYBANK INDONESIA|BSI|BANK JAGO|SEABANK","VND":"VIETCOMBANK|VIETINBANK|BIDV|AGRIBANK|TECHCOMBANK|MB BANK|ACB|VPBANK|SACOMBANK|TPBANK|VIB|HDBANK|SHB|MSB|OCB|EXIMBANK","PHP":"BDO|BPI|METROBANK|LANDBANK|PNB|SECURITY BANK|CHINABANK|RCBC|UNIONBANK|EASTWEST BANK|DBP|PSBANK|AUB","MMK":"KBZ BANK|CB BANK|AYA BANK|YOMA BANK|MAB BANK|AGD BANK|UAB BANK|MYANMAR CITIZENS BANK","KHR":"ACLEDA BANK|ABA BANK|CANADIA BANK|WING BANK|PRINCE BANK|SATHAPANA BANK|CAMBODIAN PUBLIC BANK|PHILLIP BANK|FTB BANK","LAK":"BCEL|LAO DEVELOPMENT BANK|APB|JDB BANK|BFL|ST BANK|INDOCHINA BANK","BND":"BIBD|BAIDURI BANK|STANDARD CHARTERED|TAIB","CNY":"ICBC|CHINA CONSTRUCTION BANK|AGRICULTURAL BANK OF CHINA|BANK OF CHINA|BANK OF COMMUNICATIONS|CHINA MERCHANTS BANK|POSTAL SAVINGS BANK OF CHINA|CHINA CITIC BANK|CHINA EVERBRIGHT BANK|INDUSTRIAL BANK|SPD BANK|CHINA MINSHENG BANK|PING AN BANK|HUA XIA BANK","HKD":"HSBC|HANG SENG BANK|BANK OF CHINA (HONG KONG)|STANDARD CHARTERED|BANK OF EAST ASIA|DBS|CITIBANK|ICBC (ASIA)|CCB (ASIA)|OCBC|DAH SING BANK|CHONG HING BANK|ZA BANK","TWD":"BANK OF TAIWAN|LAND BANK OF TAIWAN|CATHAY UNITED BANK|CTBC BANK|FUBON BANK|E.SUN BANK|MEGA BANK|FIRST BANK|HUA NAN BANK|CHANG HWA BANK|TAISHIN BANK|CHUNGHWA POST","JPY":"MUFG BANK|SMBC|MIZUHO BANK|RESONA BANK|JAPAN POST BANK|RAKUTEN BANK|PAYPAY BANK|SBI SUMISHIN NET BANK|SONY BANK|AEON BANK","KRW":"KB KOOKMIN BANK|SHINHAN BANK|WOORI BANK|HANA BANK|NH NONGHYUP BANK|IBK|KAKAOBANK|K BANK|TOSS BANK|SC FIRST BANK|BUSAN BANK","INR":"STATE BANK OF INDIA|HDFC BANK|ICICI BANK|AXIS BANK|KOTAK MAHINDRA BANK|PUNJAB NATIONAL BANK|BANK OF BARODA|CANARA BANK|UNION BANK OF INDIA|INDUSIND BANK|YES BANK|IDFC FIRST BANK|BANK OF INDIA","BDT":"SONALI BANK|JANATA BANK|AGRANI BANK|ISLAMI BANK BANGLADESH|DUTCH-BANGLA BANK|BRAC BANK|CITY BANK|EASTERN BANK|PUBALI BANK|PRIME BANK","PKR":"HBL|UBL|MCB BANK|NATIONAL BANK OF PAKISTAN|ALLIED BANK|BANK ALFALAH|MEEZAN BANK|ASKARI BANK|FAYSAL BANK|BANK AL HABIB","LKR":"BANK OF CEYLON|PEOPLE'S BANK|COMMERCIAL BANK|HATTON NATIONAL BANK|SAMPATH BANK|SEYLAN BANK|NATIONS TRUST BANK|DFCC BANK","NPR":"NABIL BANK|NIC ASIA BANK|GLOBAL IME BANK|NIMB|RASTRIYA BANIJYA BANK|NEPAL BANK|EVEREST BANK|HIMALAYAN BANK","AUD":"COMMONWEALTH BANK|WESTPAC|ANZ|NAB|MACQUARIE BANK|ING|BENDIGO BANK|ST.GEORGE BANK|SUNCORP BANK|BANKWEST","NZD":"ANZ|ASB|BNZ|WESTPAC|KIWIBANK|TSB|CO-OPERATIVE BANK","USD":"BANK OF AMERICA|JPMORGAN CHASE|WELLS FARGO|CITIBANK|U.S. BANK|PNC BANK|CAPITAL ONE|TRUIST|TD BANK","GBP":"BARCLAYS|HSBC UK|LLOYDS BANK|NATWEST|SANTANDER UK|NATIONWIDE|HALIFAX|TSB|MONZO|STARLING BANK|REVOLUT"}).map(([k,v])=>[k,v.split('|')]));
+  function missingCommonBanks(){
+    const cur=optionState&&optionState.currency,list=COMMON_BANKS[cur]||[];
+    const have=new Set(splitBanks(optionEl('optBanks')?.value).map(b=>b.toUpperCase()));
+    return list.filter(b=>!have.has(b.toUpperCase()));
+  }
+  function syncCommonBtn(){
+    const b=optionEl('optCommonBanks');if(!b)return;
+    const n=missingCommonBanks().length;b.hidden=!n;
+    const c=b.querySelector('.fd-common-count');if(c)c.textContent='+'+n;
+  }
   function setBanks(list){const ta=optionEl('optBanks');if(!ta)return;ta.value=list.join('\n');renderBankList();}
   function addBanks(text){
     const list=splitBanks(optionEl('optBanks')?.value),seen=new Set(list.map(b=>b.toUpperCase()));
@@ -232,6 +245,7 @@
   function renderBankList(){
     const box=optionEl('optBankList');if(!box)return;
     const list=splitBanks(optionEl('optBanks')?.value);
+    syncCommonBtn();
     box.replaceChildren(...list.map((b,i)=>{
       const li=document.createElement('li');li.className='fd-bank-item';li.draggable=true;li.dataset.bankIndex=String(i);
       const grip=document.createElement('i');grip.className='bi bi-grip-vertical fd-bank-grip';grip.setAttribute('aria-hidden','true');
@@ -385,11 +399,14 @@
       optionEl('optCurrency').value=d.currency;
       optionEl('optBanks').value=d.banks.join('\n');
       renderTablePreview();
+      const prefill=!body&&!d.banks.length&&(COMMON_BANKS[d.currency]||[]).length;
+      if(prefill)optionEl('optBanks').value=COMMON_BANKS[d.currency].join('\n');
       renderBankList();
       fields.disabled=false;
       ['optRegister','optTable','optCurrency'].forEach(id=>optionEl(id)?.dispatchEvent(new Event('bo:select-sync')));
       const addBtn=optionEl('optCountryAdd');if(addBtn)addBtn.hidden=!canAddCountry();
       note.textContent=(body?'Saved · ':'')+'Merchant #'+brand+' · '+d.currency+' · '+d.banks.length+' banks';
+      if(prefill)note.textContent='Merchant #'+brand+' · '+d.currency+' · common banks filled in — press Save Setting to keep them';
       if(body)window.BO_BRAND?.invalidate?.();
       return true;
     }catch(e){
@@ -403,6 +420,7 @@
       (optionEl('optRegister').value==='1')!==optionState.registerUsername||
       (optionEl('optTable').value==='1')!==optionState.tableUsername);
   }
+  optionEl('optCommonBanks')?.addEventListener('click',()=>{addBanks(missingCommonBanks().join('\n'));});
   optionEl('optCurrency')?.addEventListener('change',function(){
     if(memberOptionsDirty()&&!confirm('Discard unsaved member settings?')){
       this.value=optionState.currency;return;

@@ -242,3 +242,4 @@ body.frontend-display-page .fd-wager-field{display:flex;align-items:center;gap:6
 html body.frontend-display-page .fd-wager-grid input.form-control{height:36px;width:80px;min-width:0;font-size:13px;font-weight:600}
 html body.frontend-display-page .fd-panel-body > .fd-wager-row{grid-column:1/-1}
 html body.frontend-display-page .fd-wager-row .fd-wager-grid{width:auto}
+body.frontend-display-page .fd-common-count{margin-left:4px;font-size:11px;font-weight:700;opacity:.75}
