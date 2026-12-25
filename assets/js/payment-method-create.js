@@ -52,12 +52,22 @@
     if(s==='false'||s==='no'||s==='off')return '0';
     return Number(raw)===0?'0':'1';
   }
+  /* Deposit Section: which part of the member deposit page this bank sits in (Payment Gateway or Manual Deposit).
+     Sent as depositChannel; the backend keeps it once it has the field (see PAYMENT_CHANNEL_API.md). */
+  function setChannel(v){
+    const val=String(v||'').toUpperCase()==='GATEWAY'?'GATEWAY':'MANUAL';
+    setVal('pmChannel',val);
+    document.querySelectorAll('[data-pm-channel]').forEach(b=>{const on=b.dataset.pmChannel===val;b.classList.toggle('is-on',on);b.setAttribute('aria-checked',on?'true':'false');});
+  }
+  document.querySelectorAll('[data-pm-channel]').forEach(b=>b.addEventListener('click',()=>setChannel(b.dataset.pmChannel)));
+  setChannel('MANUAL');
   function fill(r) {
     setVal('pmId', r.id);
     setVal('pmType', r.methodType);
     syncMethodTypeUi();
     setVal('pmStatus', r.status);
     setVal('pmVisible', showVal(r));
+    setChannel(r.depositChannel);
     setVal('pmName', r.displayName);
     setVal('pmSubtitle', r.subtitle);
     setVal('pmBankName', r.bankName);
@@ -108,7 +118,8 @@
       bankBsb: 'pmBsb', payId: 'pmPayId', instructions: 'pmInstructions',
       minAmount: 'pmMin', maxAmount: 'pmMax', sortOrder: 'pmSort',
       visibleVipTiers: 'pmVipTiers', dailyLimit: 'pmDailyLimit',
-      autoRotateOnLimit: 'pmAutoRotate', status: 'pmStatus', visible: 'pmVisible'
+      autoRotateOnLimit: 'pmAutoRotate', status: 'pmStatus', visible: 'pmVisible',
+      depositChannel: 'pmChannel'
     };
     Object.keys(pairs).forEach((k) => {
       const v = k==='bankBsb' && $('pmType')?.value==='CASH' && !$('pmId')?.value ? '' : $(pairs[k])?.value;
@@ -170,6 +181,7 @@
       setVal('pmMax', '0');
       setVal('pmVisible', '1');
       setVal('pmStatus', '1');
+      setChannel('MANUAL');
     }
     if(form.isConnected){ready=true;if(submit)submit.disabled=false;}
   });

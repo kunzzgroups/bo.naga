@@ -7553,5 +7553,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Turnover & Rollover": "流水与流水要求",
   "Multiplier on each deposit, e.g. 1 = turnover equal to the deposit.": "每笔存款的倍数，例如 1 = 流水等于存款金额。",
   "Copy to new activity": "复制为新活动",
-  "Common banks": "常用银行"
+  "Common banks": "常用银行",
+  "Deposit Section": "存款区块",
+  "Manual Deposit": "手动存款"
 });

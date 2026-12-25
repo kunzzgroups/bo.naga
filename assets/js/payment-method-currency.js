@@ -17,7 +17,8 @@
     if(bank){label(bank,cash?'Cash Location / Counter':wallet?'E-wallet Provider':'Bank Name');bank.placeholder=cash?'e.g. Main Cashier':wallet?(p.wallet||'E-wallet provider'):(p.bank||'Bank name');}
     if(no){label(no,cash?'Reference / Drawer No.':wallet?'Wallet Account / Number':'Account Number');no.placeholder=cash?'e.g. CASH-01 (optional)':wallet?'Wallet account or mobile number':'Account number';}
     for(const [id,title] of fields){const el=field(form,id);if(!el)continue;label(el,title+' ('+currency+')');el.step=decimalPlaces===0?'1':'0.'+'0'.repeat(decimalPlaces-1)+'1';el.min='0';el.placeholder=currency+' '+(0).toFixed(decimalPlaces);}
-    s.badge.textContent='Merchant currency: '+currency+' · '+decimalPlaces+' decimal place(s)';
+    /* Owner: no "Merchant currency: MYR · 2 decimal place(s)" line; the badge only shows problems. */
+    s.badge.textContent='';s.badge.hidden=true;
     form.dataset.currency=currency;form.removeAttribute('aria-busy');
   }
   async function fetchContext(){
@@ -30,9 +31,9 @@
   async function init(form){
     if(!form)return;
     if(states.has(form))return states.get(form).pending;
-    const badge=document.createElement('div');badge.className='small text-muted mb-2';badge.dataset.pmCurrencyContext='1';badge.textContent='Loading merchant currency…';form.prepend(badge);
+    const badge=document.createElement('div');badge.className='small text-muted mb-2';badge.dataset.pmCurrencyContext='1';badge.textContent='';badge.hidden=true;form.prepend(badge);
     const s={context:null,pending:null,badge};states.set(form,s);form.setAttribute('aria-busy','true');show(field(form,'pmBsb'),false);show(field(form,'pmPayId'),false);
-    s.pending=(async()=>{try{const c=await fetchContext();if(!form.isConnected)return;s.context=c;apply(form);}catch(e){badge.textContent='Merchant currency unavailable. Reload before saving.';s.context=null;form.removeAttribute('aria-busy');}})();
+    s.pending=(async()=>{try{const c=await fetchContext();if(!form.isConnected)return;s.context=c;apply(form);}catch(e){badge.textContent='Merchant currency unavailable. Reload before saving.';badge.hidden=false;s.context=null;form.removeAttribute('aria-busy');}})();
     return s.pending;
   }
   async function verify(form){
@@ -40,7 +41,7 @@
     if(!s?.context||!form.isConnected)throw new Error('Merchant currency unavailable. Reload before saving.');
     let fresh;try{fresh=await fetchContext();}catch(e){throw new Error('Unable to verify merchant currency. Try again.');}
     if(!form.isConnected||states.get(form)!==s)throw new Error('Payment form is no longer active.');
-    if(!same(s.context,fresh)){s.context=null;s.badge.textContent='Merchant or currency changed. Reload before continuing.';throw new Error(s.badge.textContent);}
+    if(!same(s.context,fresh)){s.context=null;s.badge.textContent='Merchant or currency changed. Reload before continuing.';s.badge.hidden=false;throw new Error(s.badge.textContent);}
   }
   function units(raw,places){
     const v=String(raw??'').trim();if(!v)return 0n;
