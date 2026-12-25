@@ -52,6 +52,28 @@
   let boUiSetting={headerMenuKeys:[],headerConfigured:false,sidebarInteraction:'HOVER'};
   const minDeposit=document.getElementById('minDepositAmount');
   const minWithdrawal=document.getElementById('minWithdrawalAmount');
+  /* Turnover & Rollover multipliers (under Bank Registration Required); the backend does the maths. The
+     display-setting API does not carry them yet (see WAGER_DEFAULTS_API.md): the inputs stay disabled until
+     a GET returns the keys, and Save Setting only sends them then. */
+  const WAGER_KEYS=['depositTurnoverMultiplier','depositRolloverMultiplier'];
+  let wagerSupported=false;
+  function loadWager(data){
+    wagerSupported=!!data&&WAGER_KEYS.some(k=>k in data);
+    WAGER_KEYS.forEach(k=>{const el=document.getElementById(k);if(!el)return;
+      el.disabled=!wagerSupported;
+      const v=data&&data[k];el.value=v===null||v===undefined||v===''?'':String(Number(v));});
+    const note=document.getElementById('wagerPending');if(note)note.hidden=wagerSupported;
+  }
+  function wagerPayload(){
+    if(!wagerSupported)return {};
+    const out={};
+    for(const k of WAGER_KEYS){
+      const raw=String(document.getElementById(k)?.value||'').trim(),n=raw===''?0:Number(raw);
+      if(!Number.isFinite(n)||n<0)throw new Error('Turnover / Rollover values cannot be negative');
+      out[k]=n;
+    }
+    return out;
+  }
   const rebateThreshold=document.getElementById('rebateAutoCreditThreshold');
   const marqueeEnabled=document.getElementById('marqueeEnabled');
   const leaderboardEnabled=document.getElementById('leaderboardEnabled');
@@ -188,18 +210,15 @@
 
   const optionEl=id=>document.getElementById(id);
   let optionState=null,optionSeq=0;
-  /* Registration & Banks tab: Register field and Member table name are label text the merchant types
-     (owner: "let merchants type, no dropdown"). The backend stores them once it returns registerLabel /
-     tableLabel (see MEMBER_LABELS_API.md); until then the two inputs stay disabled with a note. */
-  const labelsSupported=()=>!!optionState&&('registerLabel' in optionState||'tableLabel' in optionState);
-  const labelVal=id=>String(optionEl(id)?.value||'').trim();
+  /* Registration & Banks tab: one line under "Member table name" saying what the Name column will show. */
   function renderTablePreview(){
-    const box=optionEl('optTablePreview');if(!box)return;
-    const k=document.createElement('span');k.textContent='Column heading:';
-    const v=document.createElement('b');v.textContent=' '+(labelVal('optTableLabel')||'Name');
-    box.replaceChildren(k,v);
+    const box=optionEl('optTablePreview'),sel=optionEl('optTable');
+    if(!box||!sel)return;
+    box.textContent=sel.value==='1'
+      ?'Name column shows the username (mobile number), e.g. 0174098989'
+      :'Name column shows the full name, e.g. ASDASD (username when no name was given)';
   }
-  optionEl('optTableLabel')?.addEventListener('input',renderTablePreview);
+  optionEl('optTable')?.addEventListener('change',renderTablePreview);
   renderTablePreview();
   /* Bank list editor (owner picked option B from _bank-list-options.html, add box first): one row per bank
      with its number, drag to reorder, x to remove. The hidden #optBanks textarea stays the value that
@@ -361,18 +380,15 @@
       if(!fields.isConnected||seq!==optionSeq||brand!==selectedTargetBrandId)return;
       if(!r.ok||j.status!=='success'||Number(d?.brandId)!==brand)throw Error(j.message||'Merchant settings unavailable');
       optionState=d;
-      optionEl('optRegisterLabel').value=d.registerLabel||'';
-      optionEl('optTableLabel').value=d.tableLabel||'';
+      optionEl('optRegister').value=d.registerUsername?'1':'0';
+      optionEl('optTable').value=d.tableUsername?'1':'0';
       optionEl('optCurrency').replaceChildren(...d.currencies.map(c=>new Option(c,c)));
       optionEl('optCurrency').value=d.currency;
       optionEl('optBanks').value=d.banks.join('\n');
       renderTablePreview();
       renderBankList();
       fields.disabled=false;
-      optionEl('optCurrency')?.dispatchEvent(new Event('bo:select-sync'));
-      const sup=labelsSupported();
-      ['optRegisterLabel','optTableLabel'].forEach(id=>{const el=optionEl(id);if(el)el.disabled=!sup;});
-      const pend=optionEl('optLabelPending');if(pend)pend.hidden=sup;
+      ['optRegister','optTable','optCurrency'].forEach(id=>optionEl(id)?.dispatchEvent(new Event('bo:select-sync')));
       const addBtn=optionEl('optCountryAdd');if(addBtn)addBtn.hidden=!canAddCountry();
       note.textContent=(body?'Saved · ':'')+'Merchant #'+brand+' · '+d.currency+' · '+d.banks.length+' banks';
       if(body)window.BO_BRAND?.invalidate?.();
@@ -385,8 +401,8 @@
   }
   function memberOptionsDirty(){
     return !!optionState&&(optionEl('optBanks').value!==optionState.banks.join('\n')||
-      (labelsSupported()&&(labelVal('optRegisterLabel')!==(optionState.registerLabel||'')||
-        labelVal('optTableLabel')!==(optionState.tableLabel||''))));
+      (optionEl('optRegister').value==='1')!==optionState.registerUsername||
+      (optionEl('optTable').value==='1')!==optionState.tableUsername);
   }
   optionEl('optCurrency')?.addEventListener('change',function(){
     if(memberOptionsDirty()&&!confirm('Discard unsaved member settings?')){
@@ -402,8 +418,7 @@
     const banks=optionEl('optBanks').value.split(/[\n,，;；]+/).map(v=>v.trim()).filter(Boolean);
     if(optionState.banks.length&&!banks.length&&!confirm('Clear the bank list and allow manual entry?'))return false;
     return memberOptions(selectedTargetBrandId,null,{brandId:selectedTargetBrandId,currency:optionState.currency,
-      registerUsername:!!optionState.registerUsername,tableUsername:!!optionState.tableUsername,banks,
-      ...(labelsSupported()?{registerLabel:labelVal('optRegisterLabel'),tableLabel:labelVal('optTableLabel')}:{})});
+      registerUsername:optionEl('optRegister').value==='1',tableUsername:optionEl('optTable').value==='1',banks});
   }
 
   const selfEditFields=['bankChangeEnabled','mobileChangeEnabled'];
@@ -1273,6 +1288,7 @@
     syncSelect(data.homeBonusEnabled);
     minDeposit.value=Number(data.minDepositAmount||10).toFixed(2);
     minWithdrawal.value=Number(data.minWithdrawalAmount||50).toFixed(2);
+    loadWager(data);
     if(rebateThreshold) rebateThreshold.value=Number(data.rebateAutoCreditThreshold||0).toFixed(2);
     if(marqueeEnabled){ syncSelectValue(marqueeEnabled,data.marqueeEnabled); }
     if(leaderboardEnabled){ syncSelectValue(leaderboardEnabled,data.leaderboardEnabled); }
@@ -1371,7 +1387,7 @@
         method:'POST',
         headers:headers(true),
         cache:'no-store',
-        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss()})
+        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss(),...wagerPayload()})
       });
       const json=await response.json().catch(()=>({}));
       if(!response.ok||json.status==='error') throw new Error(json.message||'Unable to save setting');
@@ -1392,6 +1408,7 @@
         ?json.data.homeBonusEnabled
         :requestedValue;
       syncSelect(savedValue);
+      if(json.data&&wagerSupported) loadWager(json.data);
       if(json.data){ if(mobileHeaderLogoPosition) mobileHeaderLogoPosition.value=String(json.data.mobileHeaderLogoPosition||mobileHeaderLogoPositionValue).toUpperCase()==='LEFT'?'LEFT':'CENTER'; minDeposit.value=Number(json.data.minDepositAmount||depositValue).toFixed(2); minWithdrawal.value=Number(json.data.minWithdrawalAmount||withdrawalValue).toFixed(2); if(rebateThreshold) rebateThreshold.value=Number(json.data.rebateAutoCreditThreshold??rebateThresholdValue).toFixed(2); if(marqueeEnabled) syncSelectValue(marqueeEnabled,json.data.marqueeEnabled); if(leaderboardEnabled) syncSelectValue(leaderboardEnabled,json.data.leaderboardEnabled); if(topupRewardEnabled) syncSelectValue(topupRewardEnabled,json.data.topupRewardEnabled); if(vipSidebarEnabled) syncSelectValue(vipSidebarEnabled,json.data.vipSidebarEnabled); if(liveTransactionEnabled) syncSelectValue(liveTransactionEnabled,json.data.liveTransactionEnabled); if(liveTransactionMode){liveTransactionMode.value=String(json.data.liveTransactionMode||liveTransactionModeValue).toUpperCase()==='FAKE'?'FAKE':'REAL';liveTransactionMode.dispatchEvent(new Event('change',{bubbles:true}));} if(liveTransactionIntervalSeconds) liveTransactionIntervalSeconds.value=String(json.data.liveTransactionIntervalSeconds||liveTransactionIntervalValue); if(liveTransactionRandomMinSeconds) liveTransactionRandomMinSeconds.value=String(json.data.liveTransactionRandomMinSeconds||liveTransactionRandomMinSecondsValue); if(liveTransactionRandomMaxSeconds) liveTransactionRandomMaxSeconds.value=String(json.data.liveTransactionRandomMaxSeconds||liveTransactionRandomMaxSecondsValue); if(liveTransactionRandomMinRows) liveTransactionRandomMinRows.value=String(json.data.liveTransactionRandomMinRows||liveTransactionRandomMinRowsValue); if(liveTransactionRandomMaxRows) liveTransactionRandomMaxRows.value=String(json.data.liveTransactionRandomMaxRows||liveTransactionRandomMaxRowsValue); if(liveTransactionRandomMinPrice) liveTransactionRandomMinPrice.value=Number(json.data.liveTransactionRandomMinPrice??liveTransactionRandomMinPriceValue).toFixed(2); if(liveTransactionRandomMaxPrice) liveTransactionRandomMaxPrice.value=Number(json.data.liveTransactionRandomMaxPrice??liveTransactionRandomMaxPriceValue).toFixed(2); renderLiveTransactionMode(); if(marqueeEditor){marqueeEditor.innerHTML=json.data.marqueeContent||marqueeHtml;syncMarquee();} }
       selfEditSaved=await saveSelfEditPolicy(requestedBrand);
       await saveInstallSetting();

@@ -235,8 +235,14 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card{border-co
 html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card:hover:not(:disabled){background:#40424F}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card.is-on{border-color:#F59E0B;background:rgba(245,158,11,.16)}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-country-msg{color:#FBBF24}
-/* Register field / Member table name are typed labels now. */
-html body.frontend-display-page #fd-sec-members #optRegisterLabel,
-html body.frontend-display-page #fd-sec-members #optTableLabel{height:36px;font-size:13px;font-weight:600}
-body.frontend-display-page .fd-label-pending:not([hidden]){display:block;margin:8px 0 0;font-size:12px;color:#B45309}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-label-pending{color:#FBBF24}
+/* Turnover & Rollover row (General tab, under Bank Registration Required). */
+body.frontend-display-page .fd-wager-grid{display:grid;grid-template-columns:auto 110px auto 110px;gap:8px 12px;justify-content:end;align-items:center}
+body.frontend-display-page .fd-wager-name{font-size:13px;font-weight:700;padding-right:4px}
+body.frontend-display-page .fd-wager-field{display:flex;align-items:center;gap:6px;margin:0}
+body.frontend-display-page .fd-wager-field > span{font-size:13px;font-weight:700;color:#78716C}
+html body.frontend-display-page .fd-wager-grid input.form-control{height:36px;width:80px;min-width:0;font-size:13px;font-weight:600}
+body.frontend-display-page .fd-wager-pending:not([hidden]){display:block;margin-top:6px;font-size:12px;color:#B45309}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-wager-field > span{color:#A8A29E}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-wager-pending{color:#FBBF24}
+html body.frontend-display-page .fd-panel-body > .fd-wager-row{grid-column:1/-1}
+html body.frontend-display-page .fd-wager-row .fd-wager-grid{width:auto}

@@ -7549,8 +7549,8 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "This merchant is not in Currency Management": "Currency Management 里找不到这个商户",
   "Native accounting is on: the server may refuse a second currency for one merchant.": "目前是原生币种记账：服务器可能不允许一个商户开通第二种币种。",
   "Pick a country. Its currency is enabled for this merchant (and set up in Currency Management first if it is new), then you can add its banks.": "选择一个国家。它的币种会为这个商户开通（如果是新币种，会先在 Currency Management 建立），之后就可以添加它的银行。",
-  "Label of the name field members fill in when they register, e.g. Full Name or Bank Account Name.": "会员注册时名称栏位的标题，例如 Full Name 或银行户名。",
-  "Heading of the Name column in User Management.": "会员管理表格 Name 列的标题。",
-  "The server does not save these labels yet. They switch on once the backend adds them.": "服务器暂时还不能保存这两个标题，后端加好后就会开放。",
-  "Column heading:": "列标题："
+  "The server does not save these yet. They switch on once the backend adds them.": "服务器暂时还不能保存这些设置，后端加好后就会开放。",
+  "Turnover / Rollover values cannot be negative": "流水数值不能是负数",
+  "Turnover & Rollover": "流水与流水要求",
+  "Multiplier on each deposit, e.g. 1 = turnover equal to the deposit.": "每笔存款的倍数，例如 1 = 流水等于存款金额。"
 });
