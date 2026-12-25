@@ -62,7 +62,6 @@
     WAGER_KEYS.forEach(k=>{const el=document.getElementById(k);if(!el)return;
       el.disabled=!wagerSupported;
       const v=data&&data[k];el.value=v===null||v===undefined||v===''?'':String(Number(v));});
-    const note=document.getElementById('wagerPending');if(note)note.hidden=wagerSupported;
   }
   function wagerPayload(){
     if(!wagerSupported)return {};
