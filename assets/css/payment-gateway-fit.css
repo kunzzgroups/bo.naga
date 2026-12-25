@@ -28,7 +28,7 @@
 #pgGatewayForm .pg-field:has(textarea),
 #pgGatewayForm .pg-field:has(.pg-logo-row),
 #pgGatewayForm .pg-form-grid > .pg-field:only-child,
-#pgGatewayForm #pgCallbackAllowedIps,#pgGatewayForm .pg-field:has(#pgCallbackAllowedIps),
+#pgGatewayForm .pg-field:has(#pgCallbackAllowedIps),
 #pgGatewayForm .pg-field:has(#pgDepositStatusPollEnabled){grid-column:1/-1!important}
 #pgGatewayForm .pg-field:has(textarea),#pgGatewayForm .pg-field:has(.pg-logo-row),#pgGatewayForm .pg-form-grid > .pg-field:only-child,
 #pgGatewayForm .pg-field:has(#pgCallbackAllowedIps),#pgGatewayForm .pg-field:has(#pgDepositStatusPollEnabled){grid-template-columns:minmax(150px,200px) minmax(0,1fr)}
@@ -43,7 +43,15 @@
 #pgGatewayForm .pg-field > :not(label):not(.pg-note){grid-area:c;min-width:0}
 #pgGatewayForm .pg-field:has(> textarea){align-items:start}
 #pgGatewayForm .pg-field:has(> textarea) > label,#pgGatewayForm .pg-field:not(:has(> .pg-note)):has(> textarea) > label{align-self:start;padding-top:8px}
-#pgGatewayForm .pg-field .pg-caps{min-height:40px}
+/* Capabilities: the two checkboxes sit in one box the same size as the inputs beside them. */
+#pgGatewayForm .pg-field .pg-caps{display:flex!important;align-items:center;gap:0!important;min-height:40px;height:40px;padding:0 4px;border:1px solid #DCC9A8;border-radius:10px;background:#FFFCF7;box-sizing:border-box}
+#pgGatewayForm .pg-field .pg-caps > label{flex:1 1 0;display:flex!important;align-items:center;justify-content:center;gap:8px;height:32px;margin:0!important;border-radius:8px;font-weight:700;cursor:pointer;white-space:nowrap}
+#pgGatewayForm .pg-field .pg-caps > label + label{border-left:1px solid #EADCC8;border-radius:0 8px 8px 0}
+#pgGatewayForm .pg-field .pg-caps > label:hover{background:#F5EBDC}
+#pgGatewayForm .pg-field .pg-caps input[type=checkbox]{margin:0!important;width:16px;height:16px;flex:0 0 16px}
+html[data-bo-theme="dark"] #pgGatewayForm .pg-field .pg-caps{background:#2A2C36;border-color:rgba(255,255,255,.14)}
+html[data-bo-theme="dark"] #pgGatewayForm .pg-field .pg-caps > label + label{border-left-color:rgba(255,255,255,.1)}
+html[data-bo-theme="dark"] #pgGatewayForm .pg-field .pg-caps > label:hover{background:#383A46}
 html[data-bo-theme="dark"] #pgGatewayForm .pg-field{border-top-color:rgba(255,255,255,.1)}
 @media (max-width:1199.98px){
   #pgGatewayForm .pg-section .pg-form-grid,#pgGatewayForm .pg-advanced-fields{grid-template-columns:minmax(0,1fr)!important}
