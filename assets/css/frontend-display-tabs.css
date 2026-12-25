@@ -23,8 +23,9 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs.bo-seg > .bo-seg-
 html[data-bo-theme="dark"] body.frontend-display-page .fd-tabs:not(:has(> .bo-seg-thumb)) .fd-tab.is-active{border-color:rgba(255,255,255,.12);background:linear-gradient(180deg,#383A46 0%,#2A2C36 100%)!important}
 
 /* Only the active tab's panels. */
-body.frontend-display-page .fd-grid[data-fd-tab="1"] > .fd-panel[data-fd-tab="2"],
-body.frontend-display-page .fd-grid[data-fd-tab="2"] > .fd-panel[data-fd-tab="1"]{display:none!important}
+body.frontend-display-page .fd-grid[data-fd-tab="1"] > .fd-panel[data-fd-tab]:not([data-fd-tab="1"]),
+body.frontend-display-page .fd-grid[data-fd-tab="2"] > .fd-panel[data-fd-tab]:not([data-fd-tab="2"]),
+body.frontend-display-page .fd-grid[data-fd-tab="3"] > .fd-panel[data-fd-tab]:not([data-fd-tab="3"]){display:none!important}
 
 #fd-sec-chat{grid-area:chat}
 #fd-sec-modules{grid-area:modules}
@@ -140,3 +141,60 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-grid[data-fd-tab="2"] 
   body.frontend-display-page .fd-seo-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
   body.frontend-display-page .fd-seo-grid > .fd-seo-field{grid-column:1!important;grid-row:auto!important}
 }
+
+/* Tab 3: Registration & Banks (owner picked option D from _frontend-display-options.html): the member
+   name / bank-list settings moved out of General into one full-width panel of setting rows, the same row
+   style as the other tabs, with a one-line preview of what the member table's Name column shows. */
+body.frontend-display-page .fd-grid[data-fd-tab="3"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"members"}
+body.frontend-display-page .fd-grid[data-fd-tab="3"] > #fd-sec-members{grid-area:members;border-right:0;border-bottom:0;border-radius:11px}
+body.frontend-display-page .fd-grid[data-fd-tab="3"] > #fd-sec-members > .fd-panel-head{border-top-left-radius:11px;border-top-right-radius:11px}
+body.frontend-display-page .fd-member-fields{border:0;padding:0;margin:0;min-width:0}
+body.frontend-display-page .fd-member-fields > .fd-bank-row:not([hidden]){grid-template-columns:minmax(0,1fr)}
+body.frontend-display-page .fd-member-fields > .fd-member-foot:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:0}
+body.frontend-display-page .fd-bank-title{display:flex;align-items:center;gap:10px}
+html body.frontend-display-page .fd-bank-title #optCurrency{width:auto;min-width:96px}
+body.frontend-display-page .fd-name-preview{display:inline-block;margin-top:8px;padding:6px 10px;border:1px dashed #DCC9A8;border-radius:8px;background:#FFFCF7;font-size:12px;color:#57534E}
+body.frontend-display-page .fd-member-foot #optMessage{margin:0;font-size:12px;color:#78716C}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-name-preview{border-color:rgba(255,255,255,.2);background:#2A2C36;color:#D4D4D8}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-member-foot #optMessage{color:#A8A29E}
+/* The visible dropdowns on the other tabs are the page's rounded-select buttons (#F5EBDC); these three stay
+   native selects (their options are filled and set from script), which bo-field-standard.css paints with
+   var(--bo-field-fill) (#FFF8EB in light). Setting that variable here keeps the shared sheet in charge and
+   gives the same cream as the buttons. Dark already matches. */
+html:not([data-bo-theme="dark"]) body.frontend-display-page #fd-sec-members select.display-setting-select{--bo-field-fill:#F5EBDC!important;background-color:#F5EBDC!important;border-color:#DCC9A8!important}
+/* The bank list takes the panel's free height (owner: "the box can be taller, there is a lot of room below").
+   Panel -> body -> fieldset -> bank row -> copy -> list, each a column that grows. */
+body.frontend-display-page .fd-grid[data-fd-tab="3"] > #fd-sec-members{display:flex;flex-direction:column}
+body.frontend-display-page #fd-sec-members > .fd-panel-body,
+body.frontend-display-page #fd-sec-members .fd-member-fields{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+body.frontend-display-page .fd-member-fields > .fd-bank-row:not([hidden]){display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto}
+body.frontend-display-page .fd-member-fields > .fd-bank-row > .display-setting-copy{display:flex;flex-direction:column;flex:1 1 auto;width:100%;max-width:none}
+body.frontend-display-page .fd-member-hint{font-size:12px;color:#78716C}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-member-hint{color:#A8A29E}
+/* Bank list = one row per bank (option B of _bank-list-options.html), the add box first. The list takes the
+   panel's free height and scrolls inside when it is longer. */
+body.frontend-display-page .fd-bank-add{display:flex;align-items:center;gap:10px;height:40px;margin:10px 0 8px;padding:0 12px;border:1px dashed #DCC9A8;border-radius:8px;background:#FFFCF7;cursor:text}
+body.frontend-display-page .fd-bank-add > i{color:#D97706;flex:none}
+html body.frontend-display-page .fd-bank-add > input{flex:1 1 auto;min-width:0;height:38px!important;min-height:0!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font-size:13px!important;font-weight:600!important;color:#18191C;outline:none}
+body.frontend-display-page .fd-bank-add:focus-within{border-style:solid;border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+body.frontend-display-page .fd-bank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-height:160px;overflow:auto}
+body.frontend-display-page .fd-bank-item{display:grid;grid-template-columns:18px 26px minmax(0,1fr) 32px;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 8px;border:1px solid #EADCC8;border-radius:8px;background:#FFFCF7;font-size:13px;font-weight:700;color:#18191C;cursor:grab}
+body.frontend-display-page .fd-bank-item.is-dragging{opacity:.45}
+body.frontend-display-page .fd-bank-item.is-drop{border-color:#F59E0B;box-shadow:0 0 0 2px rgba(245,158,11,.2)}
+body.frontend-display-page .fd-bank-grip{color:#A8A29E}
+body.frontend-display-page .fd-bank-num{font-size:12px;font-weight:700;color:#78716C;text-align:center}
+body.frontend-display-page .fd-bank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body.frontend-display-page .fd-bank-del{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent!important;box-shadow:none!important;color:#78716C;cursor:pointer}
+html body.frontend-display-page .fd-bank-del:hover{background:#FEE2E2!important;color:#B91C1C}
+body.frontend-display-page .fd-bank-empty{padding:14px 12px;border:1px dashed #EADCC8;border-radius:8px;font-size:12px;color:#78716C}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add{border-color:rgba(255,255,255,.2);background:#2A2C36}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add > i{color:#F59E0B}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add > input{color:#F5F5F4}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-item{border-color:rgba(255,255,255,.12);background:#2A2C36;color:#F5F5F4}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-num,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-del,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-empty{color:#A8A29E}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-grip{color:#78716C}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-del:hover{background:rgba(248,113,113,.16)!important;color:#FCA5A5}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-empty{border-color:rgba(255,255,255,.12)}
+body.frontend-display-page #optBanks[hidden]{display:none!important}

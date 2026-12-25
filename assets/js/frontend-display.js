@@ -188,6 +188,74 @@
 
   const optionEl=id=>document.getElementById(id);
   let optionState=null,optionSeq=0;
+  /* Registration & Banks tab: one line under "Member table name" saying what the Name column will show. */
+  function renderTablePreview(){
+    const box=optionEl('optTablePreview'),sel=optionEl('optTable');
+    if(!box||!sel)return;
+    box.textContent=sel.value==='1'
+      ?'Name column shows the username (mobile number), e.g. 0174098989'
+      :'Name column shows the full name, e.g. ASDASD (username when no name was given)';
+  }
+  optionEl('optTable')?.addEventListener('change',renderTablePreview);
+  renderTablePreview();
+  /* Bank list editor (owner picked option B from _bank-list-options.html, add box first): one row per bank
+     with its number, drag to reorder, x to remove. The hidden #optBanks textarea stays the value that
+     load / dirty check / save already read, so this editor only reads and writes that one field. */
+  const splitBanks=v=>String(v||'').split(/[\n,，;；]+/).map(x=>x.trim()).filter(Boolean);
+  function setBanks(list){const ta=optionEl('optBanks');if(!ta)return;ta.value=list.join('\n');renderBankList();}
+  function addBanks(text){
+    const list=splitBanks(optionEl('optBanks')?.value),seen=new Set(list.map(b=>b.toUpperCase()));
+    splitBanks(text).forEach(b=>{const k=b.toUpperCase();if(!seen.has(k)){seen.add(k);list.push(b);}});
+    setBanks(list);
+  }
+  function renderBankList(){
+    const box=optionEl('optBankList');if(!box)return;
+    const list=splitBanks(optionEl('optBanks')?.value);
+    box.replaceChildren(...list.map((b,i)=>{
+      const li=document.createElement('li');li.className='fd-bank-item';li.draggable=true;li.dataset.bankIndex=String(i);
+      const grip=document.createElement('i');grip.className='bi bi-grip-vertical fd-bank-grip';grip.setAttribute('aria-hidden','true');
+      const num=document.createElement('span');num.className='fd-bank-num';num.textContent=String(i+1);
+      const name=document.createElement('span');name.className='fd-bank-name';name.textContent=b;
+      const del=document.createElement('button');del.type='button';del.className='fd-bank-del';del.dataset.bankDel=String(i);
+      del.setAttribute('aria-label','Remove '+b);del.title='Remove';del.innerHTML='<i class="bi bi-x-lg" aria-hidden="true"></i>';
+      li.append(grip,num,name,del);return li;
+    }));
+    if(!list.length){const li=document.createElement('li');li.className='fd-bank-empty';li.textContent='No banks yet. Members will type their own bank name.';box.append(li);}
+  }
+  const bankAdd=optionEl('optBankAdd'),bankBox=optionEl('optBankList');
+  bankAdd?.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||e.isComposing)return;
+    e.preventDefault();if(!bankAdd.value.trim())return;addBanks(bankAdd.value);bankAdd.value='';
+  });
+  bankAdd?.addEventListener('paste',e=>{
+    const t=e.clipboardData?.getData('text')||'';
+    if(!/[\n,，;；]/.test(t))return;
+    e.preventDefault();addBanks(t);bankAdd.value='';
+  });
+  bankBox?.addEventListener('click',e=>{
+    const b=e.target.closest('[data-bank-del]');if(!b||b.closest('fieldset:disabled'))return;
+    const list=splitBanks(optionEl('optBanks')?.value);list.splice(Number(b.dataset.bankDel),1);setBanks(list);
+  });
+  let bankDragFrom=-1;
+  bankBox?.addEventListener('dragstart',e=>{
+    const li=e.target.closest('.fd-bank-item');if(!li||li.closest('fieldset:disabled')){e.preventDefault();return;}
+    bankDragFrom=Number(li.dataset.bankIndex);li.classList.add('is-dragging');
+    if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(bankDragFrom));}
+  });
+  bankBox?.addEventListener('dragover',e=>{
+    if(bankDragFrom<0)return;e.preventDefault();
+    bankBox.querySelectorAll('.is-drop').forEach(x=>x.classList.remove('is-drop'));
+    e.target.closest('.fd-bank-item')?.classList.add('is-drop');
+  });
+  bankBox?.addEventListener('drop',e=>{
+    if(bankDragFrom<0)return;e.preventDefault();
+    const li=e.target.closest('.fd-bank-item'),to=li?Number(li.dataset.bankIndex):-1;
+    const list=splitBanks(optionEl('optBanks')?.value);
+    if(to>=0&&to!==bankDragFrom){const [m]=list.splice(bankDragFrom,1);list.splice(to,0,m);setBanks(list);}
+    bankDragFrom=-1;
+  });
+  bankBox?.addEventListener('dragend',()=>{bankDragFrom=-1;bankBox.querySelectorAll('.is-dragging,.is-drop').forEach(x=>x.classList.remove('is-dragging','is-drop'));});
+  renderBankList();
   async function memberOptions(brand,currency,body){
     const fields=optionEl('memberOptionFields'),note=optionEl('optMessage');
     if(!fields||!note)return;
@@ -206,29 +274,39 @@
       optionEl('optCurrency').replaceChildren(...d.currencies.map(c=>new Option(c,c)));
       optionEl('optCurrency').value=d.currency;
       optionEl('optBanks').value=d.banks.join('\n');
+      renderTablePreview();
+      renderBankList();
       fields.disabled=false;
       note.textContent=(body?'Saved · ':'')+'Merchant #'+brand+' · '+d.currency+' · '+d.banks.length+' banks';
       if(body)window.BO_BRAND?.invalidate?.();
+      return true;
     }catch(e){
-      if(seq!==optionSeq)return;
+      if(seq!==optionSeq)return false;
       note.textContent=e.message;fields.disabled=!body||brand!==selectedTargetBrandId;
+      return false;
     }
   }
-  optionEl('optCurrency')?.addEventListener('change',function(){
-    if(optionState&&(optionEl('optBanks').value!==optionState.banks.join('\n')||
+  function memberOptionsDirty(){
+    return !!optionState&&(optionEl('optBanks').value!==optionState.banks.join('\n')||
       (optionEl('optRegister').value==='1')!==optionState.registerUsername||
-      (optionEl('optTable').value==='1')!==optionState.tableUsername)&&!confirm('Discard unsaved member settings?')){
+      (optionEl('optTable').value==='1')!==optionState.tableUsername);
+  }
+  optionEl('optCurrency')?.addEventListener('change',function(){
+    if(memberOptionsDirty()&&!confirm('Discard unsaved member settings?')){
       this.value=optionState.currency;return;
     }
     memberOptions(selectedTargetBrandId,this.value);
   });
-  optionEl('optSave')?.addEventListener('click',()=>{
-    if(!optionState||Number(optionState.brandId)!==selectedTargetBrandId)return;
+  /* Registration & Banks has no button of its own: the page's Save Setting saves it too, when it changed.
+     Resolves true when there was nothing to save or the save worked; false stops the page save. */
+  async function saveMemberOptions(){
+    if(!memberOptionsDirty())return true;
+    if(Number(optionState.brandId)!==selectedTargetBrandId)return true;
     const banks=optionEl('optBanks').value.split(/[\n,，;；]+/).map(v=>v.trim()).filter(Boolean);
-    if(optionState.banks.length&&!banks.length&&!confirm('Clear the bank list and allow manual entry?'))return;
-    memberOptions(selectedTargetBrandId,null,{brandId:selectedTargetBrandId,currency:optionState.currency,
+    if(optionState.banks.length&&!banks.length&&!confirm('Clear the bank list and allow manual entry?'))return false;
+    return memberOptions(selectedTargetBrandId,null,{brandId:selectedTargetBrandId,currency:optionState.currency,
       registerUsername:optionEl('optRegister').value==='1',tableUsername:optionEl('optTable').value==='1',banks});
-  });
+  }
 
   const selfEditFields=['bankChangeEnabled','mobileChangeEnabled'];
   const selfEditStatus=document.getElementById('memberSelfEditPolicyStatus');
@@ -1144,6 +1222,7 @@
 
   async function save(){
     if(displayBusy||bankBusy||loadedDisplayBrandId!==selectedTargetBrandId) return;
+    if(!(await saveMemberOptions())){setMessage('Member settings were not saved: '+(optionEl('optMessage')?.textContent||''),'error');return;}
     const requestedBrand=selectedTargetBrandId;
     const requestedSms=loadedSmsValue===null?null:smsValue(registrationSmsRequired?.value);
     const smsChanged=requestedSms!==null&&requestedSms!==loadedSmsValue;
@@ -1474,7 +1553,7 @@
 
   if(brandTarget){brandTarget.addEventListener('change',()=>{if(displayBusy||bankBusy){brandTarget.value=String(selectedTargetBrandId);return;}selectedTargetBrandId=Number(brandTarget.value)||1;localStorage.setItem('bo_active_brand_id',String(selectedTargetBrandId));if(window.BO_BRAND&&BO_BRAND.invalidate)BO_BRAND.invalidate();load().catch(error=>setMessage(error.message,'error'));loadSeo();});}
   saveBtn.addEventListener('click',save);
-  // Two tabs (General, Live Chat & Modules | Home Screen, Wallet & Marquee). The strip and the grid are
+  // Three tabs (General, Live Chat & Modules | Home Screen, Wallet & Marquee | Registration & Banks). The strip and the grid are
   // rebuilt on every SPA visit, so binding to them directly here does not stack.
   const fdTabGrid=document.querySelector('.fd-grid[data-fd-tab]');
   const fdTabBtns=Array.from(document.querySelectorAll('[data-fd-tab-btn]'));

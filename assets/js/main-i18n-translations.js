@@ -7524,5 +7524,22 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Required rollover": "所需流水要求",
   "The server does not support turnover / rollover on adjustments yet.": "服务器暂不支持在调整时设置流水 / 流水要求。",
   "Turnover and rollover must be between 0 and 1000 (times the amount).": "流水和流水要求的倍数必须在 0 到 1000 之间。",
-  "Turnover / rollover only apply when the adjustment adds money (positive amount).": "只有加钱（正数金额）的调整才能设置流水 / 流水要求。"
+  "Turnover / rollover only apply when the adjustment adds money (positive amount).": "只有加钱（正数金额）的调整才能设置流水 / 流水要求。",
+  "Registration & Banks": "注册与银行",
+  "Member registration, name display and banks": "会员注册、名称显示与银行",
+  "Register field": "注册栏位",
+  "Name field members fill in when they register.": "会员注册时填写的名称栏位。",
+  "Member table name": "会员表名称",
+  "What User Management shows in the Name column.": "会员管理表格的 Name 列显示什么。",
+  "Bank names": "银行名称",
+  "Bank lists apply to the selected currency. One bank per line (commas also work). An empty list lets members type their own bank.": "银行名单按所选币种分开设置。每行一个银行（也可以用逗号分隔）。名单留空时，会员可以自己输入银行名称。",
+  "Save member settings": "保存会员设置",
+  "Name column shows the username (mobile number), e.g. 0174098989": "Name 列显示用户名（手机号），例如 0174098989",
+  "Name column shows the full name, e.g. ASDASD (username when no name was given)": "Name 列显示全名，例如 ASDASD（没有填名字时显示用户名）",
+  "Saved with Save Setting below.": "按下方的 Save Setting 一起保存。",
+  "Member settings were not saved: ": "会员设置没有保存：",
+  "Bank lists apply to the selected currency. Members pick from this list in this order; drag a row to move it. An empty list lets members type their own bank.": "银行名单按所选币种分开设置。会员按这个顺序选择，拖动一行可以调整顺序。名单留空时，会员可以自己输入银行名称。",
+  "Add a bank and press Enter (paste a list to add many)": "输入银行名称后按 Enter 新增（贴上整串名单可一次新增多个）",
+  "Add a bank": "新增银行",
+  "No banks yet. Members will type their own bank name.": "还没有银行。会员会自己输入银行名称。"
 });
