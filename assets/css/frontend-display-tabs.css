@@ -161,7 +161,6 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-member-foot #optMessag
    native selects (their options are filled and set from script), which bo-field-standard.css paints with
    var(--bo-field-fill) (#FFF8EB in light). Setting that variable here keeps the shared sheet in charge and
    gives the same cream as the buttons. Dark already matches. */
-html:not([data-bo-theme="dark"]) body.frontend-display-page #fd-sec-members select.display-setting-select{--bo-field-fill:#F5EBDC!important;background-color:#F5EBDC!important;border-color:#DCC9A8!important}
 /* The bank list takes the panel's free height (owner: "the box can be taller, there is a lot of room below").
    Panel -> body -> fieldset -> bank row -> copy -> list, each a column that grows. */
 body.frontend-display-page .fd-grid[data-fd-tab="3"] > #fd-sec-members{display:flex;flex-direction:column}
@@ -173,10 +172,6 @@ body.frontend-display-page .fd-member-hint{font-size:12px;color:#78716C}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-member-hint{color:#A8A29E}
 /* Bank list = one row per bank (option B of _bank-list-options.html), the add box first. The list takes the
    panel's free height and scrolls inside when it is longer. */
-body.frontend-display-page .fd-bank-add{display:flex;align-items:center;gap:10px;height:40px;margin:10px 0 8px;padding:0 12px;border:1px dashed #DCC9A8;border-radius:8px;background:#FFFCF7;cursor:text}
-body.frontend-display-page .fd-bank-add > i{color:#D97706;flex:none}
-html body.frontend-display-page .fd-bank-add > input{flex:1 1 auto;min-width:0;height:38px!important;min-height:0!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font-size:13px!important;font-weight:600!important;color:#18191C;outline:none}
-body.frontend-display-page .fd-bank-add:focus-within{border-style:solid;border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
 body.frontend-display-page .fd-bank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;flex:1 1 0;min-height:160px;overflow:auto}
 body.frontend-display-page .fd-bank-item{display:grid;grid-template-columns:18px 26px minmax(0,1fr) 32px;align-items:center;gap:6px;min-height:40px;padding:0 6px 0 8px;border:1px solid #EADCC8;border-radius:8px;background:#FFFCF7;font-size:13px;font-weight:700;color:#18191C;cursor:grab}
 body.frontend-display-page .fd-bank-item.is-dragging{opacity:.45}
@@ -187,9 +182,6 @@ body.frontend-display-page .fd-bank-name{overflow:hidden;text-overflow:ellipsis;
 html body.frontend-display-page .fd-bank-del{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent!important;box-shadow:none!important;color:#78716C;cursor:pointer}
 html body.frontend-display-page .fd-bank-del:hover{background:#FEE2E2!important;color:#B91C1C}
 body.frontend-display-page .fd-bank-empty{padding:14px 12px;border:1px dashed #EADCC8;border-radius:8px;font-size:12px;color:#78716C}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add{border-color:rgba(255,255,255,.2);background:#2A2C36}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add > i{color:#F59E0B}
-html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-add > input{color:#F5F5F4}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-item{border-color:rgba(255,255,255,.12);background:#2A2C36;color:#F5F5F4}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-num,
 html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-del,
@@ -198,3 +190,53 @@ html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-grip{color:#78716
 html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-del:hover{background:rgba(248,113,113,.16)!important;color:#FCA5A5}
 html[data-bo-theme="dark"] body.frontend-display-page .fd-bank-empty{border-color:rgba(255,255,255,.12)}
 body.frontend-display-page #optBanks[hidden]{display:none!important}
+/* Tidy pass (owner: "make these neat"): the three selects use the page's own rounded dropdown like the
+   other tabs; the add box is one dashed field (no inner border); remove buttons are plain icons. */
+html body.frontend-display-page #fd-sec-members .fd-bank-title > .rounded-select-wrap{width:120px!important;min-width:120px;max-width:120px;flex:none}
+html body.frontend-display-page #optBankList .fd-bank-del{width:30px;height:30px;min-height:0;border:0!important;border-radius:6px;background:transparent!important;box-shadow:none!important}
+html body.frontend-display-page #fd-sec-members .fd-bank-add.bo-search-control{display:flex;width:100%;max-width:none;flex:none}
+/* bo-input-fill pins .bo-search-control's margin to 0 (ID-level !important), so the spacing sits on its neighbours. */
+html body.frontend-display-page #fd-sec-members .fd-bank-row .display-setting-copy > p{margin:0 0 12px!important}
+html body.frontend-display-page #fd-sec-members #optBankList{margin-top:8px}
+/* Add country (admin only): a quiet button beside the currency dropdown + a picker dialog. */
+html body.frontend-display-page #fd-sec-members .fd-country-add{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px dashed #DCC9A8;border-radius:8px;background:transparent;color:#92400E;font-size:13px;font-weight:700;cursor:pointer;box-shadow:none}
+html body.frontend-display-page #fd-sec-members .fd-country-add:hover{border-style:solid;border-color:#F59E0B;background:#FFF4E0}
+html body.frontend-display-page #fd-sec-members .fd-country-add[hidden]{display:none!important}
+body.frontend-display-page .fd-country-dialog{width:min(620px,calc(100vw - 32px));padding:0;border:1px solid #EADCC8;border-radius:16px;background:#FFFCF7;color:#18191C;box-shadow:0 24px 60px rgba(24,25,28,.22)}
+body.frontend-display-page .fd-country-dialog::backdrop{background:rgba(22,18,13,.48)}
+body.frontend-display-page .fd-country-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 20px 12px}
+body.frontend-display-page .fd-country-head h2{margin:0 0 4px;font-size:17px;font-weight:800}
+body.frontend-display-page .fd-country-head p{margin:0;font-size:12px;color:#78716C;line-height:1.5}
+html body.frontend-display-page .fd-country-close{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#78716C;cursor:pointer;flex:none}
+html body.frontend-display-page .fd-country-close:hover{background:#F5EBDC}
+html body.frontend-display-page .fd-country-dialog .fd-country-search.bo-search-control{display:flex;width:auto;max-width:none}
+body.frontend-display-page .fd-country-search-wrap{padding:0 20px}
+body.frontend-display-page .fd-country-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 20px 0;max-height:320px;overflow:auto}
+html body.frontend-display-page .fd-country-card{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border:1px solid #EADCC8;border-radius:10px;background:#FFF8EB;color:#18191C;text-align:left;cursor:pointer;box-shadow:none}
+html body.frontend-display-page .fd-country-card:hover:not(:disabled){border-color:#DCC9A8;background:#FFF4E0}
+html body.frontend-display-page .fd-country-card.is-on{border-color:#F59E0B;background:#FFEDC9;box-shadow:0 0 0 2px rgba(245,158,11,.2)}
+html body.frontend-display-page .fd-country-card:disabled{opacity:.45;cursor:default}
+body.frontend-display-page .fd-country-flag{font-size:20px;line-height:1;flex:none}
+body.frontend-display-page .fd-country-text{display:flex;flex-direction:column;min-width:0}
+body.frontend-display-page .fd-country-text b{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.frontend-display-page .fd-country-text small{font-size:11px;font-weight:600;color:#78716C}
+body.frontend-display-page .fd-country-empty{grid-column:1/-1;margin:8px 0;font-size:12px;color:#78716C}
+body.frontend-display-page .fd-country-msg{min-height:18px;margin:10px 20px 0;font-size:12px;color:#B45309}
+body.frontend-display-page .fd-country-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 18px}
+html[data-bo-theme="dark"] body.frontend-display-page #fd-sec-members .fd-country-add{border-color:rgba(255,255,255,.22);color:#FBBF24}
+html[data-bo-theme="dark"] body.frontend-display-page #fd-sec-members .fd-country-add:hover{border-color:#F59E0B;background:rgba(245,158,11,.12)}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-dialog{border-color:rgba(255,255,255,.12);background:#2A2C36;color:#F5F5F4}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-head p,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-text small,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-empty,
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-close{color:#A8A29E}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-close:hover{background:#383A46}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card{border-color:rgba(255,255,255,.12);background:#383A46;color:#F5F5F4}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card:hover:not(:disabled){background:#40424F}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-card.is-on{border-color:#F59E0B;background:rgba(245,158,11,.16)}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-country-msg{color:#FBBF24}
+/* Register field / Member table name are typed labels now. */
+html body.frontend-display-page #fd-sec-members #optRegisterLabel,
+html body.frontend-display-page #fd-sec-members #optTableLabel{height:36px;font-size:13px;font-weight:600}
+body.frontend-display-page .fd-label-pending:not([hidden]){display:block;margin:8px 0 0;font-size:12px;color:#B45309}
+html[data-bo-theme="dark"] body.frontend-display-page .fd-label-pending{color:#FBBF24}

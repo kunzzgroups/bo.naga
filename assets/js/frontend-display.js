@@ -188,15 +188,18 @@
 
   const optionEl=id=>document.getElementById(id);
   let optionState=null,optionSeq=0;
-  /* Registration & Banks tab: one line under "Member table name" saying what the Name column will show. */
+  /* Registration & Banks tab: Register field and Member table name are label text the merchant types
+     (owner: "let merchants type, no dropdown"). The backend stores them once it returns registerLabel /
+     tableLabel (see MEMBER_LABELS_API.md); until then the two inputs stay disabled with a note. */
+  const labelsSupported=()=>!!optionState&&('registerLabel' in optionState||'tableLabel' in optionState);
+  const labelVal=id=>String(optionEl(id)?.value||'').trim();
   function renderTablePreview(){
-    const box=optionEl('optTablePreview'),sel=optionEl('optTable');
-    if(!box||!sel)return;
-    box.textContent=sel.value==='1'
-      ?'Name column shows the username (mobile number), e.g. 0174098989'
-      :'Name column shows the full name, e.g. ASDASD (username when no name was given)';
+    const box=optionEl('optTablePreview');if(!box)return;
+    const k=document.createElement('span');k.textContent='Column heading:';
+    const v=document.createElement('b');v.textContent=' '+(labelVal('optTableLabel')||'Name');
+    box.replaceChildren(k,v);
   }
-  optionEl('optTable')?.addEventListener('change',renderTablePreview);
+  optionEl('optTableLabel')?.addEventListener('input',renderTablePreview);
   renderTablePreview();
   /* Bank list editor (owner picked option B from _bank-list-options.html, add box first): one row per bank
      with its number, drag to reorder, x to remove. The hidden #optBanks textarea stays the value that
@@ -217,7 +220,7 @@
       const num=document.createElement('span');num.className='fd-bank-num';num.textContent=String(i+1);
       const name=document.createElement('span');name.className='fd-bank-name';name.textContent=b;
       const del=document.createElement('button');del.type='button';del.className='fd-bank-del';del.dataset.bankDel=String(i);
-      del.setAttribute('aria-label','Remove '+b);del.title='Remove';del.innerHTML='<i class="bi bi-x-lg" aria-hidden="true"></i>';
+      del.dataset.boUiSkip='1';del.setAttribute('aria-label','Remove '+b);del.title='Remove';del.innerHTML='<i class="bi bi-x-lg" aria-hidden="true"></i>';
       li.append(grip,num,name,del);return li;
     }));
     if(!list.length){const li=document.createElement('li');li.className='fd-bank-empty';li.textContent='No banks yet. Members will type their own bank name.';box.append(li);}
@@ -256,6 +259,95 @@
   });
   bankBox?.addEventListener('dragend',()=>{bankDragFrom=-1;bankBox.querySelectorAll('.is-dragging,.is-drop').forEach(x=>x.classList.remove('is-dragging','is-drop'));});
   renderBankList();
+  /* Add country (owner: admin-only; merchants never see it; a country only holds its local banks, no
+     exchange rate). The backend keeps bank lists per enabled currency, so Add creates the currency in
+     Currency Management when it is new (rate stored as 1), enables it for this merchant (primary unchanged)
+     and opens its bank list. Shown to ROOT or to admins whose menus include Currency Management. */
+  /* Every country's currency: [code, flag, country, symbol, decimals, name]. One entry per currency. */
+  const WORLD=[["MYR", "🇲🇾", "Malaysia", "RM", 2, "Malaysian Ringgit"],["SGD", "🇸🇬", "Singapore", "S$", 2, "Singapore Dollar"],["THB", "🇹🇭", "Thailand", "฿", 2, "Thai Baht"],["IDR", "🇮🇩", "Indonesia", "Rp", 0, "Indonesian Rupiah"],["VND", "🇻🇳", "Vietnam", "₫", 0, "Vietnamese Dong"],["PHP", "🇵🇭", "Philippines", "₱", 2, "Philippine Peso"],["BND", "🇧🇳", "Brunei", "B$", 2, "Brunei Dollar"],["KHR", "🇰🇭", "Cambodia", "៛", 0, "Cambodian Riel"],["LAK", "🇱🇦", "Laos", "₭", 0, "Lao Kip"],["MMK", "🇲🇲", "Myanmar", "K", 0, "Myanmar Kyat"],["CNY", "🇨🇳", "China", "¥", 2, "Chinese Yuan"],["HKD", "🇭🇰", "Hong Kong", "HK$", 2, "Hong Kong Dollar"],["MOP", "🇲🇴", "Macau", "MOP$", 2, "Macanese Pataca"],["TWD", "🇹🇼", "Taiwan", "NT$", 0, "New Taiwan Dollar"],["JPY", "🇯🇵", "Japan", "¥", 0, "Japanese Yen"],["KRW", "🇰🇷", "South Korea", "₩", 0, "South Korean Won"],["MNT", "🇲🇳", "Mongolia", "₮", 0, "Mongolian Tugrik"],["INR", "🇮🇳", "India", "₹", 2, "Indian Rupee"],["PKR", "🇵🇰", "Pakistan", "₨", 0, "Pakistani Rupee"],["BDT", "🇧🇩", "Bangladesh", "৳", 2, "Bangladeshi Taka"],["LKR", "🇱🇰", "Sri Lanka", "Rs", 2, "Sri Lankan Rupee"],["NPR", "🇳🇵", "Nepal", "Rs", 2, "Nepalese Rupee"],["MVR", "🇲🇻", "Maldives", "Rf", 2, "Maldivian Rufiyaa"],["AUD", "🇦🇺", "Australia", "A$", 2, "Australian Dollar"],["NZD", "🇳🇿", "New Zealand", "NZ$", 2, "New Zealand Dollar"],["PGK", "🇵🇬", "Papua New Guinea", "K", 2, "Papua New Guinean Kina"],["FJD", "🇫🇯", "Fiji", "FJ$", 2, "Fijian Dollar"],["USD", "🇺🇸", "United States", "$", 2, "US Dollar"],["CAD", "🇨🇦", "Canada", "C$", 2, "Canadian Dollar"],["MXN", "🇲🇽", "Mexico", "$", 2, "Mexican Peso"],["BRL", "🇧🇷", "Brazil", "R$", 2, "Brazilian Real"],["ARS", "🇦🇷", "Argentina", "$", 2, "Argentine Peso"],["CLP", "🇨🇱", "Chile", "$", 0, "Chilean Peso"],["COP", "🇨🇴", "Colombia", "$", 0, "Colombian Peso"],["PEN", "🇵🇪", "Peru", "S/", 2, "Peruvian Sol"],["EUR", "🇪🇺", "Eurozone", "€", 2, "Euro"],["GBP", "🇬🇧", "United Kingdom", "£", 2, "British Pound"],["CHF", "🇨🇭", "Switzerland", "CHF", 2, "Swiss Franc"],["SEK", "🇸🇪", "Sweden", "kr", 2, "Swedish Krona"],["NOK", "🇳🇴", "Norway", "kr", 2, "Norwegian Krone"],["DKK", "🇩🇰", "Denmark", "kr", 2, "Danish Krone"],["PLN", "🇵🇱", "Poland", "zł", 2, "Polish Zloty"],["CZK", "🇨🇿", "Czechia", "Kč", 2, "Czech Koruna"],["HUF", "🇭🇺", "Hungary", "Ft", 0, "Hungarian Forint"],["RON", "🇷🇴", "Romania", "lei", 2, "Romanian Leu"],["BGN", "🇧🇬", "Bulgaria", "лв", 2, "Bulgarian Lev"],["UAH", "🇺🇦", "Ukraine", "₴", 2, "Ukrainian Hryvnia"],["RUB", "🇷🇺", "Russia", "₽", 2, "Russian Ruble"],["TRY", "🇹🇷", "Turkey", "₺", 2, "Turkish Lira"],["KZT", "🇰🇿", "Kazakhstan", "₸", 2, "Kazakhstani Tenge"],["UZS", "🇺🇿", "Uzbekistan", "soʻm", 0, "Uzbekistani Som"],["AED", "🇦🇪", "United Arab Emirates", "د.إ", 2, "UAE Dirham"],["SAR", "🇸🇦", "Saudi Arabia", "﷼", 2, "Saudi Riyal"],["QAR", "🇶🇦", "Qatar", "﷼", 2, "Qatari Riyal"],["KWD", "🇰🇼", "Kuwait", "د.ك", 3, "Kuwaiti Dinar"],["BHD", "🇧🇭", "Bahrain", ".د.ب", 3, "Bahraini Dinar"],["OMR", "🇴🇲", "Oman", "﷼", 3, "Omani Rial"],["JOD", "🇯🇴", "Jordan", "د.ا", 3, "Jordanian Dinar"],["ILS", "🇮🇱", "Israel", "₪", 2, "Israeli Shekel"],["EGP", "🇪🇬", "Egypt", "E£", 2, "Egyptian Pound"],["MAD", "🇲🇦", "Morocco", "د.م.", 2, "Moroccan Dirham"],["NGN", "🇳🇬", "Nigeria", "₦", 2, "Nigerian Naira"],["GHS", "🇬🇭", "Ghana", "₵", 2, "Ghanaian Cedi"],["KES", "🇰🇪", "Kenya", "KSh", 2, "Kenyan Shilling"],["TZS", "🇹🇿", "Tanzania", "TSh", 0, "Tanzanian Shilling"],["UGX", "🇺🇬", "Uganda", "USh", 0, "Ugandan Shilling"],["ZAR", "🇿🇦", "South Africa", "R", 2, "South African Rand"]];
+  const COUNTRY=Object.fromEntries(WORLD.map(w=>[w[0],w]));
+  function canAddCountry(){
+    try{
+      const u=window.BO_AUTH?.user?.()||{};
+      if(u.rootAdmin===true||String(u.roleType||'').toUpperCase()==='ROOT')return true;
+      const menus=(window.BO_AUTH?.allowedMenus?.(u))||u.menus||[];
+      return menus.some(m=>String(m&&m.url||'').replace(/^\/+/,'').split('?')[0]==='currency-management.html');
+    }catch(e){return false;}
+  }
+  const countryBtn=optionEl('optCountryAdd'),countryDlg=optionEl('optCountryDialog');
+  let countryRates=[],countryEnabled=[],countryPrimary='',countryPick='',countryBusy=false;
+  const cApi=async(path,opt={})=>{
+    const r=await fetch(String(API_CONFIG.BASE_URL).replace(/\/$/,'')+path,{cache:'no-store',headers:headers(!!opt.body),...opt});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.status==='error')throw Error(j.message||'Request failed');return j.data;
+  };
+  function countryEntries(){
+    const sys=new Map(countryRates.map(x=>[String(x.currencyCode).toUpperCase(),x]));
+    const list=WORLD.map(w=>({code:w[0],flag:w[1],name:w[2],symbol:w[3],dec:w[4],full:w[5],inSystem:sys.has(w[0])}));
+    sys.forEach((x,c)=>{if(!COUNTRY[c])list.push({code:c,flag:'🏳️',name:x.displayName||c,symbol:x.symbol||c,dec:Number(x.decimalPlaces??2),full:x.displayName||c,inSystem:true});});
+    return list;
+  }
+  function renderCountries(){
+    const grid=optionEl('optCountryGrid');if(!grid)return;
+    const q=String(optionEl('optCountrySearch')?.value||'').trim().toLowerCase();
+    const have=new Set([...(optionState?.currencies||[]),...countryEnabled].map(c=>String(c).toUpperCase()));
+    const list=countryEntries().filter(e=>!q||(e.code+' '+e.name+' '+e.full).toLowerCase().includes(q))
+      .sort((x,y)=>(have.has(x.code)-have.has(y.code)));
+    grid.replaceChildren(...list.map(e=>{
+      const added=have.has(e.code);
+      const b=document.createElement('button');b.type='button';b.className='fd-country-card'+(e.code===countryPick?' is-on':'');b.dataset.boUiSkip='1';
+      b.dataset.code=e.code;b.disabled=added;b.setAttribute('role','option');b.setAttribute('aria-selected',String(e.code===countryPick));
+      const f=document.createElement('span');f.className='fd-country-flag';f.textContent=e.flag;
+      const t=document.createElement('span');t.className='fd-country-text';const n=document.createElement('b');n.textContent=e.name;
+      const sub=document.createElement('small');sub.textContent=e.code+(added?' · added':(e.inSystem?'':' · new'));t.append(n,sub);b.append(f,t);return b;
+    }));
+    if(!list.length){const e=document.createElement('p');e.className='fd-country-empty';e.textContent='No currency matches.';grid.append(e);}
+    const ok=optionEl('optCountryConfirm');if(ok)ok.disabled=!countryPick||countryBusy;
+  }
+  async function openCountryDialog(){
+    if(!countryDlg||!canAddCountry())return;
+    countryPick='';countryRates=[];countryEnabled=[];
+    const msg=optionEl('optCountryMsg');if(msg)msg.textContent='Loading…';
+    const s=optionEl('optCountrySearch');if(s)s.value='';
+    renderCountries();
+    if(typeof countryDlg.showModal==='function')countryDlg.showModal();else countryDlg.setAttribute('open','');
+    try{
+      const [cfg,rep]=await Promise.all([cApi('/admin/currency/config'),cApi('/admin/currency/brand-report')]);
+      const row=(rep?.brands||[]).find(b=>Number(b.brandId)===Number(selectedTargetBrandId));
+      if(!row)throw Error('This merchant is not in Currency Management');
+      countryPrimary=row.primaryCurrency;countryEnabled=(row.enabledCurrencies||[row.primaryCurrency]).map(c=>String(c).toUpperCase());
+      countryRates=(cfg?.rates||[]).filter(x=>Number(x.status??1)===1);
+      if(msg)msg.textContent=cfg?.nativeAccounting?'Native accounting is on: the server may refuse a second currency for one merchant.':'';
+    }catch(e){if(msg)msg.textContent=e.message;}
+    renderCountries();
+  }
+  function closeCountryDialog(){if(countryDlg?.open)countryDlg.close();}
+  countryBtn?.addEventListener('click',openCountryDialog);
+  optionEl('optCountryClose')?.addEventListener('click',closeCountryDialog);
+  optionEl('optCountryCancel')?.addEventListener('click',closeCountryDialog);
+  optionEl('optCountrySearch')?.addEventListener('input',renderCountries);
+  optionEl('optCountryGrid')?.addEventListener('click',e=>{
+    const b=e.target.closest('.fd-country-card');if(!b||b.disabled)return;countryPick=b.dataset.code;renderCountries();
+  });
+  optionEl('optCountryConfirm')?.addEventListener('click',async()=>{
+    if(!countryPick||countryBusy)return;
+    if(memberOptionsDirty()&&!confirm('Discard unsaved member settings?'))return;
+    const msg=optionEl('optCountryMsg'),code=countryPick,brand=selectedTargetBrandId;
+    countryBusy=true;renderCountries();if(msg)msg.textContent='Adding '+code+'…';
+    try{
+      const pick=countryEntries().find(e=>e.code===code);
+      if(pick&&!pick.inSystem){
+        if(msg)msg.textContent='Setting up '+code+' in Currency Management…';
+        await cApi('/admin/currency/rate/save',{method:'POST',body:JSON.stringify({currencyCode:code,displayName:pick.full,symbol:pick.symbol,
+          rateFromBase:1,decimalPlaces:pick.dec,status:1})});
+        countryRates.push({currencyCode:code,displayName:pick.full,status:1});
+      }
+      const enabled=[...new Set([...countryEnabled,code])];
+      await cApi('/admin/currency/brand/'+encodeURIComponent(brand),{method:'POST',body:JSON.stringify({primaryCurrency:countryPrimary,enabledCurrencies:enabled})});
+      closeCountryDialog();
+      await memberOptions(brand,code);
+    }catch(e){if(msg)msg.textContent=e.message;}
+    finally{countryBusy=false;renderCountries();}
+  });
   async function memberOptions(brand,currency,body){
     const fields=optionEl('memberOptionFields'),note=optionEl('optMessage');
     if(!fields||!note)return;
@@ -269,14 +361,19 @@
       if(!fields.isConnected||seq!==optionSeq||brand!==selectedTargetBrandId)return;
       if(!r.ok||j.status!=='success'||Number(d?.brandId)!==brand)throw Error(j.message||'Merchant settings unavailable');
       optionState=d;
-      optionEl('optRegister').value=d.registerUsername?'1':'0';
-      optionEl('optTable').value=d.tableUsername?'1':'0';
+      optionEl('optRegisterLabel').value=d.registerLabel||'';
+      optionEl('optTableLabel').value=d.tableLabel||'';
       optionEl('optCurrency').replaceChildren(...d.currencies.map(c=>new Option(c,c)));
       optionEl('optCurrency').value=d.currency;
       optionEl('optBanks').value=d.banks.join('\n');
       renderTablePreview();
       renderBankList();
       fields.disabled=false;
+      optionEl('optCurrency')?.dispatchEvent(new Event('bo:select-sync'));
+      const sup=labelsSupported();
+      ['optRegisterLabel','optTableLabel'].forEach(id=>{const el=optionEl(id);if(el)el.disabled=!sup;});
+      const pend=optionEl('optLabelPending');if(pend)pend.hidden=sup;
+      const addBtn=optionEl('optCountryAdd');if(addBtn)addBtn.hidden=!canAddCountry();
       note.textContent=(body?'Saved · ':'')+'Merchant #'+brand+' · '+d.currency+' · '+d.banks.length+' banks';
       if(body)window.BO_BRAND?.invalidate?.();
       return true;
@@ -288,8 +385,8 @@
   }
   function memberOptionsDirty(){
     return !!optionState&&(optionEl('optBanks').value!==optionState.banks.join('\n')||
-      (optionEl('optRegister').value==='1')!==optionState.registerUsername||
-      (optionEl('optTable').value==='1')!==optionState.tableUsername);
+      (labelsSupported()&&(labelVal('optRegisterLabel')!==(optionState.registerLabel||'')||
+        labelVal('optTableLabel')!==(optionState.tableLabel||''))));
   }
   optionEl('optCurrency')?.addEventListener('change',function(){
     if(memberOptionsDirty()&&!confirm('Discard unsaved member settings?')){
@@ -305,7 +402,8 @@
     const banks=optionEl('optBanks').value.split(/[\n,，;；]+/).map(v=>v.trim()).filter(Boolean);
     if(optionState.banks.length&&!banks.length&&!confirm('Clear the bank list and allow manual entry?'))return false;
     return memberOptions(selectedTargetBrandId,null,{brandId:selectedTargetBrandId,currency:optionState.currency,
-      registerUsername:optionEl('optRegister').value==='1',tableUsername:optionEl('optTable').value==='1',banks});
+      registerUsername:!!optionState.registerUsername,tableUsername:!!optionState.tableUsername,banks,
+      ...(labelsSupported()?{registerLabel:labelVal('optRegisterLabel'),tableLabel:labelVal('optTableLabel')}:{})});
   }
 
   const selfEditFields=['bankChangeEnabled','mobileChangeEnabled'];

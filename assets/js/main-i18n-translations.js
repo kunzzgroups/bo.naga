@@ -7541,5 +7541,16 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Bank lists apply to the selected currency. Members pick from this list in this order; drag a row to move it. An empty list lets members type their own bank.": "银行名单按所选币种分开设置。会员按这个顺序选择，拖动一行可以调整顺序。名单留空时，会员可以自己输入银行名称。",
   "Add a bank and press Enter (paste a list to add many)": "输入银行名称后按 Enter 新增（贴上整串名单可一次新增多个）",
   "Add a bank": "新增银行",
-  "No banks yet. Members will type their own bank name.": "还没有银行。会员会自己输入银行名称。"
+  "No banks yet. Members will type their own bank name.": "还没有银行。会员会自己输入银行名称。",
+  "Add country": "添加国家",
+  "Pick a currency set up in Currency Management. It is enabled for this merchant, then you can add its banks.": "从 Currency Management 已设定的币种里选一个。它会为这个商户开通，之后就可以添加它的银行。",
+  "Search country or currency": "搜索国家或币种",
+  "No currency matches.": "没有符合的币种。",
+  "This merchant is not in Currency Management": "Currency Management 里找不到这个商户",
+  "Native accounting is on: the server may refuse a second currency for one merchant.": "目前是原生币种记账：服务器可能不允许一个商户开通第二种币种。",
+  "Pick a country. Its currency is enabled for this merchant (and set up in Currency Management first if it is new), then you can add its banks.": "选择一个国家。它的币种会为这个商户开通（如果是新币种，会先在 Currency Management 建立），之后就可以添加它的银行。",
+  "Label of the name field members fill in when they register, e.g. Full Name or Bank Account Name.": "会员注册时名称栏位的标题，例如 Full Name 或银行户名。",
+  "Heading of the Name column in User Management.": "会员管理表格 Name 列的标题。",
+  "The server does not save these labels yet. They switch on once the backend adds them.": "服务器暂时还不能保存这两个标题，后端加好后就会开放。",
+  "Column heading:": "列标题："
 });
