@@ -286,10 +286,10 @@
   const COUNTRY=Object.fromEntries(WORLD.map(w=>[w[0],w]));
   function canAddCountry(){
     try{
+      /* Owner: only Master admins see Add country (there is no root account in use). The currency API itself
+         still requires the Currency Management menu on the role, else it answers 403. */
       const u=window.BO_AUTH?.user?.()||{};
-      if(u.rootAdmin===true||String(u.roleType||'').toUpperCase()==='ROOT')return true;
-      const menus=(window.BO_AUTH?.allowedMenus?.(u))||u.menus||[];
-      return menus.some(m=>String(m&&m.url||'').replace(/^\/+/,'').split('?')[0]==='currency-management.html');
+      return String(u.roleType||'').toUpperCase()==='MASTER';
     }catch(e){return false;}
   }
   const countryBtn=optionEl('optCountryAdd'),countryDlg=optionEl('optCountryDialog');
