@@ -146,7 +146,9 @@
         headers: { ...BO_AUTH.authHeader() },
         body: fd
       });
-      alert(json.message || 'Saved');
+      if(json.data?.depositChannel!==fd.get('depositChannel')){
+        alert('Bank saved but deposit section was not confirmed. Check API version and re-open the existing bank before editing.');
+      }else alert(json.message || 'Saved');
       location.href = backHref();
     } catch (err) {
       alert(err.message || 'Save failed');

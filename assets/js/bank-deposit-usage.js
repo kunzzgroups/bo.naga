@@ -338,7 +338,7 @@
         <td>${max>0?`<b>${pct.toFixed(1)}%</b>`:'<span class="usage-muted">No max configured</span>'}</td>
         <td>${statusBtn(m)}</td>
         <td class="usage-show-cell">${showBtn(m)}</td>
-        <td><div class="bo-tx-actions">${depositType(m)==='PAYMENT_GATEWAY'?'<a class="bo-tx-action-btn is-edit" href="payment-gateway.html" title="Manage gateway channel" aria-label="Manage gateway channel"><i class="bi bi-gear"></i></a>':`${qrViewBtn(m)}<a class="bo-tx-action-btn is-edit" href="payment-method-create.html?id=${encodeURIComponent(m.id)}&from=usage" title="Edit" aria-label="Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a><button type="button" class="bo-tx-action-btn is-reject" title="Delete" aria-label="Delete" data-usage-del="${esc(m.id)}"><i class="bi bi-trash" aria-hidden="true"></i></button>`}</div></td>
+        <td><div class="bo-tx-actions">${String(m.methodType).toUpperCase()==='GATEWAY'?'<a class="bo-tx-action-btn is-edit" href="payment-gateway.html" title="Manage gateway channel" aria-label="Manage gateway channel"><i class="bi bi-gear"></i></a>':`${qrViewBtn(m)}<a class="bo-tx-action-btn is-edit" href="payment-method-create.html?id=${encodeURIComponent(m.id)}&from=usage" title="Edit" aria-label="Edit"><i class="bi bi-pencil" aria-hidden="true"></i></a><button type="button" class="bo-tx-action-btn is-reject" title="Delete" aria-label="Delete" data-usage-del="${esc(m.id)}"><i class="bi bi-trash" aria-hidden="true"></i></button>`}</div></td>
       </tr>`;
     }).join(''):'<tr><td colspan="12">No payment method found.</td></tr>';
     const from=filtered.length?((listPage-1)*pageSize+1):0;

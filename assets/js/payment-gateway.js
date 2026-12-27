@@ -80,7 +80,7 @@
         <td><div class="gateway-name-cell"><div class="gateway-list-logo">${logo?`<img src="${esc(logo)}" alt="" onerror="this.parentElement.innerHTML='<i class=&quot;bi bi-lightning-charge&quot;></i>'">`:'<i class="bi bi-lightning-charge"></i>'}</div><div><b>${esc(g.displayName||g.gatewayCode)}</b><small class="pg-code">${esc(g.gatewayCode)}</small></div></div></td>
         <td class="pg-code">${esc(g.baseUrl||'-')}</td>
         <td><div class="pg-capabilities"><span class="pg-capability ${deposit?'':'off'}"><i class="bi bi-arrow-down-circle"></i> Deposit</span><span class="pg-capability ${withdraw?'':'off'}"><i class="bi bi-arrow-up-circle"></i> Withdraw</span></div></td>
-        <td>${(g.channels||[]).length}</td>
+        <td>${(g.channels||[]).length}${(g.channels||[]).filter(c=>c.depositAvailability).map(c=>'<small style="display:block;white-space:normal">'+esc(c.displayName)+' · '+esc(c.depositAvailability)+'</small>').join('')}</td>
         <td><span class="pg-pill ${Number(g.status)===1?'on':'off'}">${Number(g.status)===1?'ENABLED':'DISABLED'}</span></td>
         <td><div class="gateway-action-wrap"><button class="gateway-action-btn" type="button" data-edit-gateway="${g.id}" title="Edit Gateway"><i class="bi bi-pencil-square"></i></button></div></td>
       </tr>`;
