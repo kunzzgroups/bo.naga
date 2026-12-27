@@ -52,23 +52,27 @@
   let boUiSetting={headerMenuKeys:[],headerConfigured:false,sidebarInteraction:'HOVER'};
   const minDeposit=document.getElementById('minDepositAmount');
   const minWithdrawal=document.getElementById('minWithdrawalAmount');
-  /* Turnover & Rollover multipliers (under Bank Registration Required); the backend does the maths. The
-     display-setting API does not carry them yet (see WAGER_DEFAULTS_API.md): the inputs stay disabled until
-     a GET returns the keys, and Save Setting only sends them then. */
+  let wagerBrand=null;
   const WAGER_KEYS=['depositTurnoverMultiplier','depositRolloverMultiplier'];
   let wagerSupported=false;
   function loadWager(data){
-    wagerSupported=!!data&&WAGER_KEYS.some(k=>k in data);
+    wagerSupported=!!data&&WAGER_KEYS.every(k=>data[k]!=null);
+    wagerBrand=wagerSupported?Number(data.id):null;
+    document.getElementById('depositWagerHint').textContent=wagerSupported?
+      'New deposits only. Turnover minimum 1×. Both targets use eligible bets in parallel.':
+      'Deposit settings unavailable. Check the API version and selected brand.';
     WAGER_KEYS.forEach(k=>{const el=document.getElementById(k);if(!el)return;
       el.disabled=!wagerSupported;
       const v=data&&data[k];el.value=v===null||v===undefined||v===''?'':String(Number(v));});
   }
   function wagerPayload(){
     if(!wagerSupported)return {};
+    if(wagerBrand!==selectedTargetBrandId)throw new Error('Reload the selected brand before saving');
     const out={};
     for(const k of WAGER_KEYS){
       const raw=String(document.getElementById(k)?.value||'').trim(),n=raw===''?0:Number(raw);
-      if(!Number.isFinite(n)||n<0)throw new Error('Turnover / Rollover values cannot be negative');
+      if(!/^\d+(?:\.\d{1,4})?$/.test(raw)||n>1000||n<(k===WAGER_KEYS[0]?1:0))
+        throw new Error('Turnover 1–1000, Rollover 0–1000. Use up to 4 decimals.');
       out[k]=n;
     }
     return out;
@@ -1292,6 +1296,7 @@
     setSmsControl(null,false);
     setDisplayBusy(true);
     const requestedBrand=selectedTargetBrandId;
+    loadWager(null);
     void memberOptions(requestedBrand);
     try {
     setMessage('Loading...');
@@ -1400,11 +1405,12 @@
       if(!Number.isFinite(liveTransactionRandomMaxPriceValue)||liveTransactionRandomMaxPriceValue<0.01||liveTransactionRandomMaxPriceValue>1000000) throw new Error('Random Demo maximum price must be between 0.01 and 1,000,000');
       if(liveTransactionRandomMaxPriceValue<liveTransactionRandomMinPriceValue) throw new Error('Random Demo maximum price cannot be lower than the minimum price');
       if(marqueeEnabledValue===1 && !marqueeEditor?.innerText?.trim()) throw new Error('Please enter marquee text before enabling it');
+      const submittedWager=wagerPayload();
       const response=await fetch(endpoint,{
         method:'POST',
         headers:headers(true),
         cache:'no-store',
-        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss(),...wagerPayload()})
+        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss(),...submittedWager})
       });
       const json=await response.json().catch(()=>({}));
       if(!response.ok||json.status==='error') throw new Error(json.message||'Unable to save setting');
@@ -1414,6 +1420,8 @@
       if(!verifyResponse.ok||verifyJson.status==='error') throw new Error(verifyJson.message||'Unable to verify saved setting');
       assertTarget(verifyJson);
       if(Number(verifyJson.data?.id)!==requestedBrand||requestedBrand!==selectedTargetBrandId) throw new Error('Brand target mismatch');
+      if(Object.keys(submittedWager).some(k=>verifyJson.data[k]==null||Number(verifyJson.data[k])!==submittedWager[k]))
+        throw new Error('Deposit settings did not persist. Reload and verify the selected brand.');
       const verifiedSms=smsValue(verifyJson.data?.registrationSmsRequired);
       if(smsChanged&&verifiedSms!==requestedSms) throw new Error('SMS registration verification did not persist for the selected brand');
       setSmsControl(verifiedSms,false);
@@ -1425,7 +1433,7 @@
         ?json.data.homeBonusEnabled
         :requestedValue;
       syncSelect(savedValue);
-      if(json.data&&wagerSupported) loadWager(json.data);
+      loadWager(verifyJson.data);
       if(json.data){ if(mobileHeaderLogoPosition) mobileHeaderLogoPosition.value=String(json.data.mobileHeaderLogoPosition||mobileHeaderLogoPositionValue).toUpperCase()==='LEFT'?'LEFT':'CENTER'; minDeposit.value=Number(json.data.minDepositAmount||depositValue).toFixed(2); minWithdrawal.value=Number(json.data.minWithdrawalAmount||withdrawalValue).toFixed(2); if(rebateThreshold) rebateThreshold.value=Number(json.data.rebateAutoCreditThreshold??rebateThresholdValue).toFixed(2); if(marqueeEnabled) syncSelectValue(marqueeEnabled,json.data.marqueeEnabled); if(leaderboardEnabled) syncSelectValue(leaderboardEnabled,json.data.leaderboardEnabled); if(topupRewardEnabled) syncSelectValue(topupRewardEnabled,json.data.topupRewardEnabled); if(vipSidebarEnabled) syncSelectValue(vipSidebarEnabled,json.data.vipSidebarEnabled); if(liveTransactionEnabled) syncSelectValue(liveTransactionEnabled,json.data.liveTransactionEnabled); if(liveTransactionMode){liveTransactionMode.value=String(json.data.liveTransactionMode||liveTransactionModeValue).toUpperCase()==='FAKE'?'FAKE':'REAL';liveTransactionMode.dispatchEvent(new Event('change',{bubbles:true}));} if(liveTransactionIntervalSeconds) liveTransactionIntervalSeconds.value=String(json.data.liveTransactionIntervalSeconds||liveTransactionIntervalValue); if(liveTransactionRandomMinSeconds) liveTransactionRandomMinSeconds.value=String(json.data.liveTransactionRandomMinSeconds||liveTransactionRandomMinSecondsValue); if(liveTransactionRandomMaxSeconds) liveTransactionRandomMaxSeconds.value=String(json.data.liveTransactionRandomMaxSeconds||liveTransactionRandomMaxSecondsValue); if(liveTransactionRandomMinRows) liveTransactionRandomMinRows.value=String(json.data.liveTransactionRandomMinRows||liveTransactionRandomMinRowsValue); if(liveTransactionRandomMaxRows) liveTransactionRandomMaxRows.value=String(json.data.liveTransactionRandomMaxRows||liveTransactionRandomMaxRowsValue); if(liveTransactionRandomMinPrice) liveTransactionRandomMinPrice.value=Number(json.data.liveTransactionRandomMinPrice??liveTransactionRandomMinPriceValue).toFixed(2); if(liveTransactionRandomMaxPrice) liveTransactionRandomMaxPrice.value=Number(json.data.liveTransactionRandomMaxPrice??liveTransactionRandomMaxPriceValue).toFixed(2); renderLiveTransactionMode(); if(marqueeEditor){marqueeEditor.innerHTML=json.data.marqueeContent||marqueeHtml;syncMarquee();} }
       selfEditSaved=await saveSelfEditPolicy(requestedBrand);
       await saveInstallSetting();
