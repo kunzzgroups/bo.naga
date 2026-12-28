@@ -1,4 +1,8 @@
 (function(){
+  const bankCodeEnabled=document.getElementById('bankCodeEnabled');
+  const bankCodeLabel=document.getElementById('bankCodeLabel');
+  const paymentIdEnabled=document.getElementById('paymentIdEnabled');
+  const paymentIdLabel=document.getElementById('paymentIdLabel');
   const select=document.getElementById('homeBonusEnabled');
   const registrationSmsRequired=document.getElementById('registrationSmsRequired');
   const registrationSmsSwitch=document.querySelector('[data-fd-switch="registrationSmsRequired"]');
@@ -1307,6 +1311,10 @@
     const data=json.data||{};
     if(Number(data.id)!==requestedBrand||requestedBrand!==selectedTargetBrandId) throw new Error('Brand target mismatch');
     setSmsControl(smsValue(data.registrationSmsRequired),false);
+    if(bankCodeEnabled) bankCodeEnabled.value=String(data.bankCodeEnabled??1);
+    if(bankCodeLabel) bankCodeLabel.value=data.bankCodeLabel||'Bank Code';
+    if(paymentIdEnabled) paymentIdEnabled.value=String(data.paymentIdEnabled??1);
+    if(paymentIdLabel) paymentIdLabel.value=data.paymentIdLabel||'Payment ID';
     syncSelect(data.homeBonusEnabled);
     minDeposit.value=Number(data.minDepositAmount||10).toFixed(2);
     minWithdrawal.value=Number(data.minWithdrawalAmount||50).toFixed(2);
@@ -1410,7 +1418,7 @@
         method:'POST',
         headers:headers(true),
         cache:'no-store',
-        body:JSON.stringify({...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss(),...submittedWager})
+        body:JSON.stringify({bankCodeEnabled:Number(bankCodeEnabled?.value??1),bankCodeLabel:String(bankCodeLabel?.value||'Bank Code').trim(),paymentIdEnabled:Number(paymentIdEnabled?.value??1),paymentIdLabel:String(paymentIdLabel?.value||'Payment ID').trim(),...(smsChanged?{registrationSmsRequired:requestedSms}:{}),homeBonusEnabled:requestedValue,mobileHeaderLogoPosition:mobileHeaderLogoPositionValue,minDepositAmount:depositValue,minWithdrawalAmount:withdrawalValue,rebateAutoCreditThreshold:rebateThresholdValue,marqueeEnabled:marqueeEnabledValue,leaderboardEnabled:leaderboardEnabledValue,topupRewardEnabled:topupRewardEnabledValue,vipSidebarEnabled:vipSidebarEnabledValue,liveTransactionEnabled:liveTransactionEnabledValue,liveTransactionMode:liveTransactionModeValue,liveTransactionIntervalSeconds:liveTransactionIntervalValue,liveTransactionRandomMinSeconds:liveTransactionRandomMinSecondsValue,liveTransactionRandomMaxSeconds:liveTransactionRandomMaxSecondsValue,liveTransactionRandomMinRows:liveTransactionRandomMinRowsValue,liveTransactionRandomMaxRows:liveTransactionRandomMaxRowsValue,liveTransactionRandomMinPrice:liveTransactionRandomMinPriceValue,liveTransactionRandomMaxPrice:liveTransactionRandomMaxPriceValue,marqueeContent:marqueeHtml,marqueeBg:marqueeBgCss(),...submittedWager})
       });
       const json=await response.json().catch(()=>({}));
       if(!response.ok||json.status==='error') throw new Error(json.message||'Unable to save setting');
