@@ -1315,6 +1315,7 @@
     if(bankCodeLabel) bankCodeLabel.value=data.bankCodeLabel||'Bank Code';
     if(paymentIdEnabled) paymentIdEnabled.value=String(data.paymentIdEnabled??1);
     if(paymentIdLabel) paymentIdLabel.value=data.paymentIdLabel||'Payment ID';
+    paintSwitch(bankCodeEnabled); paintSwitch(paymentIdEnabled);
     syncSelect(data.homeBonusEnabled);
     minDeposit.value=Number(data.minDepositAmount||10).toFixed(2);
     minWithdrawal.value=Number(data.minWithdrawalAmount||50).toFixed(2);

@@ -243,3 +243,9 @@ html body.frontend-display-page .fd-wager-grid input.form-control{height:36px;wi
 html body.frontend-display-page .fd-panel-body > .fd-wager-row{grid-column:1/-1}
 html body.frontend-display-page .fd-wager-row .fd-wager-grid{width:auto}
 body.frontend-display-page .fd-common-count{margin-left:4px;font-size:11px;font-weight:700;opacity:.75}
+/* Bank Code / Payment ID cells: name and help on top, control full width below. */
+html body.frontend-display-page .fd-panel-body > .display-setting-row.fd-bankfield-cell{grid-template-columns:minmax(0,1fr);align-items:start;align-content:start;row-gap:10px;min-height:0}
+html body.frontend-display-page .fd-bankfield-cell > .fd-control{width:100%;justify-self:stretch}
+html body.frontend-display-page .fd-bankfield-cell > .fd-control > :is(.rounded-select-wrap,select,input){width:100%;max-width:none}
+html body.frontend-display-page .fd-bankfield-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px}
+html body.frontend-display-page .fd-bankfield-head > .fd-bankfield-toggle{width:auto;justify-self:end}

@@ -7555,5 +7555,12 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Copy to new activity": "复制为新活动",
   "Common banks": "常用银行",
   "Deposit Section": "存款区块",
-  "Manual Deposit": "手动存款"
+  "Manual Deposit": "手动存款",
+  "Bank Code Field": "银行代码栏位",
+  "Payment ID Field": "Payment ID 栏位",
+  "Bank Code field title": "银行代码栏位标题",
+  "Payment ID field title": "Payment ID 栏位标题",
+  "Show or hide this field on registration and Bank Detail pages, and set its title (maximum 60 characters).": "在注册页和银行资料页显示或隐藏此栏位，并设置栏位标题（最多 60 个字符）。",
+  "Show Bank Code field": "显示银行代码栏位",
+  "Show Payment ID field": "显示 Payment ID 栏位",
 });
