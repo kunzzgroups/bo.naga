@@ -278,6 +278,7 @@
     // rows: the stub's row resolves onto the Promotion Bonus tab instead of a fifth tab
     // pointing at the same page twice.
     'promotion.html':{label:'Promotion Bonus',order:1,module:'promotion'},
+    'free-spin-management.html':{label:'Free Spin',order:2.5,module:'promotion'},
     'promotion-debug.html':{label:'Promotion Log',order:2,module:'promotion'},
     'rebate-management.html':{label:'Rebate Management',order:3,module:'promotion'},
     'manual-rebate-approval.html':{label:'Rebate Approval',order:4,module:'promotion'},
@@ -330,6 +331,7 @@
     'frontend-display.html':{label:'Frontend Display',order:4,module:'design'},
     'social.html':{label:'Social Link',order:5,module:'design'},
     'layout-section.html':{label:'Layout Section',order:6,module:'design'},
+    'frontend-notices.html':{label:'Frontend Warnings',order:6.5,module:'design'},
     'page-customize.html':{label:'Page Customize',order:7,module:'design'},
     'image-to-url.html':{label:'Image To URL',order:8,module:'design'},
     't1-missions.html':{label:'T1 Missions',order:10,module:'design'},
