@@ -125,6 +125,12 @@ html body.bo-wallet-tx.withdraw-approval-page .bo-tx-table-head::-webkit-scrollb
 #bankApprovalPopup.dap .dap-name{font-size:16px;font-weight:800;color:#18191C;overflow-wrap:anywhere}
 #bankApprovalPopup.dap .dap-name.is-pending{color:#A8A29E}
 #bankApprovalPopup.dap .dap-sub{font-size:12.5px;font-weight:700;color:#78716C;overflow-wrap:anywhere}
+#bankApprovalPopup.dap .dap-bankname:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:12px;font-weight:700;color:#78716C}
+#bankApprovalPopup.dap .dap-bankname i{color:#D97706}
+#bankApprovalPopup.dap .dap-bankname b{font-size:13.5px;font-weight:800;color:#18191C;overflow-wrap:anywhere}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-bankname{color:#A8A29E}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-bankname i{color:#F59E0B}
+html[data-bo-theme="dark"] #bankApprovalPopup.dap .dap-bankname b{color:#F5F5F4}
 #bankApprovalPopup.dap .dap-amount{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(217,119,6,.09);border:1px solid rgba(217,119,6,.32)}
 #bankApprovalPopup.dap .dap-amount span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#78716C}
 #bankApprovalPopup.dap .dap-amount b{font-size:30px;line-height:1.1;font-weight:900;color:#B45309;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}

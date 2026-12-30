@@ -126,6 +126,18 @@
     if(raw.startsWith('uploads/'))return base+'/'+raw;
     return base+'/uploads/deposit-proof/'+raw.replace(/^\/+/, '');
   }
+  const proofBlobCache=new Map();
+  function loadProofBlob(id){
+    const key=String(id);
+    if(proofBlobCache.has(key))return proofBlobCache.get(key);
+    const base=String(API_CONFIG.BASE_URL||'').replace(/\/$/,'');
+    const p=fetch(base+'/admin/member-deposit/proof/'+encodeURIComponent(id),{headers:{...BO_AUTH.authHeader()},cache:'no-store'})
+      .then(res=>{if(!res.ok)throw new Error('proof '+res.status);return res.blob();})
+      .then(b=>b&&b.size&&/^image\//.test(b.type||'image/')?URL.createObjectURL(b):'')
+      .catch(()=>{proofBlobCache.delete(key);return '';});
+    proofBlobCache.set(key,p);
+    return p;
+  }
   function openProofPreview(url){
     if(!url)return;
     const old=document.getElementById('depositProofPreviewPopup');if(old)old.remove();
@@ -169,11 +181,11 @@
       memberNamesPromise=api(BO_AUTH.memberListUrl(),{headers:{...BO_AUTH.authHeader()}}).then(res=>{
         const d=res?.data;const list=Array.isArray(d)?d:(d?.content||d?.items||d?.list||[]);
         const map=new Map();
-        list.forEach(m=>{const id=m?.id??m?.memberId??m?.userId;const n=String(m?.fullName||m?.name||m?.displayName||'').trim();if(id!=null&&n)map.set(String(id),n);});
+        list.forEach(m=>{const id=m?.id??m?.memberId??m?.userId;const n=String(m?.fullName||m?.name||m?.displayName||'').trim();const b=String(m?.bankAccountName||'').trim();if(id!=null&&(n||b))map.set(String(id),{name:n,bankAccountName:b});});
         return map;
       }).catch(()=>{memberNamesPromise=null;return new Map();});
     }
-    return memberNamesPromise.then(map=>map.get(String(memberId))||'');
+    return memberNamesPromise.then(map=>map.get(String(memberId))||{name:'',bankAccountName:''});
   }
   function initialsOf(text){
     const words=String(text||'').trim().split(/\s+/).filter(Boolean);
@@ -193,12 +205,13 @@
       if(!details.length)details.push(['Player Selected',options.playerSelectedText||'-']);
       if(row.referenceNo)details.push(['Reference',row.referenceNo]);
       const proofUrl=depositProofUrl(row);
+      const rowBankName=String(row.memberBankAccountName||row.bankAccountName||'').trim();
       const wrap=document.createElement('div');wrap.id='bankApprovalPopup';wrap.className='dap';
       wrap.innerHTML=`<div class="dap-backdrop"><div class="dap-dialog" role="dialog" aria-modal="true" aria-labelledby="dapTitle">`+
         `<div class="dap-head"><span class="dap-ico" aria-hidden="true"><i class="bi bi-wallet2"></i></span><div class="dap-titles"><h3 id="dapTitle">Final Deposit Confirmation</h3><small>Confirm the bank that actually received this money.</small></div><button type="button" class="dap-x" data-close aria-label="Close" data-bo-ui-skip><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>`+
         `<div class="dap-split">`+
           `<section class="dap-left" aria-label="Deposit request">`+
-            `<div class="dap-member"><span class="dap-avatar" data-dap-avatar aria-hidden="true">${esc(initialsOf(name||row.username))}</span><div class="dap-who"><span class="dap-pill"><i class="bi bi-person" aria-hidden="true"></i> Player</span><b class="dap-name${name?'':' is-pending'}" data-dap-name>${esc(name||'-')}</b><span class="dap-sub">${esc(row.username||'-')} · #${esc(row.memberId??'-')}</span></div></div>`+
+            `<div class="dap-member"><span class="dap-avatar" data-dap-avatar aria-hidden="true">${esc(initialsOf(name||row.username))}</span><div class="dap-who"><span class="dap-pill"><i class="bi bi-person" aria-hidden="true"></i> Player</span><b class="dap-name${name?'':' is-pending'}" data-dap-name>${esc(name||'-')}</b><span class="dap-sub">${esc(row.username||'-')} · #${esc(row.memberId??'-')}</span><span class="dap-bankname" data-dap-bankname${rowBankName?'':' hidden'}><i class="bi bi-person-vcard" aria-hidden="true"></i><span>Bank account name</span><b data-dap-bankname-value>${esc(rowBankName)}</b></span></div></div>`+
             `<div class="dap-amount"><span>Amount</span><b>${money(row.amount)}</b></div>`+
             `<h4 class="dap-cap">Player selected bank</h4>`+
             `<dl class="dap-dl">${details.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`+
@@ -212,11 +225,22 @@
           `</section>`+
         `</div></div></div>`;
       document.body.appendChild(wrap);
-      if(!name&&row.memberId!=null){
-        memberNameById(row.memberId).then(n=>{
-          if(!n||!wrap.isConnected)return;
-          const el=wrap.querySelector('[data-dap-name]');if(el){el.textContent=n;el.classList.remove('is-pending');}
-          const av=wrap.querySelector('[data-dap-avatar]');if(av)av.textContent=initialsOf(n);
+      if(row.memberId!=null&&(!name||!rowBankName)){
+        memberNameById(row.memberId).then(info=>{
+          if(!wrap.isConnected)return;
+          const n=info&&info.name;
+          if(!name&&n){const el=wrap.querySelector('[data-dap-name]');if(el){el.textContent=n;el.classList.remove('is-pending');}const av=wrap.querySelector('[data-dap-avatar]');if(av)av.textContent=initialsOf(n);}
+          const b=info&&info.bankAccountName;
+          if(!rowBankName&&b){const box=wrap.querySelector('[data-dap-bankname]');const v=wrap.querySelector('[data-dap-bankname-value]');if(box&&v){v.textContent=b;box.hidden=false;}}
+        });
+      }
+      // Proof files are private (the static host refuses /uploads/deposit-proof/): load them through the
+      // signed-in admin endpoint and show a blob URL instead of the bare file link.
+      if(proofUrl&&row.id!=null){
+        const btn=wrap.querySelector('[data-proof-preview]');
+        loadProofBlob(row.id).then(blobUrl=>{
+          if(!blobUrl||!btn||!wrap.isConnected)return;
+          btn.dataset.proofPreview=blobUrl;const img=btn.querySelector('img');if(img)img.src=blobUrl;
         });
       }
       const onKey=e=>{if(e.key==='Escape')finish(null);};

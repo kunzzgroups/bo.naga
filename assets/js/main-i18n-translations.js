@@ -7048,6 +7048,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Player Selected": "玩家选择",
   "Actual Receiving Bank": "实际收款银行",
   "Payment proof": "付款凭证",
+  "Bank account name": "银行户名",
   "No proof uploaded": "未上传凭证",
   "Proof": "凭证",
   "Approve Deposit": "批准存款",
