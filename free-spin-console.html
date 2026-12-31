@@ -500,6 +500,7 @@
       <button class="tab" role="tab" id="tab-prizes" aria-controls="p-prizes" aria-selected="true"><i class="bi bi-list-ol"></i>Prize settings</button>
       <button class="tab" role="tab" id="tab-stats" aria-controls="p-stats" aria-selected="false" tabindex="-1"><i class="bi bi-graph-up"></i>Statistics</button>
       <button class="tab" role="tab" id="tab-wheel" aria-controls="p-wheel" aria-selected="false" tabindex="-1"><i class="bi bi-sliders"></i>Wheel settings</button>
+      <button class="tab" role="tab" id="tab-custom" aria-controls="p-custom" aria-selected="false" tabindex="-1"><i class="bi bi-palette"></i>Customize & Rewards</button>
     </nav>
 
     <main class="content" id="content">
@@ -688,7 +689,7 @@
                     <select class="select" id="rToBase" data-w="turnoverBase"><option value="bonus">Bonus</option><option value="bonusDeposit">Bonus + deposit</option></select></div>
                 </div>
                 <p class="example" id="rToExample"></p>
-                <span class="help">Applies to Bonus prizes only. Cash prizes are withdrawn directly.</span>
+                <span class="help">Applies to Bonus prizes only. Cash rewards credit the main wallet, not the bank account. Withdrawal requires a separate request.</span>
               </div>
               <div class="rule">
                 <h3><i class="bi bi-person-plus"></i>Invite friends</h3>
@@ -703,6 +704,36 @@
                   <span class="help">0 = signing up is enough. "Each friend adds" puts that amount into the progress bar.</span><span class="err" id="rInviteDepErr"></span></div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-tab" id="p-custom" role="tabpanel" aria-labelledby="tab-custom" hidden>
+        <div class="settings-grid">
+          <div class="card wide"><div class="card__head"><div><h2>Design and languages</h2><p>Customize the original R8 slot machine without changing its animations. All text is displayed from the merchant's published configuration.</p></div></div>
+            <div class="card__body form-grid">
+              <div class="field"><label for="cTitleEn">Title (English)</label><input id="cTitleEn" class="input" data-a="titleEn" maxlength="80" placeholder="FREE SPIN"></div>
+              <div class="field"><label for="cTitleZh">标题 (中文)</label><input id="cTitleZh" class="input" data-a="titleZh" maxlength="80" placeholder="免费转盘"></div>
+              <div class="field"><label for="cSubEn">Subtitle (English)</label><input id="cSubEn" class="input" data-a="subtitleEn" maxlength="120"></div>
+              <div class="field"><label for="cSubZh">副标题 (中文)</label><input id="cSubZh" class="input" data-a="subtitleZh" maxlength="120"></div>
+              <div class="field"><label for="cAccent">Accent color</label><input id="cAccent" type="color" data-a="primaryColor" value="#00dfff"></div>
+              <div class="field"><label for="cBg">Page background</label><input id="cBg" type="color" data-a="backgroundColor" value="#020e2d"></div>
+              <div class="field full"><label for="cRulesEn">Rules (English, one rule per line)</label><textarea id="cRulesEn" class="input" data-a="rulesEn" rows="4" maxlength="2000"></textarea></div>
+              <div class="field full"><label for="cRulesZh">规则 (中文，每行一条)</label><textarea id="cRulesZh" class="input" data-a="rulesZh" rows="4" maxlength="2000"></textarea></div>
+            </div>
+          </div>
+          <div class="card"><div class="card__head"><div><h2>Daily free spins and eligibility</h2><p>Set limits; the server validates every spin.</p></div></div>
+            <div class="card__body form-grid">
+              <div class="field"><label>Minimum VIP level (VIP audience only)</label><input class="input input--num" type="number" min="1" max="100" step="1" data-w="minVipLevel"></div>
+              <div class="field"><label>Daily prize value cap per player</label><input class="input input--num" type="number" min="0" step="0.01" data-w="maxPayoutPerDay"><span class="help">0 = no cap. Currency is the merchant currency.</span></div>
+              <div class="field full"><label>Total historical cash/bonus prize value cap</label><input class="input input--num" type="number" min="0" step="0.01" data-w="campaignBudget"><span class="help">0 = unlimited. This is a lifetime cap for each merchant’s Free Spin history, including previous schedules. Once reached, new draws get Try Again. Existing prizes remain payable. Invitation rewards are separate.</span></div>
+            </div>
+          </div>
+          <div class="card"><div class="card__head"><div><h2>Deposit spin rewards</h2><p>Daily verified deposit total unlocks extra spins. Tiers are cumulative, not stacked; they reset with the daily spin counter.</p></div></div>
+            <div class="card__body"><div id="depositTiers"></div><button class="btn btn--sm" id="addTier" type="button"><i class="bi bi-plus"></i>Add tier</button><p class="help">Example: SGD 50 = 1 extra spin; SGD 200 = 3 total extra spins. Maximum 10 tiers / 100 extra spins.</p></div>
+          </div>
+          <div class="card wide"><div class="card__head"><div><h2>Reward delivery</h2><p>Physical prizes are logged as 'To deliver'. Open a prize under Statistics → Winners and record a delivery reference when fulfilled. Cash/bonus prizes are posted through the Naga wallet ledger.</p></div></div>
+            <div class="card__body"><p class="help">For invitation rewards, choose a campaign start date and an approved-deposit minimum for each invited friend. A friend can contribute only once; an existing friend cannot be claimed again.</p><p class="help">Wagering rules are added to the existing wallet withdrawal restrictions after the bonus is credited; credit is not an immediate bank cash-out.</p></div>
           </div>
         </div>
       </section>
@@ -725,7 +756,7 @@ const STORE = "wheelAdmin.v1";
 if(!(localStorage.getItem("bo_admin_token")||localStorage.getItem("admin_token")))location.replace("login.html");
 const KINDS = { cash: "Cash", bonus: "Bonus", reward: "Reward", miss: "Try again" };
 const KIND_HINT = {
-  cash: "Withdrawable directly.",
+  cash: "Paid to main wallet when claimed.",
   bonus: "Goes to the player's wallet, turnover applies.",
   reward: "Physical gift. Amount = item value, used for cost.",
   miss: "No prize.",
@@ -735,8 +766,9 @@ const DEFAULT = {
   wheel: { name: "TitanX Free Spin", enabled: false, sidebar: true, sidebarLabel: "Free Spin", spinsPerDay: 3, resetTime: "00:00", start: "", end: "", audience: "all",
     // claim rules (0 = no requirement)
     minDeposit: 0, depositWindow: "today", claimTarget: 50, creditTo: "bonus",
-    turnoverType: "turnover", turnoverX: 1, turnoverBase: "bonus",
-    inviteCount: 0, invitePerFriend: 0, inviteMinDeposit: 0 },
+    turnoverType: "none", turnoverX: 1, turnoverBase: "bonus",
+    inviteCount: 0, invitePerFriend: 0, inviteMinDeposit: 0, minVipLevel: 1, maxPayoutPerDay: 0, campaignBudget: 0, depositSpins: [] },
+  appearance: { titleEn: "FREE SPIN", titleZh: "免费转盘", subtitleEn: "", subtitleZh: "", primaryColor: "#00dfff", backgroundColor: "#020e2d", rulesEn: "Spin outcomes are determined by the server.\nEligible winnings go to your Naga wallet.", rulesZh: "抽奖结果由服务器决定。\n符合条件的奖励转入 Naga 钱包。" },
   prizes: [
     { key: "coin1",   name: "Energy Coins",   kind: "cash",    amount: 1,  prob: 25.6, stock: 5000, unlimited: false, enabled: true, img: "assets/free-spin/prize-coin-s.webp" },
     { key: "miss",    name: "Try Again",      kind: "miss",    amount: 0,  prob: 6.4,  stock: 0,    unlimited: true,  enabled: true, img: "assets/free-spin/prize-miss.webp" },
@@ -790,7 +822,7 @@ async function server(method, route, payload){
   const resp=await fetch(API_BASE()+route,{method,cache:'no-store',headers:{...apiHeaders(),...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});
   const body=await resp.json().catch(()=>({}));if(!resp.ok||body.status!=='success')throw Error(body.message||'API request failed');return body.data||{};
 }
-let adminReady=false;let activeCurrency='MYR';
+let campaignExists=false;let adminReady=false;let activeCurrency='MYR';let configVersion=0;
 let saved = load();
 saved.prizes.forEach((p) => { p.id = p.id || newId(); });
 saved.prizes.forEach((p) => {
@@ -832,7 +864,7 @@ const active = () => state.prizes.filter((p) => p.enabled);
 const totalProb = () => round1(active().reduce((a, p) => a + (+p.prob || 0), 0));
 function canSave() {
   const okPrizes = state.prizes.every((p) => !Object.keys(prizeErrors(p)).length);
-  return okPrizes && multOK() && Math.abs(totalProb() - 100) < 0.05 && active().length >= MIN_PRIZES && !Object.keys(wheelErrors(state.wheel)).length;
+  return okPrizes && multOK() && active().some(p=>p.kind==='miss'&&p.unlimited) && Math.abs(totalProb() - 100) < 0.05 && active().length >= MIN_PRIZES && !Object.keys(wheelErrors(state.wheel)).length;
 }
 const isDirty = () => JSON.stringify(state) !== JSON.stringify(saved);
 
@@ -856,7 +888,7 @@ function rowHTML(p, i, n) {
     <td data-col="Probability"><div class="field"><div class="with-unit"><label class="sr-only" for="pr-${p.id}">Probability in percent</label>
       <input class="input input--num" id="pr-${p.id}" data-f="prob" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${p.prob}"><span>%</span></div>
       <span class="err" data-err="prob"></span></div></td>
-    <td data-col="Stock left"><div class="stock-cell field"><label class="sr-only" for="s-${p.id}">Stock left</label>
+    <td data-col="Total stock cap"><div class="stock-cell field"><label class="sr-only" for="s-${p.id}">Total stock cap</label>
       <input class="input input--num" id="s-${p.id}" data-f="stock" type="number" min="0" step="1" inputmode="numeric" value="${p.unlimited ? "" : p.stock}" placeholder="Unlimited" title="Leave empty for unlimited" ${miss ? "disabled" : ""}>
       <span class="err" data-err="stock"></span><span data-badge></span></div></td>
     <td class="c-mult">${p.kind === "cash" || p.kind === "bonus"
@@ -1038,7 +1070,7 @@ function refresh() {
 
   $$("[data-sub]").forEach((r) => { const p = byId(r.dataset.sub); if (p) updateSub(p); });
   renderPreview(); renderJSON();
-  $("#saveBtn").disabled = !adminReady || !canSave() || !isDirty();
+  $("#saveBtn").disabled = !adminReady || !canSave() || (campaignExists && !isDirty());
   $("#discardBtn").disabled = !isDirty();
   document.body.classList.toggle("is-dirty", isDirty());
   syncDD();
@@ -1073,6 +1105,7 @@ function exportConfig() {
   return {
     version: 1, updatedAt: new Date().toISOString(),
     wheel: { ...state.wheel },
+    appearance: { ...state.appearance },
     prizes: state.prizes.map((p) => ({
       key: p.key, name: p.name, label: labelOf(p), type: p.kind, kind: p.kind === "miss" ? "miss" : p.jackpot ? "jackpot" : "win", jackpot: !!p.jackpot,
       withdrawable: p.kind === "cash", wallet: p.kind === "bonus" ? state.wheel.creditTo : null, value: p.kind === "miss" ? 0 : +p.amount,
@@ -1150,23 +1183,62 @@ function showWheelErrors() {
     $("#" + err).textContent = e[k] || ""; $("#" + inp).setAttribute("aria-invalid", e[k] ? "true" : "false");
   });
 }
-["input", "change"].forEach((ev) => $("#p-wheel").addEventListener(ev, (e) => {
+["input", "change"].forEach((ev) => document.addEventListener(ev, (e) => {
   const el = e.target, k = el.dataset.w; if (!k) return;
   state.wheel[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? NaN : Number(el.value)) : el.value;
   showWheelErrors(); refresh();
 }));
 
+/* ---------- configurable design and daily deposit tiers ---------- */
+function fillAppearance(){
+  $$('[data-a]').forEach(el=>{el.value=state.appearance?.[el.dataset.a]||DEFAULT.appearance[el.dataset.a]||'';});
+}
+['input','change'].forEach(eventName=>$('#p-custom').addEventListener(eventName,e=>{
+  const el=e.target;if(!el.dataset.a)return;
+  state.appearance=state.appearance||clone(DEFAULT.appearance);state.appearance[el.dataset.a]=el.value;
+  refresh();
+}));
+function renderTiers(){
+  $('#depositTiers').innerHTML=(state.wheel.depositSpins||[]).map((v,i)=>`<div class="form-grid" data-tier="${i}" style="margin-bottom:.65rem;grid-template-columns:1fr 1fr auto;align-items:end"><label class="field">Approved deposit ≥<input class="input input--num" type="number" min="1" step="0.01" data-tier-field="amount" value="${esc(v.amount)}"></label><label class="field">Extra daily spins<input class="input input--num" type="number" min="1" max="100" step="1" data-tier-field="spins" value="${esc(v.spins)}"></label><button class="btn btn--sm" type="button" data-remove-tier="${i}">Remove</button></div>`).join('');
+}
+$('#addTier').addEventListener('click',()=>{
+  const tiers=state.wheel.depositSpins||(state.wheel.depositSpins=[]);
+  if(tiers.length>=10)return toast('Maximum 10 deposit tiers','warning');
+  const last=tiers.at(-1);tiers.push({amount:last?Number(last.amount)+50:50,spins:last?Number(last.spins)+1:1});renderTiers();refresh();
+});
+$('#depositTiers').addEventListener('input',e=>{
+  const field=e.target.dataset.tierField, row=e.target.closest('[data-tier]');if(!field||!row)return;
+  state.wheel.depositSpins[Number(row.dataset.tier)][field]=Number(e.target.value);refresh();
+});
+$('#depositTiers').addEventListener('click',e=>{
+  const b=e.target.closest('[data-remove-tier]');if(!b)return;
+  state.wheel.depositSpins.splice(Number(b.dataset.removeTier),1);renderTiers();refresh();
+});
 /* ---------- save / discard ---------- */
 $("#saveBtn").addEventListener("click", async () => {
   if (!adminReady || !canSave()) return;
   const btn=$("#saveBtn"); btn.disabled=true;
   try {
-    await server('PUT','/admin',{adminState:state,config:exportConfig()});
-    saved = clone(state); refresh(); toast("Published to Naga API (merchant scope)");
+    const result=await server('PUT','/admin',{expectedVersion:configVersion,adminState:state,config:exportConfig()});
+    configVersion=Number(result.version);campaignExists=true;
+    // Refresh the backend's authoritative remaining stock snapshot after every save.
+    // Without this, a later unrelated edit can inadvertently replenish prizes.
+    if(result.stockSnapshots && typeof result.stockSnapshots === 'object'){
+      state.prizes.forEach(p=>{
+        const snapshot=result.stockSnapshots[p.key];
+        if(!snapshot)return;
+        p.unlimited=!!snapshot.unlimited;
+        p.stock=Number(snapshot.stock||0);
+        p.stockRemainingSnapshot=snapshot.stockRemainingSnapshot;
+        p.stockIssuedSnapshot=Number(snapshot.stockIssuedSnapshot||0);
+      });
+      renderTable();
+    }
+    saved=clone(state);refresh();toast("Published to Naga API (merchant scope)");
   }catch(e){toast(e.message||'Save failed','warning');}
   finally{refresh();}
 });
-$("#discardBtn").addEventListener("click", () => { state = clone(saved); renderMult(); renderTable(); fillWheelForm(); toast("Changes discarded"); });
+$("#discardBtn").addEventListener("click", () => { state = clone(saved); renderMult(); renderTable(); fillWheelForm(); fillAppearance(); renderTiers(); toast("Changes discarded"); });
 addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("#saveBtn").click(); } });
 
@@ -1190,7 +1262,7 @@ let range="today",statsRequest=0;
 const STATUS_CLS={"Credited":"badge--ok","Pending claim":"badge--warn","To deliver":"badge--warn","Delivered":"badge--ok","No win":""};
 function fmtWhen(d){const time=new Date(d);return isNaN(+time)?'—':time.toLocaleString('en-GB');}
 const winAmt=w=>`${fmtRM(w.win||0)}${Number(w.mult||1)!==1?`<span class="win-x">x${esc(w.mult)}</span>`:''}`;
-function normalizeWinner(item){return {when:item.time,user:item.username||'-',id:item.memberId,p:{kind:item.prizeType||'cash',name:item.prizeName||'',key:item.prizeKey||'',jackpot:false},mult:Number(item.multiplier||1),win:Number(item.amount||0),status:item.status||'Pending claim'};}
+function normalizeWinner(item){return {when:item.time,user:item.username||'-',id:item.memberId,p:{kind:item.prizeType||'cash',name:item.prizeName||'',key:item.prizeKey||'',jackpot:false},mult:Number(item.multiplier||1),win:Number(item.amount||0),status:item.status||'Pending claim',rawId:item.id};}
 function statRows(){return [];} // Legacy local example statistics deliberately disabled.
 async function renderStats(){
   const seq=++statsRequest;
@@ -1204,13 +1276,13 @@ async function renderStats(){
     $('#sPaid').textContent=fmtRM(paid,2);$('#sPaidNote').textContent='Reward value, including pending claims';
     const wins=(d.items||[]).filter(x=>(prizes.find(p=>p.key===x.prize_key)?.kind||'miss')!=='miss').reduce((a,r)=>a+Number(r.spins||0),0);
     $('#sWin').textContent=hits?(wins*100/hits).toFixed(1)+'%':'0%';
-    $('#statBody').innerHTML=prizes.map(p=>{const x=byKey.get(p.key)||{},n=Number(x.spins||0),remaining=p.unlimited?'Unlimited':Math.max(0,Number(x.remaining_stock??p.stock??0));return `<tr><td><div class="pz">${p.img?`<img src="${esc(p.img)}" alt="">`:''}<div><b>${esc(p.name)}</b><br><small>${esc(labelOf(p))}</small></div></div></td><td class="r">${fmtInt(n)}</td><td class="r hide-sm">${fmtInt(x.players||0)}</td><td class="r">${fmtRM(x.amount||0,2)}</td><td class="r hide-sm">${esc(remaining)}</td><td class="r">${p.kind==='miss'?'':`<a class="btn-link" target="_blank" rel="noopener" href="#winners=${encodeURIComponent(p.key)}&range=${range}">Winners ↗</a>`}</td></tr>`;}).join('');
+    $('#statBody').innerHTML=prizes.map(p=>{const x=byKey.get(p.key)||{},n=Number(x.spins||0),remaining=p.unlimited?'Unlimited':Math.max(0,Number(x.remaining_stock??((p.stock||0)-(p.issued||0))));return `<tr><td><div class="pz">${p.img?`<img src="${esc(p.img)}" alt="">`:''}<div><b>${esc(p.name)}</b><br><small>${esc(labelOf(p))}</small></div></div></td><td class="r">${fmtInt(n)}</td><td class="r hide-sm">${fmtInt(x.players||0)}</td><td class="r">${fmtRM(x.amount||0,2)}</td><td class="r hide-sm">${esc(remaining)}</td><td class="r">${p.kind==='miss'?'':`<a class="btn-link" target="_blank" rel="noopener" href="#winners=${encodeURIComponent(p.key)}&range=${range}">Winners ↗</a>`}</td></tr>`;}).join('');
     $('#statFoot').innerHTML=`<tr><td>Total</td><td class="r">${fmtInt(hits)}</td><td></td><td class="r">${fmtRM(paid,2)}</td><td></td><td></td></tr>`;
     renderLatest();
   }catch(e){$('#sSpins').textContent='Unavailable';$('#statBody').innerHTML=`<tr><td colspan="6">${esc(e.message)}</td></tr>`;}
 }
 $$("#p-stats .seg button").forEach(b=>b.addEventListener('click',()=>{range=b.dataset.range;$$("#p-stats .seg button").forEach(x=>x.setAttribute('aria-pressed',x===b));renderStats();}));
-async function renderLatest(){try{const d=await server('GET','/winners/latest?limit=10');const list=(d.items||[]).map(normalizeWinner);$('#winBody').innerHTML=list.map(w=>`<tr><td class="hide-sm">${esc(fmtWhen(w.when))}</td><td class="win-who"><b>${esc(w.user)}</b><br><small>${esc(w.id)}</small></td><td class="win-pz">${esc(w.p.name)}</td><td class="r">${winAmt(w)}</td><td><span class="badge ${STATUS_CLS[w.status]||''}">${esc(w.status)}</span></td></tr>`).join('')||'<tr><td colspan="5">No real winner records yet.</td></tr>';}
+async function renderLatest(){try{const d=await server('GET','/winners/latest?limit=10');const list=(d.items||[]).map(normalizeWinner);$('#winBody').innerHTML=list.map(w=>`<tr><td class="hide-sm">${esc(fmtWhen(w.when))}</td><td class="win-who"><b>${esc(w.user)}</b><br><small>${esc(w.id)}</small></td><td class="win-pz">${esc(w.p.name)}</td><td class="r">${winAmt(w)}</td><td><span class="badge ${STATUS_CLS[w.status]||''}">${esc(w.status)}</span>${w.status==='To deliver'?` <button type="button" class="btn btn--sm" data-deliver="${w.rawId}">Mark delivered</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5">No real winner records yet.</td></tr>';}
 catch(e){$('#winBody').innerHTML='<tr><td colspan="5">'+esc(e.message)+'</td></tr>';}}
 const WP_PAGE=50;
 let wp=null;
@@ -1227,7 +1299,7 @@ async function wpLoad(){if(!wp)return;
  catch(e){$('#wpBody').innerHTML='<tr><td colspan="4">'+esc(e.message)+'</td></tr>';}}
 function wpRender(){if(!wp)return;const list=wp.all||[];
  $('#wpSub').textContent=`${fmtInt(wp.total)} verified records in the selected period`;
- $('#wpBody').innerHTML=list.map(w=>`<tr><td class="hide-sm">${esc(fmtWhen(w.when))}</td><td class="win-who"><b>${esc(w.user)}</b><br><small>${esc(w.id)}</small></td><td class="r">${winAmt(w)}</td><td><span class="badge ${STATUS_CLS[w.status]||''}">${esc(w.status)}</span></td></tr>`).join('')||'<tr><td colspan="4">No records match.</td></tr>';
+ $('#wpBody').innerHTML=list.map(w=>`<tr><td class="hide-sm">${esc(fmtWhen(w.when))}</td><td class="win-who"><b>${esc(w.user)}</b><br><small>${esc(w.id)}</small></td><td class="r">${winAmt(w)}</td><td><span class="badge ${STATUS_CLS[w.status]||''}">${esc(w.status)}</span>${w.status==='To deliver'?` <button type="button" class="btn btn--sm" data-deliver="${w.rawId}">Mark delivered</button>`:''}</td></tr>`).join('')||'<tr><td colspan="4">No records match.</td></tr>';
  const from=wp.page*WP_PAGE;$('#wpCount').textContent=`${wp.total?from+1:0}–${from+list.length} of ${wp.total}`;
  $('#wpPrev').disabled=wp.page<=0;$('#wpNext').disabled=(wp.page+1)*WP_PAGE>=wp.total;syncDD();}
 $$('[data-wrange]').forEach(b=>b.addEventListener('click',()=>{if(!wp)return;wp.range=b.dataset.wrange;wp.page=0;wpLoad();}));
@@ -1236,6 +1308,21 @@ let searchDelay;$('#wpSearch').addEventListener('input',e=>{if(!wp)return;wp.q=e
 $('#wpPrev').addEventListener('click',()=>{if(wp&&wp.page>0){wp.page--;wpLoad();}});
 $('#wpNext').addEventListener('click',()=>{if(wp&&(wp.page+1)*WP_PAGE<wp.total){wp.page++;wpLoad();}});
 
+/* ---------- audited physical reward delivery ---------- */
+$('#p-winners').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-deliver]');if(!b)return;
+ const note=prompt('Delivery reference / recipient acknowledgement (required):');if(!note||!note.trim())return;
+ b.disabled=true;
+ try{await server('POST','/winners/'+encodeURIComponent(b.dataset.deliver)+'/deliver',{note:note.trim()});toast('Physical prize marked delivered');await wpLoad();await renderLatest();}
+ catch(err){toast(err.message||'Delivery failed','warning');}finally{b.disabled=false;}
+});
+$('#p-stats').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-deliver]');if(!b)return;
+ const note=prompt('Delivery reference / recipient acknowledgement (required):');if(!note||!note.trim())return;
+ b.disabled=true;
+ try{await server('POST','/winners/'+encodeURIComponent(b.dataset.deliver)+'/deliver',{note:note.trim()});toast('Physical prize marked delivered');await renderLatest();}
+ catch(err){toast(err.message||'Delivery failed','warning');}finally{b.disabled=false;}
+});
 /* ---------- theme ---------- */
 function setTheme(t) {
   document.documentElement.dataset.theme = t; localStorage.setItem(STORE + ".theme", t);
@@ -1258,21 +1345,22 @@ fillWheelForm(); renderMult(); renderTable();
 (async function loadFromServer(){
   try{
     const data=await server('GET','/admin');
+    campaignExists=Boolean(data.exists);
     if(data.exists && data.adminState && Array.isArray(data.adminState.prizes)){
       saved=clone(data.adminState);
-      saved.wheel={...DEFAULT.wheel,...saved.wheel};saved.multiplier=saved.multiplier||{enabled:false};
+      saved.wheel={...DEFAULT.wheel,...saved.wheel};saved.appearance={...DEFAULT.appearance,...saved.appearance};saved.multiplier=saved.multiplier||{enabled:false};configVersion=Number(data.version||0);
       saved.prizes.forEach(p=>{p.id=p.id||newId();p.mults=Array.isArray(p.mults)&&p.mults.length?p.mults:tmplMults();});
       state=clone(saved);
     }
     try{const publicData=await server('GET','/public');activeCurrency=String(publicData.brand?.currency||'MYR');}catch(_){/* No campaign published yet. */}
-    adminReady=true;fillWheelForm();renderMult();renderTable();
+    adminReady=true;fillWheelForm();fillAppearance();renderTiers();renderMult();renderTable();
     document.querySelectorAll('.with-unit.pre>span').forEach(el=>{el.textContent=activeCurrency;});
     if(location.hash==='#stats')renderStats();
     const wm=location.hash.match(/^#winners=([^&]+)(?:&range=(\w+))?/);
     if(wm)openWinnersPage(decodeURIComponent(wm[1]),wm[2]);
   }catch(e){toast('Unable to load BO Free Spin: '+e.message,'warning');}
 })();
-const start = { "#stats": "tab-stats", "#wheel": "tab-wheel" }[location.hash];
+const start = { "#stats": "tab-stats", "#wheel": "tab-wheel", "#custom": "tab-custom" }[location.hash];
 const wm = location.hash.match(/^#winners=([^&]+)(?:&range=(\w+))?/);
 if (wm && adminReady) openWinnersPage(decodeURIComponent(wm[1]), wm[2]);
 else if (start) selectTab($("#" + start));
