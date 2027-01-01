@@ -528,6 +528,29 @@
   #depositTiers:not(:empty), #spinGrantTierRows:not(:empty), #spinGrantStepRows:not(:empty), #spinGrantVipRows:not(:empty) { margin-bottom: 12px; }
   #depositTiers label.field { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
   #depositTiers label.field .input { letter-spacing: normal; text-transform: none; color: var(--text); }
+  /* KPI cards: icon tile + label / value / bar / note, vertically centred, same height as the wheel card */
+  .kpis--e { grid-template-columns: repeat(3, minmax(0, 1fr)) 128px !important; gap: 12px; }
+  .kpi--stat { display: flex; align-items: center; gap: 14px; padding: 14px 18px !important; min-height: 112px; }
+  .kpi__icon { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 19px;
+    color: #B45309; background: rgba(217,119,6,.12); border: .8px solid rgba(217,119,6,.22); }
+  .kpi--ok .kpi__icon { color: #2e7d4a; background: rgba(46,125,74,.10); border-color: rgba(46,125,74,.22); }
+  .kpi--bad .kpi__icon { color: #B42318; background: rgba(180,35,24,.08); border-color: rgba(180,35,24,.2); }
+  .kpi--count .kpi__icon { color: #3F3F46; background: rgba(24,25,28,.05); border-color: rgba(24,25,28,.1); }
+  .kpi__main { min-width: 0; flex: 1; display: grid; gap: 3px; }
+  .kpi--stat .kpi__label { gap: 0; }
+  .kpi--stat .kpi__value { font-size: 26px; line-height: 1.1; margin-top: 1px; }
+  .kpi--stat .kpi__note { font-size: 12px; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi__bar { height: 5px; border-radius: 999px; background: rgba(24,25,28,.07); overflow: hidden; margin: 3px 0 1px; max-width: 220px; }
+  .kpi__bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #FBBF24, #EA8608); transition: width .25s var(--ease); }
+  .kpi--ok .kpi__bar i { background: linear-gradient(90deg, #4ade80, #2e7d4a); }
+  .kpi--bad .kpi__bar i { background: linear-gradient(90deg, #f87171, #B42318); }
+  .kpi--wheel .wheel-svg { width: 100px; max-width: 100px; }
+  [data-theme="dark"] .kpi__icon { color: #f0b552; background: rgba(240,143,58,.14); border-color: rgba(240,143,58,.28); }
+  [data-theme="dark"] .kpi--ok .kpi__icon { color: #6cc98c; background: rgba(108,201,140,.12); border-color: rgba(108,201,140,.26); }
+  [data-theme="dark"] .kpi--bad .kpi__icon { color: #f07a70; background: rgba(240,122,112,.12); border-color: rgba(240,122,112,.26); }
+  [data-theme="dark"] .kpi--count .kpi__icon { color: #e7d8c6; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+  [data-theme="dark"] .kpi__bar { background: rgba(255,255,255,.09); }
+  @media (max-width: 960px) { .kpis--e { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
   /* Inner tabs as pill segments, same look as Rebate Management (Rules / Batches / Audit / Reconciliation) */
   .tabs { gap: 6px; padding: 12px 12px; border-bottom: .8px solid var(--line); align-items: center; }
   .tab { height: 36px; padding: 0 14px; gap: 7px; border: 1px solid transparent; border-radius: 999px; background: none;
@@ -598,9 +621,9 @@
       <section class="panel-tab" id="p-prizes" role="tabpanel" aria-labelledby="tab-prizes">
         <!-- Layout E (owner's pick, _free-spin-options.html): three figures and a small wheel on top, then one row per prize -->
         <div class="kpis kpis--e">
-          <div class="card kpi" id="kpiProb"><div class="kpi__label"><i class="bi bi-percent"></i>Total probability</div><div class="kpi__value num" id="kProb">100%</div><div class="kpi__note" id="kProbNote">Must add up to 100%</div></div>
-          <div class="card kpi"><div class="kpi__label"><i class="bi bi-pie-chart"></i>Prizes on wheel</div><div class="kpi__value num"><span id="kCount">8</span><small class="kpi__of"> / 12</small></div><div class="kpi__note" id="kCountNote">2 to 12 slices</div></div>
-          <div class="card kpi" id="kpiStock"><div class="kpi__label"><i class="bi bi-box-seam"></i>Low stock</div><div class="kpi__value num" id="kStock">0</div><div class="kpi__note" id="kStockNote">All prizes in stock</div></div>
+          <div class="card kpi kpi--stat" id="kpiProb"><span class="kpi__icon"><i class="bi bi-percent"></i></span><div class="kpi__main"><div class="kpi__label">Total probability</div><div class="kpi__value num" id="kProb">100%</div><div class="kpi__bar"><i id="kProbBar"></i></div><div class="kpi__note" id="kProbNote">Must add up to 100%</div></div></div>
+          <div class="card kpi kpi--stat kpi--count"><span class="kpi__icon"><i class="bi bi-pie-chart"></i></span><div class="kpi__main"><div class="kpi__label">Prizes on wheel</div><div class="kpi__value num"><span id="kCount">8</span><small class="kpi__of"> / 12</small></div><div class="kpi__bar"><i id="kCountBar"></i></div><div class="kpi__note" id="kCountNote">2 to 12 slices</div></div></div>
+          <div class="card kpi kpi--stat" id="kpiStock"><span class="kpi__icon"><i class="bi bi-box-seam"></i></span><div class="kpi__main"><div class="kpi__label">Low stock</div><div class="kpi__value num" id="kStock">0</div><div class="kpi__note kpi__note--wrap" id="kStockNote">All prizes in stock</div></div></div>
           <div class="card kpi kpi--wheel" aria-label="Wheel preview">
             <svg class="wheel-svg" id="wheelSvg" viewBox="-110 -118 220 228" role="img" aria-label="Wheel preview"></svg>
             <div hidden><p id="previewName">Free Spin</p><ul class="legend" id="legend"></ul><div class="ladder-prev" id="ladderPrev"></div></div>
@@ -1212,6 +1235,7 @@ function refresh() {
   $("#kpiProb").classList.toggle("kpi--ok", ok); $("#kpiProb").classList.toggle("kpi--bad", !ok);
   $("#kProbNote").textContent = ok ? "Ready to save" : (total < 100 ? `${round1(100 - total)}% still to assign` : `${round1(total - 100)}% over`);
   $("#kCount").textContent = list.length;
+  { const pb = $("#kProbBar"), cb = $("#kCountBar"); if (pb) pb.style.width = Math.min(100, Math.max(0, total)) + "%"; if (cb) cb.style.width = Math.min(100, list.length / 12 * 100) + "%"; }
   $("#kCountNote").textContent = state.prizes.length - list.length ? `${state.prizes.length - list.length} switched off` : "2 to 12 slices";
   renderMultStatus();
 
