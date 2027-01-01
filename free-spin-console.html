@@ -494,7 +494,9 @@
   [data-theme="dark"] .c-del .btn, [data-theme="dark"] .c-del-inline { background: rgba(240,122,112,.12) !important; color: #f07a70; border-color: rgba(240,122,112,.3) !important; }
   /* The BO page above already shows the Free Spin title; keep the heading only for the stand-alone Winners view */
   body:not(.mode-winners) .title-wrap { display: none; }
-  .topbar { justify-content: flex-end; }
+  .topbar { justify-content: space-between; gap: 12px; }
+  /* Tabs share the row with Discard / Save */
+  .topbar .tabs { border-bottom: 0; padding: 0; margin: 0; flex: 1 1 auto; min-width: 0; }
   /* Inner tabs as pill segments, same look as Rebate Management (Rules / Batches / Audit / Reconciliation) */
   .tabs { gap: 6px; padding: 12px 12px; border-bottom: .8px solid var(--line); align-items: center; }
   .tab { height: 36px; padding: 0 14px; gap: 7px; border: 1px solid transparent; border-radius: 999px; background: none;
@@ -546,6 +548,12 @@
           <h1 id="pageTitle">Free Spin</h1>
         </div>
       </div>
+      <nav class="tabs" role="tablist" aria-label="Free Spin sections">
+        <button class="tab" role="tab" id="tab-prizes" aria-controls="p-prizes" aria-selected="true"><i class="bi bi-list-ol"></i>Prize settings</button>
+        <button class="tab" role="tab" id="tab-stats" aria-controls="p-stats" aria-selected="false" tabindex="-1"><i class="bi bi-graph-up"></i>Statistics</button>
+        <button class="tab" role="tab" id="tab-wheel" aria-controls="p-wheel" aria-selected="false" tabindex="-1"><i class="bi bi-sliders"></i>Wheel settings</button>
+        <button class="tab" role="tab" id="tab-custom" aria-controls="p-custom" aria-selected="false" tabindex="-1"><i class="bi bi-palette"></i>Customize & Rewards</button>
+      </nav>
       <div class="topbar__actions">
         <span class="dirty" role="status"><i class="bi bi-circle-fill" style="font-size:.45rem"></i>Unsaved changes</span>
         <button class="btn" id="discardBtn" type="button"><i class="bi bi-arrow-counterclockwise"></i><span class="label-long">Discard</span></button>
@@ -553,12 +561,6 @@
       </div>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Free Spin sections">
-      <button class="tab" role="tab" id="tab-prizes" aria-controls="p-prizes" aria-selected="true"><i class="bi bi-list-ol"></i>Prize settings</button>
-      <button class="tab" role="tab" id="tab-stats" aria-controls="p-stats" aria-selected="false" tabindex="-1"><i class="bi bi-graph-up"></i>Statistics</button>
-      <button class="tab" role="tab" id="tab-wheel" aria-controls="p-wheel" aria-selected="false" tabindex="-1"><i class="bi bi-sliders"></i>Wheel settings</button>
-      <button class="tab" role="tab" id="tab-custom" aria-controls="p-custom" aria-selected="false" tabindex="-1"><i class="bi bi-palette"></i>Customize & Rewards</button>
-    </nav>
 
     <main class="content" id="content">
       <!-- ================= PRIZE SETTINGS ================= -->
