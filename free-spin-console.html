@@ -288,7 +288,7 @@
   /* ---------- Toast, overlay, dialog ---------- */
   .toast { position: fixed; left: 50%; bottom: 1.5rem; translate: -50% 0; z-index: var(--z-toast); background: var(--text); color: var(--bg); padding: .7rem 1.1rem; border-radius: 11px; font-weight: 600; font-size: .9rem; display: flex; align-items: center; gap: .5rem; box-shadow: 0 10px 30px rgba(0,0,0,.2); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
   .toast.show { opacity: 1; transform: none; }
-  dialog { border: 0; border-radius: var(--radius); padding: 0; background: var(--surface); color: var(--text); width: min(420px, calc(100% - 2rem)); box-shadow: 0 20px 60px rgba(60,30,5,.3); }
+  dialog { margin: auto; border: 0; border-radius: var(--radius); padding: 0; background: var(--surface); color: var(--text); width: min(420px, calc(100% - 2rem)); box-shadow: 0 20px 60px rgba(60,30,5,.3); }
   dialog::backdrop { background: rgba(40,20,5,.4); }
   dialog[open] { animation: dlg .2s var(--ease); }
   @keyframes dlg { from { opacity: 0; transform: scale(.96); } }
@@ -1178,7 +1178,18 @@ function askDelete(id) {
   if (state.prizes.length <= MIN_PRIZES) { toast(`The wheel needs at least ${MIN_PRIZES} prizes.`, "warning"); return; }
   const p = byId(id); delId = id;
   $("#dlgText").textContent = `"${p.name}" (${labelOf(p)}, ${p.prob || 0}%) will be removed from the wheel. You can still discard before saving.`;
-  dlg.showModal(); $("#dlgCancel").focus();
+  dlg.showModal(); placeDialog(dlg); $("#dlgCancel").focus();
+}
+/* The page reset (* { margin: 0 }) drops the dialog's built-in centring, and inside the BO page this
+   frame is taller than the screen: put the dialog in the middle of the part of the frame you can see. */
+function placeDialog(d) {
+  let top = 0, bottom = innerHeight;
+  try {
+    if (window.frameElement) { const r = window.frameElement.getBoundingClientRect(), vh = window.parent.innerHeight;
+      top = Math.max(0, -r.top); bottom = Math.min(innerHeight, vh - r.top); }
+  } catch (e) {}
+  const y = Math.max(16, Math.round((top + bottom) / 2 - d.offsetHeight / 2));
+  d.style.margin = y + "px auto auto";
 }
 $("#dlgCancel").addEventListener("click", () => dlg.close());
 $("#dlgOk").addEventListener("click", () => {
