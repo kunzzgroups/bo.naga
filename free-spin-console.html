@@ -521,6 +521,13 @@
     .cz-lang__corner, .cz-lang__head { display: none; }
     .cz-colors { grid-column: auto; }
   }
+  /* Deposit -> Spin sub-sections (legacy tiers, milestones, steps, VIP stages): a tidy block under the rule fields */
+  #spinGrantLegacyGroup, #spinGrantTierGroup, #spinGrantSequenceGroup, #spinGrantVipGroup { margin-top: 18px; padding: 16px; border: .8px solid var(--line); border-radius: 10px; background: var(--surface); }
+  #spinGrantSettings .card__body > div > h3 { font-size: 13.5px; font-weight: 800; line-height: 1.3; display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+  #spinGrantSettings .card__body > div > p.help { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; margin: 0 0 12px; }
+  #depositTiers:not(:empty), #spinGrantTierRows:not(:empty), #spinGrantStepRows:not(:empty), #spinGrantVipRows:not(:empty) { margin-bottom: 12px; }
+  #depositTiers label.field { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+  #depositTiers label.field .input { letter-spacing: normal; text-transform: none; color: var(--text); }
   /* Inner tabs as pill segments, same look as Rebate Management (Rules / Batches / Audit / Reconciliation) */
   .tabs { gap: 6px; padding: 12px 12px; border-bottom: .8px solid var(--line); align-items: center; }
   .tab { height: 36px; padding: 0 14px; gap: 7px; border: 1px solid transparent; border-radius: 999px; background: none;
