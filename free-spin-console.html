@@ -482,6 +482,39 @@
   .kpi--wheel .wheel-svg { width: 118px; max-width: 118px; }
   #p-prizes .layout { grid-template-columns: minmax(0, 1fr) !important; }
   @media (max-width: 960px) { .kpis--e { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .kpi--wheel { display: none; } }
+  /* Dark twins for the light colours hard-coded in the BO-look block above */
+  [data-theme="dark"] .input { background: var(--surface-2); color: var(--text); }
+  [data-theme="dark"] .input:disabled { background: var(--surface); color: var(--text-faint); }
+  [data-theme="dark"] .dd__btn, [data-theme="dark"] .dd__btn:focus-visible, [data-theme="dark"] .dd__btn[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+  [data-theme="dark"] .dd__list { background: var(--surface); }
+  [data-theme="dark"] .prizes th, [data-theme="dark"] .data th { background: var(--surface-2); color: var(--text-dim); }
+  [data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--line-strong); box-shadow: none; }
+  [data-theme="dark"] .alert--info { background: var(--surface-2); color: var(--text); }
+  [data-theme="dark"] .thumb, [data-theme="dark"] .msub { background: var(--surface-2); }
+  [data-theme="dark"] .c-del .btn, [data-theme="dark"] .c-del-inline { background: rgba(240,122,112,.12) !important; color: #f07a70; border-color: rgba(240,122,112,.3) !important; }
+  /* Layout E rows: use the full width; no header strip, each field carries its own small caption */
+  .content { max-width: none; }
+  @media (min-width: 768px) {
+    #p-prizes .prizes thead { display: none; }
+    #p-prizes .prizes td { padding: .8rem .45rem; vertical-align: top; }
+    #p-prizes .prizes tr.mult-sub td { vertical-align: top; padding-top: 0; }
+    #p-prizes .prizes td[data-col]::before, #p-prizes .prizes td.c-name::before {
+      display: block; content: attr(data-col); margin: 0 0 4px 2px;
+      font-size: .72rem; font-weight: 700; color: var(--text-faint); letter-spacing: .02em; }
+    #p-prizes .prizes td.c-name::before { content: "Prize name"; }
+    #p-prizes .prizes td[data-col="Total stock cap"]::before { content: "Stock left"; }
+    #p-prizes .prizes td.c-order { width: 56px; } #p-prizes .prizes td.c-img { width: 62px; }
+    #p-prizes .prizes td[data-col="Type"] { width: 140px; } #p-prizes .prizes td[data-col="Amount"],
+    #p-prizes .prizes td[data-col="Probability"] { width: 120px; } #p-prizes .prizes td[data-col="Total stock cap"] { width: 130px; }
+    #p-prizes .prizes td.c-mult { width: 120px; } #p-prizes .prizes td.c-status { width: 60px; }
+    #p-prizes .prizes td.c-del { width: 48px; }
+    /* cells without a caption line up with the inputs below the captions */
+    #p-prizes .prizes tr[data-id] td.c-img { padding-top: calc(.8rem + 12px); }
+    #p-prizes .prizes tr[data-id] td.c-order { padding-top: calc(.8rem + 24px); }
+    #p-prizes .prizes tr[data-id] td.c-mult { padding-top: calc(.8rem + 30px); }
+    #p-prizes .prizes tr[data-id] td.c-status { padding-top: calc(.8rem + 27px); }
+    #p-prizes .prizes tr[data-id] td.c-del { padding-top: calc(.8rem + 22px); }
+  }
 </style>
 <script src="assets/js/config.js?v=e7312672"></script><script src="assets/js/brand-context.js?v=83980e69"></script></head>
 <body>
