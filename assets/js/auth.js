@@ -331,7 +331,6 @@
     'frontend-display.html':{label:'Frontend Display',order:4,module:'design'},
     'social.html':{label:'Social Link',order:5,module:'design'},
     'layout-section.html':{label:'Layout Section',order:6,module:'design'},
-    'frontend-notices.html':{label:'Frontend Warnings',order:6.5,module:'design'},
     'page-customize.html':{label:'Page Customize',order:7,module:'design'},
     'image-to-url.html':{label:'Image To URL',order:8,module:'design'},
     't1-missions.html':{label:'T1 Missions',order:10,module:'design'},
@@ -424,7 +423,7 @@
     const file=pageFile(m.url||m.href||'').toLowerCase();
     const key=String(m.menuKey||m.key||'').toLowerCase();
     return !!(m.url||m.href)&&String(m.url||m.href)!=='#'&&!REPORT_SIDEBAR_REMOVED[file]&&
-      !['main-admin-credit.html','main-merchant-credit.html'].includes(file)&&
+      !['main-admin-credit.html','main-merchant-credit.html','frontend-notices.html'].includes(file)&&
       !['main_admin_credit','admin_credit','main_merchant_credit','merchant_credit'].includes(key);
   }
 
