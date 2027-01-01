@@ -492,6 +492,9 @@
   [data-theme="dark"] .alert--info { background: var(--surface-2); color: var(--text); }
   [data-theme="dark"] .thumb, [data-theme="dark"] .msub { background: var(--surface-2); }
   [data-theme="dark"] .c-del .btn, [data-theme="dark"] .c-del-inline { background: rgba(240,122,112,.12) !important; color: #f07a70; border-color: rgba(240,122,112,.3) !important; }
+  /* The BO page above already shows the Free Spin title; keep the heading only for the stand-alone Winners view */
+  body:not(.mode-winners) .title-wrap { display: none; }
+  .topbar { justify-content: flex-end; }
   /* Inner tabs as pill segments, same look as Rebate Management (Rules / Batches / Audit / Reconciliation) */
   .tabs { gap: 6px; padding: 12px 12px; border-bottom: .8px solid var(--line); align-items: center; }
   .tab { height: 36px; padding: 0 14px; gap: 7px; border: 1px solid transparent; border-radius: 999px; background: none;
@@ -545,7 +548,6 @@
       </div>
       <div class="topbar__actions">
         <span class="dirty" role="status"><i class="bi bi-circle-fill" style="font-size:.45rem"></i>Unsaved changes</span>
-        <button class="btn btn--icon" id="themeBtn" type="button" aria-label="Switch to dark mode"><i class="bi bi-sun"></i></button>
         <button class="btn" id="discardBtn" type="button"><i class="bi bi-arrow-counterclockwise"></i><span class="label-long">Discard</span></button>
         <button class="btn btn--gold" id="saveBtn" type="button"><i class="bi bi-floppy"></i>Save</button>
       </div>
@@ -1530,11 +1532,18 @@ $('#p-stats').addEventListener('click',async e=>{
 /* ---------- theme ---------- */
 function setTheme(t) {
   document.documentElement.dataset.theme = t; localStorage.setItem(STORE + ".theme", t);
-  $("#themeBtn").innerHTML = `<i class="bi bi-${t === "dark" ? "moon" : "sun"}"></i>`;
-  $("#themeBtn").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
   renderPreview();
 }
-$("#themeBtn").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+// No theme button of its own: follow the backoffice theme (sidebar toggle), live, when shown inside the BO page.
+function boTheme() {
+  try { const t = window.parent !== window && window.parent.document.documentElement.getAttribute("data-bo-theme"); if (t === "dark" || t === "light") return t; } catch (e) {}
+  const s = localStorage.getItem("bo_theme"); return s === "dark" ? "dark" : (s === "light" ? "light" : null);
+}
+try {
+  if (window.parent !== window) new MutationObserver(() => { const t = boTheme(); if (t && t !== document.documentElement.dataset.theme) setTheme(t); })
+    .observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["data-bo-theme"] });
+} catch (e) {}
+window.addEventListener("storage", (e) => { if (e.key === "bo_theme") { const t = boTheme(); if (t) setTheme(t); } });
 
 /* ---------- toast ---------- */
 let toastT;
@@ -1544,7 +1553,7 @@ function toast(msg, type) {
 }
 
 /* ---------- init ---------- */
-setTheme(localStorage.getItem(STORE + ".theme") || "light");   // light by default, like the rest of the backend
+setTheme(boTheme() || localStorage.getItem(STORE + ".theme") || "light");   // the backoffice theme; light by default
 fillWheelForm(); renderGrantRows(); renderMult(); renderTable();
 (async function loadFromServer(){
   try{
