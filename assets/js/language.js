@@ -9,7 +9,7 @@ async function apiJson(url, opt){ const res = await fetch(url,opt); const json =
 function rows(json){ const d=json && json.data; if(Array.isArray(d)) return d; if(d && Array.isArray(d.data)) return d.data; if(d && Array.isArray(d.content)) return d.content; if(d && Array.isArray(d.list)) return d.list; if(d && Array.isArray(d.items)) return d.items; return []; }
 const $ = id => document.getElementById(id);
 
-const NOTICE_FIELDS = 'bank_first_setup_note,bank_pending_setup_note,bank_change_disabled,bank_registration_no_session,bank_required_error,bank_account_invalid,bank_saving,bank_saved,bank_save_failed,bank_load_failed,request_failed,game_access_revoked,game_session_closed,game_settlement_pending,game_wallet_refresh';
+const NOTICE_FIELDS = 'bank_first_setup_note,bank_pending_setup_note,bank_change_disabled,bank_registration_no_session,bank_required_error,bank_account_invalid,bank_saving,bank_saved,bank_save_failed,bank_load_failed,select_bank,bank_account_name_placeholder,bank_account_number_placeholder,bank_bsb_placeholder,pay_id_placeholder,request_failed,game_access_revoked,game_session_closed,game_settlement_pending,game_wallet_refresh';
 const TYPES = [
   {key:'slider', hidden:true, label:'Slider', ep:'SLIDER_LIST'},
   {key:'frontend_notice', label:'Frontend warnings / notices', single:'Frontend warnings / notices', fields:NOTICE_FIELDS, noSource:true},
@@ -35,6 +35,11 @@ const FIELD_META = {
   bank_saved:{group:'Bank details page', label:'Saved', def:'Bank details saved successfully.'},
   bank_save_failed:{group:'Bank details page', label:'Save failed', def:'Unable to save bank details.'},
   bank_load_failed:{group:'Bank details page', label:'Load failed', def:'Unable to load bank details.'},
+  select_bank:{group:'Bank details page', label:'Bank name box hint', def:'Select bank'},
+  bank_account_name_placeholder:{group:'Bank details page', label:'Account name box hint', def:'Account holder name'},
+  bank_account_number_placeholder:{group:'Bank details page', label:'Account number box hint', def:'Bank account number'},
+  bank_bsb_placeholder:{group:'Bank details page', label:'Bank code box hint', def:'BSB / SWIFT / IBAN / Routing / IFSC'},
+  pay_id_placeholder:{group:'Bank details page', label:'Payment ID box hint', def:'PayID / DuitNow / UPI / email / mobile'},
   request_failed:{group:'All pages', label:'General error', def:'Request failed'},
   game_access_revoked:{group:'Game page, when a game closes', label:'Access revoked', def:'Game access revoked'},
   game_session_closed:{group:'Game page, when a game closes', label:'Session closed', def:'Game session closed'},
