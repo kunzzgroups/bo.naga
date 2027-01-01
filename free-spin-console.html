@@ -474,7 +474,7 @@
     *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
   }
 </style>
-<script src="assets/js/config.js?v=e7312672"></script><script src="assets/js/brand-context.js?v=83980e69"></script></head>
+<script src="assets/js/config.js"></script><script src="assets/js/brand-context.js"></script></head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <div class="app" id="app">
@@ -627,7 +627,7 @@
             <div class="card__head"><div><h2>Wheel</h2><p>Name, schedule and spin limits.</p></div></div>
             <div class="card__body form-grid">
               <div class="field full"><label for="wName">Wheel name</label><input class="input" id="wName" data-w="name" maxlength="40" required><span class="err" id="wNameErr"></span></div>
-              <div class="field"><label for="wSpins">Spins per player per day</label><input class="input input--num" id="wSpins" data-w="spinsPerDay" type="number" min="1" max="50" step="1"><span class="err" id="wSpinsErr"></span></div>
+              <div class="field"><label for="wSpins">Daily free spins / maximum per member</label><input class="input input--num" id="wSpins" data-w="spinsPerDay" type="number" min="1" max="100" step="1"><span class="err" id="wSpinsErr"></span></div>
               <div class="field"><label for="wReset">Daily reset time</label><input class="input" id="wReset" data-w="resetTime" type="time"></div>
               <div class="field"><label for="wStart">Start date</label><input class="input" id="wStart" data-w="start" type="date"><span class="help">Leave empty to start now.</span></div>
               <div class="field"><label for="wEnd">End date</label><input class="input" id="wEnd" data-w="end" type="date"><span class="err" id="wEndErr"></span></div>
@@ -729,8 +729,46 @@
               <div class="field full"><label>Total historical cash/bonus prize value cap</label><input class="input input--num" type="number" min="0" step="0.01" data-w="campaignBudget"><span class="help">0 = unlimited. This is a lifetime cap for each merchant’s Free Spin history, including previous schedules. Once reached, new draws get Try Again. Existing prizes remain payable. Invitation rewards are separate.</span></div>
             </div>
           </div>
-          <div class="card"><div class="card__head"><div><h2>Deposit spin rewards</h2><p>Daily verified deposit total unlocks extra spins. Tiers are cumulative, not stacked; they reset with the daily spin counter.</p></div></div>
-            <div class="card__body"><div id="depositTiers"></div><button class="btn btn--sm" id="addTier" type="button"><i class="bi bi-plus"></i>Add tier</button><p class="help">Example: SGD 50 = 1 extra spin; SGD 200 = 3 total extra spins. Maximum 10 tiers / 100 extra spins.</p></div>
+          <div class="card wide" id="spinGrantSettings"><div class="card__head"><div><h2><i class="bi bi-sliders"></i> Deposit → Spin award rules</h2><p>Choose one award mode per merchant. Automatic rewards use approved deposits in the same Singapore business day and reset at Wheel → Daily reset time. Previously used spins are never granted again.</p></div></div>
+            <div class="card__body">
+              <div class="form-grid">
+                <div class="field full"><label for="spinGrantMode">How members earn Spins</label>
+                  <select class="select" id="spinGrantMode" data-w="spinGrantMode">
+                    <option value="fixed">Legacy: fixed free daily Spins + optional deposit tiers</option>
+                    <option value="cumulative">Daily total deposits: every X amount gives Y Spins</option>
+                    <option value="per_deposit">Each approved deposit reaching X amount gives Y Spins</option>
+                    <option value="tier_total">Daily total deposit tiers: unlock a TOTAL number of Spins</option>
+                    <option value="tier_stack">Daily total deposit milestones: ADD Spins at each tier</option>
+                    <option value="sequence">First / second / third qualifying deposit (legacy ordered steps)</option>
+                    <option value="vip_stages">VIP-style Custom Spin Stages — Add / Remove deposit milestones</option>
+                  </select>
+                  <span class="err" id="spinGrantErr"></span><span class="help">Legacy remains the default. Switching mode never wipes existing spin history or pending winnings. The Wheel's daily number is a hard cap for deposit modes.</span>
+                </div>
+                <div class="field" id="spinGrantBaseGroup"><label for="spinBaseSpins">Free Spins before any deposit</label><input class="input input--num" id="spinBaseSpins" data-w="spinBaseSpins" type="number" min="0" max="100" step="1"><span class="help">0 = deposit required to earn spins; combined free + earned cannot exceed the Wheel daily cap.</span></div>
+                <div class="field" id="spinGrantMinGroup"><label for="spinGrantMinTransaction">Ignore approved deposits below this amount</label><input class="input input--num" id="spinGrantMinTransaction" data-w="spinGrantMinTransaction" type="number" min="0" step="0.01"><span class="help">0 = every positive approved deposit can contribute to the rule.</span></div>
+                <div class="field" id="spinGrantAmountGroup"><label for="spinGrantAmount">Amount per reward</label><input class="input input--num" id="spinGrantAmount" data-w="spinGrantAmount" type="number" min="0.01" step="0.01"></div>
+                <div class="field" id="spinGrantSpinsGroup"><label for="spinGrantSpins">Spins per reward</label><input class="input input--num" id="spinGrantSpins" data-w="spinGrantSpins" type="number" min="1" max="100" step="1"></div>
+              </div>
+              <p class="example" id="spinGrantExplain" style="margin-top:.8rem"></p>
+              <div id="spinGrantLegacyGroup"><h3>Legacy optional deposit tiers</h3><p class="help">Existing setting: daily total MYR 50 = +1 Spin; MYR 200 = +3 Spins (max tier, not added together). These are on top of fixed daily Spins, maximum 100 combined. Empty tiers keep the exact old behavior.</p><div id="depositTiers"></div><button class="btn btn--sm" id="addTier" type="button"><i class="bi bi-plus"></i>Add legacy tier</button></div>
+              <div id="spinGrantTierGroup" hidden><h3>Daily cumulative deposit milestones</h3><p class="help">TOTAL: only the highest unlocked tier counts. ADD: sum rewards from every reached milestone. All approved deposits today contribute; a single big deposit can cross multiple milestones.</p><div id="spinGrantTierRows"></div><button class="btn btn--sm" id="addGrantTier" type="button"><i class="bi bi-plus"></i>Add milestone</button></div>
+              <div id="spinGrantSequenceGroup" hidden><h3>Successive qualifying deposits</h3><p class="help">Example: first approved deposit ≥ MYR 50 grants 1 Spin; next approved deposit ≥ MYR 100 grants 2 additional Spins. A deposit can unlock only one step; too-small deposits are skipped. Every business day restarts from the first step.</p><div id="spinGrantStepRows"></div><button class="btn btn--sm" id="addGrantStep" type="button"><i class="bi bi-plus"></i>Add deposit step</button></div>
+              <div id="spinGrantVipGroup" hidden>
+                <h3><i class="bi bi-list-ol"></i> VIP-style deposit → Spin stages</h3>
+                <p class="help">Add as many custom stages as needed (up to 50). Each reached stage adds its own Spins. The sequence resets daily at the Wheel reset time; reward counts can never exceed the daily maximum.</p>
+                <div class="field" style="max-width:700px;margin:1rem 0"><label for="spinGrantStageBasis">How to unlock each next stage</label>
+                  <select class="select" id="spinGrantStageBasis" data-w="spinGrantStageBasis">
+                    <option value="cumulative">Today's cumulative approved deposits (50 → +1, 150 → +2, 500 → +3)</option>
+                    <option value="incremental">Additional deposits per stage (50 then another 150 then another 500 = 700 total)</option>
+                    <option value="per_deposit">Successive approved deposit transactions (1st ≥ 50, 2nd ≥ 150, 3rd ≥ 500)</option>
+                  </select>
+                  <span class="help" id="vipStageBasisHelp"></span>
+                </div>
+                <div id="spinGrantVipRows"></div>
+                <button class="btn btn--sm" id="addVipStage" type="button"><i class="bi bi-plus-lg"></i> Add Spin stage</button>
+                <p class="example" id="vipStagePreview" style="margin-top:.9rem"></p>
+              </div>
+            </div>
           </div>
           <div class="card wide"><div class="card__head"><div><h2>Reward delivery</h2><p>Physical prizes are logged as 'To deliver'. Open a prize under Statistics → Winners and record a delivery reference when fulfilled. Cash/bonus prizes are posted through the Naga wallet ledger.</p></div></div>
             <div class="card__body"><p class="help">For invitation rewards, choose a campaign start date and an approved-deposit minimum for each invited friend. A friend can contribute only once; an existing friend cannot be claimed again.</p><p class="help">Wagering rules are added to the existing wallet withdrawal restrictions after the bonus is credited; credit is not an immediate bank cash-out.</p></div>
@@ -767,7 +805,10 @@ const DEFAULT = {
     // claim rules (0 = no requirement)
     minDeposit: 0, depositWindow: "today", claimTarget: 50, creditTo: "bonus",
     turnoverType: "none", turnoverX: 1, turnoverBase: "bonus",
-    inviteCount: 0, invitePerFriend: 0, inviteMinDeposit: 0, minVipLevel: 1, maxPayoutPerDay: 0, campaignBudget: 0, depositSpins: [] },
+    inviteCount: 0, invitePerFriend: 0, inviteMinDeposit: 0, minVipLevel: 1, maxPayoutPerDay: 0, campaignBudget: 0, depositSpins: [],
+    spinGrantMode: "fixed", spinGrantAmount: 50, spinGrantSpins: 1, spinGrantMinTransaction: 0, spinBaseSpins: 0,
+    spinGrantTiers: [{amount:50,spins:1},{amount:200,spins:5}], spinGrantSteps: [{amount:50,spins:1},{amount:100,spins:2}],
+    spinGrantStageBasis: "cumulative", spinGrantStages: [{amount:50,spins:1},{amount:150,spins:2},{amount:500,spins:3}] },
   appearance: { titleEn: "FREE SPIN", titleZh: "免费转盘", subtitleEn: "", subtitleZh: "", primaryColor: "#00dfff", backgroundColor: "#020e2d", rulesEn: "Spin outcomes are determined by the server.\nEligible winnings go to your Naga wallet.", rulesZh: "抽奖结果由服务器决定。\n符合条件的奖励转入 Naga 钱包。" },
   prizes: [
     { key: "coin1",   name: "Energy Coins",   kind: "cash",    amount: 1,  prob: 25.6, stock: 5000, unlimited: false, enabled: true, img: "assets/free-spin/prize-coin-s.webp" },
@@ -849,7 +890,7 @@ function prizeErrors(p) {
 function wheelErrors(w) {
   const e = {};
   if (!String(w.name).trim()) e.name = "Enter a wheel name.";
-  if (!(Number.isInteger(w.spinsPerDay) && w.spinsPerDay >= 1 && w.spinsPerDay <= 50)) e.spinsPerDay = "Use a whole number from 1 to 50.";
+  if (!(Number.isInteger(w.spinsPerDay) && w.spinsPerDay >= 1 && w.spinsPerDay <= 100)) e.spinsPerDay = "Use a whole number from 1 to 100.";
   if (w.start && w.end && w.end < w.start) e.end = "End date is before the start date.";
   const money = (v) => Number.isFinite(v) && v >= 0;
   if (!money(w.minDeposit)) e.minDeposit = "Enter 0 or more.";
@@ -858,6 +899,28 @@ function wheelErrors(w) {
   if (!(Number.isInteger(w.inviteCount) && w.inviteCount >= 0 && w.inviteCount <= 100)) e.inviteCount = "Whole number from 0 to 100.";
   if (!money(w.invitePerFriend)) e.invitePerFriend = "Enter 0 or more.";
   if (!money(w.inviteMinDeposit)) e.inviteMinDeposit = "Enter 0 or more.";
+  const mode=w.spinGrantMode||'fixed';
+  const grantModes=['fixed','cumulative','per_deposit','tier_total','tier_stack','sequence','vip_stages'];
+  if(!grantModes.includes(mode))e.spinGrantMode='Select a valid Spin rule.';
+  if(mode!=='fixed'){
+    if(!(Number.isInteger(w.spinBaseSpins)&&w.spinBaseSpins>=0&&w.spinBaseSpins<=100))e.spinBaseSpins='Base spins must be 0–100.';
+    if(!(Number.isFinite(w.spinGrantMinTransaction)&&w.spinGrantMinTransaction>=0&&w.spinGrantMinTransaction<=100000000))e.spinGrantMinTransaction='Invalid minimum approved deposit.';
+    if(['cumulative','per_deposit'].includes(mode)&&!(Number.isInteger(w.spinGrantSpins)&&w.spinGrantSpins>=1&&w.spinGrantSpins<=100))e.spinGrantSpins='Spins per award must be 1–100.';
+    if(['cumulative','per_deposit'].includes(mode)&&!(Number.isFinite(w.spinGrantAmount)&&w.spinGrantAmount>0&&w.spinGrantAmount<=100000000))e.spinGrantAmount='Amount must be positive.';
+  }
+  const tierError=(tiers,increasing)=>Array.isArray(tiers)&&tiers.length>0&&tiers.length<=20&&tiers.every((x,i)=>
+    Number.isFinite(x.amount)&&x.amount>0&&x.amount<=100000000&&Number.isInteger(x.spins)&&x.spins>=1&&x.spins<=100&&(!increasing||i===0||x.amount>tiers[i-1].amount));
+  if(mode==='fixed'&&(w.depositSpins||[]).length&&!tierError(w.depositSpins,true))e.depositSpins='Legacy tiers must be increasing, 1–20 tiers.';
+  if(['tier_total','tier_stack'].includes(mode)&&!tierError(w.spinGrantTiers,true))e.spinGrantTiers='Enter 1–20 increasing deposit thresholds.';
+  if(mode==='sequence'&&!tierError(w.spinGrantSteps,false))e.spinGrantSteps='Enter 1–20 positive deposit steps.';
+  if(mode==='vip_stages'){
+    if(!['cumulative','incremental','per_deposit'].includes(w.spinGrantStageBasis||'cumulative'))e.spinGrantStageBasis='Choose cumulative, additional-deposit, or consecutive-transaction stages.';
+    const stages=w.spinGrantStages||[];
+    if(!Array.isArray(stages)||stages.length<1||stages.length>50||!stages.every((x,i)=>
+      Number.isFinite(x.amount)&&x.amount>0&&x.amount<=100000000&&Math.round(x.amount*10000)/10000===x.amount&&
+      Number.isInteger(x.spins)&&x.spins>=1&&x.spins<=100&&(i===0||x.amount>stages[i-1].amount)))
+      e.spinGrantStages='Add 1–50 stages. Deposit amounts must increase; each stage grants 1–100 Spins (amount supports up to 4 decimals).';
+  }
   return e;
 }
 const active = () => state.prizes.filter((p) => p.enabled);
@@ -1173,10 +1236,11 @@ function renderRules() {
 /* ---------- wheel settings form ---------- */
 function fillWheelForm() {
   $$("[data-w]").forEach((el) => { const v = state.wheel[el.dataset.w]; if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
-  showWheelErrors(); syncDD();
+  showWheelErrors(); syncDD(); renderGrantRules();
 }
 function showWheelErrors() {
   const e = wheelErrors(state.wheel);
+  $("#spinGrantErr").textContent=["spinGrantMode","spinBaseSpins","spinGrantMinTransaction","spinGrantAmount","spinGrantSpins","depositSpins","spinGrantTiers","spinGrantSteps","spinGrantStages","spinGrantStageBasis"].map(k=>e[k]).filter(Boolean).join(" ");
   [["wNameErr", "name", "wName"], ["wSpinsErr", "spinsPerDay", "wSpins"], ["wEndErr", "end", "wEnd"],
    ["rDepositErr", "minDeposit", "rDeposit"], ["rTargetErr", "claimTarget", "rTarget"], ["rToXErr", "turnoverX", "rToX"],
    ["rInvitesErr", "inviteCount", "rInvites"], ["rInviteAddErr", "invitePerFriend", "rInviteAdd"], ["rInviteDepErr", "inviteMinDeposit", "rInviteDep"]].forEach(([err, k, inp]) => {
@@ -1186,6 +1250,7 @@ function showWheelErrors() {
 ["input", "change"].forEach((ev) => document.addEventListener(ev, (e) => {
   const el = e.target, k = el.dataset.w; if (!k) return;
   state.wheel[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? NaN : Number(el.value)) : el.value;
+  if(k==="spinGrantMode"||k==="spinGrantStageBasis"){renderGrantRules();renderGrantRows();}
   showWheelErrors(); refresh();
 }));
 
@@ -1214,6 +1279,91 @@ $('#depositTiers').addEventListener('click',e=>{
   const b=e.target.closest('[data-remove-tier]');if(!b)return;
   state.wheel.depositSpins.splice(Number(b.dataset.removeTier),1);renderTiers();refresh();
 });
+/* ---------- granular deposit Spin rules (backend-approved deposit evidence only) ---------- */
+function renderGrantRules(){
+  const w=state.wheel, mode=w.spinGrantMode||'fixed', fixed=mode==='fixed', amounts=['cumulative','per_deposit'].includes(mode);
+  $('#spinGrantLegacyGroup').hidden=!fixed;
+  $('#spinGrantBaseGroup').hidden=fixed;
+  $('#spinGrantMinGroup').hidden=fixed;
+  $('#spinGrantAmountGroup').hidden=!amounts;
+  $('#spinGrantSpinsGroup').hidden=!amounts;
+  $('#spinGrantTierGroup').hidden=!['tier_total','tier_stack'].includes(mode);
+  $('#spinGrantSequenceGroup').hidden=mode!=='sequence';
+  $('#spinGrantVipGroup').hidden=mode!=='vip_stages';
+  const labels={fixed:'Legacy mode: standard daily Spins plus highest approved daily deposit tier (optional).',cumulative:'Every full deposit amount increments Spins. Example MYR 300 → 10 Spins; MYR 600 → 20 Spins, up to the daily cap.',per_deposit:'Each individual approved deposit reaching the threshold awards the configured Spins once.',tier_total:'Highest qualifying daily total threshold defines the unlocked Spins; thresholds do not add.',tier_stack:'Each qualifying daily total milestone adds its Spins to the daily allowance.',sequence:'Ordered qualifying deposit steps: one distinct approved deposit can unlock at most one step.',vip_stages:'Customize every stage individually, VIP-style. Choose daily cumulative deposit thresholds or one distinct approved deposit per step; each unlocked stage ADDS its Spins.'};
+  $('#spinGrantExplain').textContent=labels[mode]||'';
+  $('#wSpins').closest('.field').querySelector('label').textContent=fixed?'Base Spins per member per day':'Maximum Spins per member per day (hard cap)';
+  syncDD();
+}
+function renderGrantRows(){
+  for(const [k,container,label] of [['spinGrantTiers','spinGrantTierRows','Daily deposit total ≥'],['spinGrantSteps','spinGrantStepRows','Qualifying deposit ≥']]){
+    const list=state.wheel[k]||[];
+    $('#'+container).innerHTML=list.map((v,i)=>`<div class="form-grid" data-grant-list="${k}" data-grant-index="${i}" style="margin-bottom:.65rem;grid-template-columns:1fr 1fr auto;align-items:end"><label class="field">${label}<input class="input input--num" type="number" min="0.01" step="0.01" data-grant-field="amount" value="${esc(v.amount)}"></label><label class="field">${k==='spinGrantSteps'?'Spins for this deposit':'Spin count for milestone'}<input class="input input--num" type="number" min="1" max="100" step="1" data-grant-field="spins" value="${esc(v.spins)}"></label><button class="btn btn--sm" type="button" data-grant-remove="${k}" data-grant-index="${i}">Remove</button></div>`).join('');
+  }
+  renderVipStages();
+}
+function renderVipStages(){
+  const w=state.wheel, stages=w.spinGrantStages||(w.spinGrantStages=[]), basis=w.spinGrantStageBasis||'cumulative', cumulative=basis==='cumulative';
+  $('#vipStageBasisHelp').textContent=cumulative
+    ? `One large deposit can unlock multiple stages. Example: ${activeCurrency} 500 approved in total today unlocks +1 +2 +3 = 6 Spins (subject to daily cap).`
+    : basis==='incremental'
+      ? `Each stage needs ADDITIONAL deposits. Example: ${activeCurrency} 50 to unlock stage 1; ${activeCurrency} 200 cumulative unlocks stage 2; ${activeCurrency} 700 cumulative unlocks stage 3.`
+      : 'Each approved transaction can unlock ONE next stage only. Example: deposits of 50, then 150, then 500 unlock +1, +2, +3 respectively. A single 500 deposit unlocks only stage 1.';
+  $('#spinGrantVipRows').innerHTML=stages.map((stage,i)=>`<div class="form-grid" data-vip-index="${i}" style="margin-bottom:.75rem;grid-template-columns:minmax(140px,1fr) minmax(130px,1fr) minmax(125px,1fr) auto;align-items:end;gap:.55rem">
+    <div class="field"><label>Stage ${i+1}</label><span class="help">${cumulative?'Daily total threshold':basis==='incremental'?'Additional deposit required':'Next qualifying deposit'}</span></div>
+    <label class="field">Required deposit (${esc(activeCurrency)})<input class="input input--num" type="number" min="0.01" step="0.01" data-vip-field="amount" value="${esc(stage.amount)}"></label>
+    <label class="field">Spins awarded (+)<input class="input input--num" type="number" min="1" max="100" step="1" data-vip-field="spins" value="${esc(stage.spins)}"></label>
+    <div style="display:flex;gap:.25rem;align-items:center"><button class="btn btn--sm" type="button" title="Move stage up" aria-label="Move stage ${i+1} up" data-vip-move="up" ${i===0?'disabled':''}>↑</button><button class="btn btn--sm" type="button" title="Move stage down" aria-label="Move stage ${i+1} down" data-vip-move="down" ${i===stages.length-1?'disabled':''}>↓</button><button class="btn btn--sm" type="button" data-vip-remove="1" aria-label="Remove stage ${i+1}">Remove</button></div>
+  </div>`).join('');
+  const total=stages.reduce((sum,row)=>sum+(Number.isFinite(row.spins)?row.spins:0),0);
+  const cap=Math.max(0,Number(w.spinsPerDay)||0),base=Math.max(0,Number(w.spinBaseSpins)||0);
+  $('#vipStagePreview').textContent=`${stages.length} stage(s) · Base ${base} Spin(s) · Maximum ${cap} per day · Full-stage allowance ${Math.min(cap,base+total)} Spin(s). ${base+total>cap?'Some later stages are capped. Increase the Wheel daily maximum if needed.':''}`;
+}
+$('#spinGrantVipRows').addEventListener('input',e=>{
+  const row=e.target.closest('[data-vip-index]'),field=e.target.dataset.vipField;
+  if(!row||!['amount','spins'].includes(field))return;
+  state.wheel.spinGrantStages[Number(row.dataset.vipIndex)][field]=e.target.value===''?NaN:Number(e.target.value);
+  renderVipPreviewOnly();showWheelErrors();refresh();
+});
+function renderVipPreviewOnly(){
+  const w=state.wheel,stages=w.spinGrantStages||[],sum=stages.reduce((a,x)=>a+(Number.isFinite(x.spins)?x.spins:0),0);
+  const cap=Number(w.spinsPerDay)||0,base=Number(w.spinBaseSpins)||0;
+  $('#vipStagePreview').textContent=`${stages.length} stage(s) · Base ${base} · Maximum ${cap} daily · Fully unlocked = ${Math.min(cap,base+sum)} Spins. ${base+sum>cap?'Later stage rewards are limited by the daily cap.':''}`;
+}
+$('#spinGrantVipRows').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-vip-remove],[data-vip-move]');if(!btn)return;
+  const row=btn.closest('[data-vip-index]');if(!row)return;
+  const list=state.wheel.spinGrantStages,index=Number(row.dataset.vipIndex);
+  if(btn.hasAttribute('data-vip-remove'))list.splice(index,1);
+  else{const j=index+(btn.dataset.vipMove==='up'?-1:1);if(j<0||j>=list.length)return;[list[index],list[j]]=[list[j],list[index]];}
+  renderVipStages();showWheelErrors();refresh();
+});
+$('#addVipStage').addEventListener('click',()=>{
+  const list=state.wheel.spinGrantStages||(state.wheel.spinGrantStages=[]);
+  if(list.length>=50)return toast('Maximum 50 VIP Spin stages','warning');
+  const previous=list.at(-1);list.push({amount:previous?Number(previous.amount)+50:50,spins:1});
+  renderVipStages();showWheelErrors();refresh();
+});
+for(const container of ['spinGrantTierRows','spinGrantStepRows']){
+  $('#'+container).addEventListener('input',e=>{
+    const row=e.target.closest('[data-grant-list]'), field=e.target.dataset.grantField;
+    if(!row||!field)return;
+    state.wheel[row.dataset.grantList][Number(row.dataset.grantIndex)][field]=e.target.value===''?NaN:Number(e.target.value);
+    showWheelErrors();refresh();
+  });
+  $('#'+container).addEventListener('click',e=>{
+    const btn=e.target.closest('[data-grant-remove]');if(!btn)return;
+    state.wheel[btn.dataset.grantRemove].splice(Number(btn.dataset.grantIndex),1);
+    renderGrantRows();showWheelErrors();refresh();
+  });
+}
+for(const [id,key] of [['addGrantTier','spinGrantTiers'],['addGrantStep','spinGrantSteps']]){
+  $('#'+id).addEventListener('click',()=>{
+    const list=state.wheel[key]||(state.wheel[key]=[]);if(list.length>=20)return toast('Maximum 20 milestones','warning');
+    const last=list.at(-1);list.push({amount:last?Number(last.amount)+50:50,spins:last?Math.min(100,Number(last.spins)+1):1});
+    renderGrantRows();showWheelErrors();refresh();
+  });
+}
 /* ---------- save / discard ---------- */
 $("#saveBtn").addEventListener("click", async () => {
   if (!adminReady || !canSave()) return;
@@ -1238,7 +1388,7 @@ $("#saveBtn").addEventListener("click", async () => {
   }catch(e){toast(e.message||'Save failed','warning');}
   finally{refresh();}
 });
-$("#discardBtn").addEventListener("click", () => { state = clone(saved); renderMult(); renderTable(); fillWheelForm(); fillAppearance(); renderTiers(); toast("Changes discarded"); });
+$("#discardBtn").addEventListener("click", () => { state = clone(saved); renderMult(); renderTable(); fillWheelForm(); fillAppearance(); renderTiers(); renderGrantRows(); toast("Changes discarded"); });
 addEventListener("beforeunload", (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("#saveBtn").click(); } });
 
@@ -1341,7 +1491,7 @@ function toast(msg, type) {
 
 /* ---------- init ---------- */
 setTheme(localStorage.getItem(STORE + ".theme") || "light");   // light by default, like the rest of the backend
-fillWheelForm(); renderMult(); renderTable();
+fillWheelForm(); renderGrantRows(); renderMult(); renderTable();
 (async function loadFromServer(){
   try{
     const data=await server('GET','/admin');
@@ -1353,8 +1503,9 @@ fillWheelForm(); renderMult(); renderTable();
       state=clone(saved);
     }
     try{const publicData=await server('GET','/public');activeCurrency=String(publicData.brand?.currency||'MYR');}catch(_){/* No campaign published yet. */}
-    adminReady=true;fillWheelForm();fillAppearance();renderTiers();renderMult();renderTable();
+    adminReady=true;fillWheelForm();fillAppearance();renderTiers();renderGrantRows();renderMult();renderTable();
     document.querySelectorAll('.with-unit.pre>span').forEach(el=>{el.textContent=activeCurrency;});
+    // All BO stage controls remain merchant specific; amounts are in the merchant currency.
     if(location.hash==='#stats')renderStats();
     const wm=location.hash.match(/^#winners=([^&]+)(?:&range=(\w+))?/);
     if(wm)openWinnersPage(decodeURIComponent(wm[1]),wm[2]);
