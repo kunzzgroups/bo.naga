@@ -193,8 +193,3 @@ html[data-bo-theme="dark"] .lt-dialog .lt-sw.is-on{background:#22C55E}
 @media (max-width: 991px){
   html[data-bo-theme="dark"] .lt-page .lt-list{border-bottom-color:rgba(255,255,255,.12)}
 }
-
-/* Tabs: Language & Translation | Frontend Warnings (frontend-notices.js switches the panels and
-   draws the warnings with the same editor head and table as the translation tab) */
-.lt-page.lt-modes-bar .lt-type i{margin-right:5px}
-.lt-page.lt-notices:not([hidden]){display:block}
