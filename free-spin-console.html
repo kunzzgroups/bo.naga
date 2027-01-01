@@ -494,7 +494,9 @@
   [data-theme="dark"] .c-del .btn, [data-theme="dark"] .c-del-inline { background: rgba(240,122,112,.12) !important; color: #f07a70; border-color: rgba(240,122,112,.3) !important; }
   /* The BO page above already shows the Free Spin title; keep the heading only for the stand-alone Winners view */
   body:not(.mode-winners) .title-wrap { display: none; }
-  .topbar { justify-content: space-between; gap: 12px; }
+  /* Top row (tabs + Discard / Save): no divider line, not sticky (it covered the cards when scrolled), tight spacing */
+  .topbar { justify-content: space-between; gap: 12px; position: static; min-height: 0; padding: 4px 12px 0; border-bottom: 0; background: transparent; }
+  .topbar + .content, .topbar ~ .content { padding-top: 14px; }
   /* Tabs share the row with Discard / Save */
   .topbar .tabs { border-bottom: 0; padding: 0; margin: 0; flex: 1 1 auto; min-width: 0; }
   /* Inner tabs as pill segments, same look as Rebate Management (Rules / Batches / Audit / Reconciliation) */
