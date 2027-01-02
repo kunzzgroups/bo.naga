@@ -474,7 +474,7 @@ html[data-bo-theme="dark"] body.bo-wallet-tx.payment-method-create-page .pmc-sti
   color:#F5F5F4!important;
 }
 
-/* Deposit Section switch (Payment Gateway / Manual Deposit). */
+/* Deposit Section switch (Payment Gateway / Manual Deposit), sent as depositChannel. */
 body.bo-wallet-tx.payment-method-create-page .pm-channel-seg{display:flex;gap:4px;padding:3px;border:1px solid #EADCC8;border-radius:10px;background:#F5EBDC}
 body.bo-wallet-tx.payment-method-create-page .pm-channel-seg button{flex:1 1 0;height:36px;border:0;border-radius:8px;background:transparent;color:#6B5B45;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 body.bo-wallet-tx.payment-method-create-page .pm-channel-seg button:hover{color:#18191C}

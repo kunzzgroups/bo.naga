@@ -82,6 +82,7 @@
     setVal('pmDailyLimit', r.dailyLimit);
     setVal('pmAutoRotate', r.autoRotateOnLimit);
     setVal('pmInstructions', r.instructions);
+    window.BO_PM_QR?.show(r.qrImage);
     window.BO_PAYMENT_METHOD_CURRENCY?.apply($('pmForm'));
   }
   function setMode(edit) {
@@ -184,6 +185,7 @@
       setVal('pmVisible', '1');
       setVal('pmStatus', '1');
       setChannel('MANUAL');
+      window.BO_PM_QR?.show('');
     }
     if(form.isConnected){ready=true;if(submit)submit.disabled=false;}
   });

@@ -1,0 +1,21 @@
+/* QR / E-wallet image preview on the payment method forms (payment-method-qr.js). */
+body.report-body .pm-upload-zone[hidden],body.report-body .pm-qr-preview[hidden],body.report-body .pm-qr-preview [hidden]{display:none!important}
+body.report-body .pm-qr-preview{display:flex;align-items:center;gap:16px;padding:12px;border:1px solid #EADCC8;border-radius:10px;background:#FFF8EB;min-width:0}
+body.report-body .pm-qr-thumb{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:148px;height:148px;padding:6px;border:1px solid #DCC9A8;border-radius:8px;background:#fff;overflow:hidden}
+body.report-body .pm-qr-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+body.report-body .pm-qr-info{display:flex;flex-direction:column;gap:6px;min-width:0}
+body.report-body .pm-qr-info b{font-size:13px;font-weight:700;color:#18191C}
+body.report-body .pm-qr-info>span{font-size:12px;color:#78716C;overflow-wrap:anywhere}
+body.report-body .pm-qr-info>span:empty{display:none}
+body.report-body .pm-qr-info>.pm-qr-error{color:#B91C1C}
+body.report-body .pm-qr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+body.report-body .pm-qr-actions button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid #DCC9A8;border-radius:8px;background:linear-gradient(180deg,#FFFCF7,#F5EBDC 55%,#EADCC8);color:#18191C;font-size:13px;font-weight:700;cursor:pointer}
+body.report-body .pm-qr-actions button:hover{background:linear-gradient(180deg,#EADCC8,#F5EBDC 45%,#FFFCF7)}
+body.report-body .pm-upload-zone.is-drop,body.report-body .pm-qr-preview.is-drop{border-color:#D97706!important}
+html[data-bo-theme="dark"] body.report-body .pm-qr-preview{background:#2A2C36;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] body.report-body .pm-qr-thumb{border-color:rgba(255,255,255,.18)}
+html[data-bo-theme="dark"] body.report-body .pm-qr-info b{color:#F5F5F4}
+html[data-bo-theme="dark"] body.report-body .pm-qr-info>span{color:#A8A29E}
+html[data-bo-theme="dark"] body.report-body .pm-qr-info>.pm-qr-error{color:#FCA5A5}
+html[data-bo-theme="dark"] body.report-body .pm-qr-actions button{background:linear-gradient(180deg,#4A4C58,#383A46 55%,#2C2E38);border-color:rgba(255,255,255,.12);color:#F5F5F4}
+html[data-bo-theme="dark"] body.report-body .pm-qr-actions button:hover{background:linear-gradient(180deg,#2C2E38,#383A46 45%,#4A4C58)}
