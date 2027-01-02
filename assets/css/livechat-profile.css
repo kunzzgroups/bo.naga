@@ -1,0 +1,37 @@
+/* Live Chat Profile: the button beside Refresh and its dialog (livechat-profile.js). */
+body.livechat-bo-page .livechat-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+html:not(#bo-lc-off):not(#bo-lc-off-2) body.livechat-bo-page .livechat-card-head #livechatProfileBtn{width:auto!important;min-width:0!important;max-width:none!important;padding:0 11px!important;display:inline-flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center;gap:6px!important;font-size:12px!important;font-weight:700;white-space:nowrap}
+.lcp-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #EADCC8;border-radius:14px;background:#FFFCF7;color:#18191C;box-shadow:0 18px 48px rgba(24,25,28,.22);overflow:auto}
+.lcp-dialog::backdrop{background:rgba(22,18,13,.48)}
+.lcp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #EADCC8;background:#F5EBDC}
+.lcp-head h3{margin:0;font-size:15px;font-weight:800}
+.lcp-head p{margin:2px 0 0;font-size:12px;color:#57534E}
+.lcp-dialog .lcp-x{width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;font-size:14px;flex:none}
+.lcp-dialog .lcp-x:hover{background:rgba(24,25,28,.07)}
+.lcp-body{display:flex;flex-direction:column;gap:14px;padding:16px}
+/* The strip copies the top bar of the player's chat page, which is dark on every brand: same in both themes. */
+.lcp-preview{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:#14202C;min-width:0}
+.lcp-avatar{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#2B2622;font-size:22px}
+.lcp-avatar img{width:100%;height:100%;object-fit:cover}
+.lcp-preview-copy{min-width:0;overflow-wrap:anywhere}
+.lcp-preview-copy strong{display:block;font-size:16px;font-weight:800;line-height:1.2;color:#FFD64A}
+.lcp-preview-copy span{display:block;margin-top:3px;font-size:12px;color:#D7F6FF}
+.lcp-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lcp-hint{font-size:12px;color:#78716C}
+.lcp-field{display:flex;flex-direction:column;gap:6px;margin:0;font-size:12.5px;font-weight:700}
+.lcp-field input{width:100%;height:40px;padding:0 12px;border:1px solid #DCC9A8;border-radius:10px;background:#FFF8EB;color:#18191C;font-size:13px;font-weight:600}
+.lcp-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #EADCC8}
+.lcp-status{flex:1 1 auto;min-width:0;font-size:12px;font-weight:600;color:#78716C}
+.lcp-status[data-type="error"]{color:#B91C1C}
+.lcp-status[data-type="success"]{color:#047857}
+.lcp-dialog button:disabled{opacity:.5;cursor:not-allowed}
+html[data-bo-theme="dark"] .lcp-dialog{background:#2A2C36;border-color:rgba(255,255,255,.12);color:#F5F5F4}
+html[data-bo-theme="dark"] .lcp-head{background:#383A46;border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] .lcp-head p,
+html[data-bo-theme="dark"] .lcp-hint,
+html[data-bo-theme="dark"] .lcp-status{color:#A8A29E}
+html[data-bo-theme="dark"] .lcp-dialog .lcp-x:hover{background:rgba(255,255,255,.08)}
+html[data-bo-theme="dark"] .lcp-field input{background:#1F2129;border-color:rgba(255,255,255,.14);color:#F5F5F4}
+html[data-bo-theme="dark"] .lcp-foot{border-color:rgba(255,255,255,.12)}
+html[data-bo-theme="dark"] .lcp-status[data-type="error"]{color:#FCA5A5}
+html[data-bo-theme="dark"] .lcp-status[data-type="success"]{color:#6EE7B7}
