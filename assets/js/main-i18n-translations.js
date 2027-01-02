@@ -7583,7 +7583,7 @@ Object.assign(window.MAIN_I18N_TRANSLATIONS['zh-CN'], {
   "Change the avatar and name players see": "更换玩家看到的头像和名字",
   "Shown at the top of the player's live chat page.": "显示在玩家客服页面的最上面。",
   "Upload image": "上传图片",
-  "Square image, up to 2 MB": "正方形图片，最大 2 MB",
+  "Any shape, up to 2 MB": "任何形状，最大 2 MB",
   "Line under the name": "名字下面的小字",
   "Saved. Players see it the next time they open live chat.": "已保存，玩家下次打开客服页面就会看到。",
   "Use a PNG, JPG, WEBP or GIF image.": "请用 PNG、JPG、WEBP 或 GIF 图片。",
