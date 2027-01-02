@@ -1315,6 +1315,7 @@
     if(bankCodeLabel) bankCodeLabel.value=data.bankCodeLabel||'Bank Code';
     if(paymentIdEnabled) paymentIdEnabled.value=String(data.paymentIdEnabled??1);
     if(paymentIdLabel) paymentIdLabel.value=data.paymentIdLabel||'Payment ID';
+    window.BO_FIELD_LABELS?.save(requestedBrand,data);
     paintSwitch(bankCodeEnabled); paintSwitch(paymentIdEnabled);
     syncSelect(data.homeBonusEnabled);
     minDeposit.value=Number(data.minDepositAmount||10).toFixed(2);
@@ -1431,6 +1432,7 @@
       if(Number(verifyJson.data?.id)!==requestedBrand||requestedBrand!==selectedTargetBrandId) throw new Error('Brand target mismatch');
       if(Object.keys(submittedWager).some(k=>verifyJson.data[k]==null||Number(verifyJson.data[k])!==submittedWager[k]))
         throw new Error('Deposit settings did not persist. Reload and verify the selected brand.');
+      window.BO_FIELD_LABELS?.save(requestedBrand,verifyJson.data);
       const verifiedSms=smsValue(verifyJson.data?.registrationSmsRequired);
       if(smsChanged&&verifiedSms!==requestedSms) throw new Error('SMS registration verification did not persist for the selected brand');
       setSmsControl(verifiedSms,false);

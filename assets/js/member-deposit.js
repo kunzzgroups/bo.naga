@@ -201,7 +201,7 @@
       const row=options.row||{};
       const name=rowMemberName(row);
       const detail=options.detailSource||{};
-      const details=[['Bank / Display Name',detail.displayName],['Bank Name',detail.bankName],['Account Name',detail.accountName],['Account Number',detail.accountNumber],['Payment ID',detail.payId],['Method Type',detail.methodType]].filter(x=>x[1]);
+      const details=[['Bank / Display Name',detail.displayName],['Bank Name',detail.bankName],['Account Name',detail.accountName],['Account Number',detail.accountNumber],[window.BO_FIELD_LABELS?.paymentId()||'Payment ID',detail.payId],['Method Type',detail.methodType]].filter(x=>x[1]);
       if(!details.length)details.push(['Player Selected',options.playerSelectedText||'-']);
       if(row.referenceNo)details.push(['Reference',row.referenceNo]);
       const proofUrl=depositProofUrl(row);
@@ -789,6 +789,7 @@
   document.addEventListener('bo:spa:before',window.__boDepositSpaCleanup);
   window.BO_MEMBER_DEPOSIT_PAGE={reinit:initDepositPage,renderBankSummary:renderBankCards};
   document.dispatchEvent(new Event('bo:deposit-module-ready'));
+  window.BO_FIELD_LABELS?.load();
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initDepositPage,{once:true});
   else initDepositPage();
 })();

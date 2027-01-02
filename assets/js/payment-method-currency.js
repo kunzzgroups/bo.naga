@@ -12,8 +12,11 @@
     const type=String(field(form,'pmType')?.value||'').toUpperCase(),cash=type==='CASH',wallet=type==='EWALLET';
     const code=field(form,'pmBsb'),pay=field(form,'pmPayId'),bank=field(form,'pmBankName'),no=field(form,'pmAccountNo');
     // Never erase an entered or legacy routing code when changing method type.
-    if(code){label(code,p.code||'Existing Bank Code');code.placeholder=p.code||'Existing bank code';show(code,!cash&&!wallet&&Boolean(p.code));}
-    if(pay){label(pay,cash?'Cash Reference':p.id);pay.placeholder=cash?'Optional cash reference':p.id;show(pay,true);}
+    // The merchant's own titles (Frontend Display) win over the currency's usual names.
+    const codeTitle=window.BO_FIELD_LABELS?.bankCode(p.code||'Existing Bank Code')||p.code||'Existing Bank Code';
+    if(code){label(code,codeTitle);code.placeholder=codeTitle;show(code,!cash&&!wallet&&Boolean(p.code));}
+    const payTitle=window.BO_FIELD_LABELS?.paymentId(p.id)||p.id;
+    if(pay){label(pay,cash?'Cash Reference':payTitle);pay.placeholder=cash?'Optional cash reference':payTitle;show(pay,true);}
     if(bank){label(bank,cash?'Cash Location / Counter':wallet?'E-wallet Provider':'Bank Name');bank.placeholder=cash?'e.g. Main Cashier':wallet?(p.wallet||'E-wallet provider'):(p.bank||'Bank name');}
     if(no){label(no,cash?'Reference / Drawer No.':wallet?'Wallet Account / Number':'Account Number');no.placeholder=cash?'e.g. CASH-01 (optional)':wallet?'Wallet account or mobile number':'Account number';}
     for(const [id,title] of fields){const el=field(form,id);if(!el)continue;label(el,title+' ('+currency+')');el.step=decimalPlaces===0?'1':'0.'+'0'.repeat(decimalPlaces-1)+'1';el.min='0';el.placeholder=currency+' '+(0).toFixed(decimalPlaces);}
@@ -33,7 +36,7 @@
     if(states.has(form))return states.get(form).pending;
     const badge=document.createElement('div');badge.className='small text-muted mb-2';badge.dataset.pmCurrencyContext='1';badge.textContent='';badge.hidden=true;form.prepend(badge);
     const s={context:null,pending:null,badge};states.set(form,s);form.setAttribute('aria-busy','true');show(field(form,'pmBsb'),false);show(field(form,'pmPayId'),false);
-    s.pending=(async()=>{try{const c=await fetchContext();if(!form.isConnected)return;s.context=c;apply(form);}catch(e){badge.textContent='Merchant currency unavailable. Reload before saving.';badge.hidden=false;s.context=null;form.removeAttribute('aria-busy');}})();
+    s.pending=(async()=>{try{const c=await fetchContext();if(!form.isConnected)return;s.context=c;apply(form);window.BO_FIELD_LABELS?.load().then(()=>{if(form.isConnected)apply(form);});}catch(e){badge.textContent='Merchant currency unavailable. Reload before saving.';badge.hidden=false;s.context=null;form.removeAttribute('aria-busy');}})();
     return s.pending;
   }
   async function verify(form){

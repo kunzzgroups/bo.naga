@@ -186,7 +186,7 @@
     const row=(label,val)=>`<div class="mdb-row"><span>${esc(label)}</span><b>${val?esc(val):'<em>—</em>'}</b></div>`;
     box.innerHTML=`<div class="mdb-ph-t">My Bank Account</div><div class="mdb-ph-bank"><i class="bi bi-bank2" aria-hidden="true"></i><span>${esc(v('editBankName')||'—')}</span></div>`
       + row('Account Name',v('editBankAccountName')) + row('Account Number',v('editBankAccountNumber'))
-      + (on('editShowBankBsb')?row('Bank Code',v('editBankBsb')):'') + (on('editShowPayId')?row('Payment ID',v('editPayId')):'');
+      + (on('editShowBankBsb')?row(window.BO_FIELD_LABELS?.bankCode()||'Bank Code',v('editBankBsb')):'') + (on('editShowPayId')?row(window.BO_FIELD_LABELS?.paymentId()||'Payment ID',v('editPayId')):'');
     const sum=document.getElementById('mdaBankSummary');
     if(sum){ const parts=[v('editBankName'),v('editBankAccountNumber')].filter(Boolean); sum.textContent=parts.length?parts.join(' · '):tr('Not set'); }
   }
@@ -197,6 +197,8 @@
   }
   function bindBankInfo(){
     const form=document.getElementById('memberBankForm'); if(!form) return;
+    window.BO_FIELD_LABELS?.paint();
+    window.BO_FIELD_LABELS?.load().then(()=>{ if(form.isConnected) renderBankPreview(); });
     form.addEventListener('input',()=>{ renderBankPreview(); refreshBankDirty(); });
     form.addEventListener('click',e=>{
       const sw=e.target.closest('[data-mdb-show]');

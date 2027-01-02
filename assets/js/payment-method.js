@@ -47,8 +47,8 @@
         r.bankName ? esc(tr('Bank:')) + ' ' + esc(r.bankName) : '',
         r.accountName ? esc(tr('Name:')) + ' ' + esc(r.accountName) : '',
         r.accountNumber ? esc(tr('Acc:')) + ' ' + esc(r.accountNumber) : '',
-        r.bankBsb ? 'Bank Code: ' + esc(r.bankBsb) : '',
-        r.payId ? 'Payment ID: ' + esc(r.payId) : ''
+        r.bankBsb ? `<span data-bo-field-label="bankCode">${esc(window.BO_FIELD_LABELS?.bankCode() || 'Bank Code')}</span>: ` + esc(r.bankBsb) : '',
+        r.payId ? `<span data-bo-field-label="paymentId">${esc(window.BO_FIELD_LABELS?.paymentId() || 'Payment ID')}</span>: ` + esc(r.payId) : ''
       ].filter(Boolean).join('<br>');
       const qr = r.qrImage
         ? `<a class="bo-tx-link" target="_blank" rel="noopener" href="${esc(uploadUrl(r.qrImage))}">View</a>`
